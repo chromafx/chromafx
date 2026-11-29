@@ -28,7 +28,7 @@ Fully managed on .NET 10 — no native codec binaries for Docker/Lambda multi-ar
 |------------------------|-----------------------------------------------------------------------------|----------------------------------------------------------|
 | `ChromaFx`             | Meta-package for .NET 10 (`Core` + `IO` + `Processing`).                    | [ChromaFx](https://www.nuget.org/packages/ChromaFx/) |
 | `ChromaFx.Core`        | Core types (`ImageSimilarity`, `ColorDifference`, `Image.Metadata`).       | [ChromaFx.Core](https://www.nuget.org/packages/ChromaFx.Core/) |
-| `ChromaFx.IO`          | Image file IO; JPEG/PNG/TIFF EXIF·XMP preserve (WebP/AVIF/JXL via Native). | [ChromaFx.IO](https://www.nuget.org/packages/ChromaFx.IO/) |
+| `ChromaFx.IO`          | Image file IO; JPEG/PNG EXIF·XMP preserve (TIFF + Native still bags Unreleased). | [ChromaFx.IO](https://www.nuget.org/packages/ChromaFx.IO/) |
 | `ChromaFx.Processing`  | Filters and effects (`Curves`, `Perspective`).                             | [ChromaFx.Processing](https://www.nuget.org/packages/ChromaFx.Processing/) |
 | `ChromaFx.PixelArt`    | Opt-in pixel-art upscaling (Scale2x / Scale3x, Hq2x–4x, CleanEdge, Eagle, SaI) and `RotateSprite` / `CleanEdgeRotate`. Not in the meta-package. | [ChromaFx.PixelArt](https://www.nuget.org/packages/ChromaFx.PixelArt/) |
 | `ChromaFx.Retro`       | Opt-in retro palettes + Bayer, UI/mode helpers, Millennium / classic FX / plasma / fire. Not in the meta-package. | [ChromaFx.Retro](https://www.nuget.org/packages/ChromaFx.Retro/) |
@@ -95,7 +95,7 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
 - Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Grayscale`, …); escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.
-- JPEG, PNG, TIFF, WebP, and AVIF decode apply EXIF orientation (tag 274) so phone photos load upright (JPEG XL via libjxl). Still JPEG/PNG/TIFF/WebP/AVIF/JPEG XL preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1** so a later load does not rotate twice.
+- JPEG and PNG decode apply EXIF orientation (tag 274) and preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1**. Still TIFF/WebP/AVIF/JPEG XL bags (+ AVIF orientation bake) are Unreleased — see [CHANGELOG.md](CHANGELOG.md).
 - Format ids are `ImageFormatKey` values (the name, compared ordinal-ignore-case). `ManagedFormats` names the managed codecs. `NativeFormats` in `ChromaFx.Native` names WebP, AVIF, and JPEG XL. `Save(stream, key)` uses the last registered format's encoder. A missing key throws.
 - `Animation` supports per-frame delays (`GetFrameDelay` / `SetFrameDelay` / `FrameDelays`); `Delay` sets all frames.
 - Path `Save` / `SaveAsync` use the last registered format that accepts the extension (plugins can override built-ins). `ImageFormats.TryGetFormat` looks up by id and returns the first match.
@@ -121,7 +121,7 @@ These older APIs are **removed** (not obsolete). **0.6.5 filter renames** (`Cons
 | `FileFormats` (format id holder) | `ManagedFormats` (same members; registry remains `ImageFormats`) |
 | `QuantizeDitherMethod` | `DitherMethod` (Processing adaptive `Quantize`) |
 | `RetroDitherMethod` | Core `OrderedDitherMethod` (Retro fixed palettes) |
-| `Scale2xHelpers.ApplyPasses(image, n)` | `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, n)` |
+| `Scale2xHelpers.ApplyPasses(image, n)` (Unreleased) | `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, n)` |
 | Public format types as the only API | Prefer `ImageFormats` / typed encoders (`BmpFormat` etc. remain public for advanced use) |
 | `Temperature` | `KelvinTint` (same Helland math; illuminant tint, not white balance). Pair with `Tint` for green↔magenta; use `WhiteBalance` / `AutoWhiteBalance` for photographic correction |
 
