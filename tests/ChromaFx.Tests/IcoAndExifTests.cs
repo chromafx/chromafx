@@ -163,6 +163,29 @@ public class IcoAndExifTests
         payload[2] = (byte)'i';
         payload[3] = (byte)'f';
         tiff.CopyTo(payload.AsSpan(6));
+        var file = WebPRiffChunk("EXIF"u8, payload);
+        Assert.Equal(6, ExifOrientation.ReadWebP(file));
+
+        var meta = ImageMetadataIO.ReadWebP(file, out var orientation);
+        Assert.Equal(6, orientation);
+        Assert.NotNull(meta.Exif);
+        Assert.Equal((byte)'I', meta.Exif![0]);
+        Assert.True(string.IsNullOrEmpty(meta.Xmp));
+    }
+
+    [Fact]
+    public void WebPXmpChunkIsCaptured()
+    {
+        var xmp = "<x:xmpmeta>webp</x:xmpmeta>"u8.ToArray();
+        var file = WebPRiffChunk("XMP "u8, xmp);
+        var meta = ImageMetadataIO.ReadWebP(file, out var orientation);
+        Assert.Equal(1, orientation);
+        Assert.Equal("<x:xmpmeta>webp</x:xmpmeta>", meta.Xmp);
+        Assert.Null(meta.Exif);
+    }
+
+    private static byte[] WebPRiffChunk(ReadOnlySpan<byte> fourCc, ReadOnlySpan<byte> payload)
+    {
         var file = new byte[12 + 8 + payload.Length];
         file[0] = (byte)'R';
         file[1] = (byte)'I';
@@ -172,13 +195,10 @@ public class IcoAndExifTests
         file[9] = (byte)'E';
         file[10] = (byte)'B';
         file[11] = (byte)'P';
-        file[12] = (byte)'E';
-        file[13] = (byte)'X';
-        file[14] = (byte)'I';
-        file[15] = (byte)'F';
+        fourCc.CopyTo(file.AsSpan(12));
         BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(16), payload.Length);
         payload.CopyTo(file.AsSpan(20));
-        Assert.Equal(6, ExifOrientation.ReadWebP(file));
+        return file;
     }
 
     private static byte[] Dib32(int width, int height, byte[] bgraBottomUp, byte[] andMask)

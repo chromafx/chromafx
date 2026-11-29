@@ -143,30 +143,8 @@ internal static class ExifOrientation
 
     internal static int ReadWebP(ReadOnlySpan<byte> data)
     {
-        if (data.Length < 12 || data[0] != (byte)'R' || data[8] != (byte)'W' || data[11] != (byte)'P')
-            return 1;
-
-        var offset = 12;
-        while (offset + 8 <= data.Length)
-        {
-            var size = BinaryPrimitives.ReadInt32LittleEndian(data[(offset + 4)..]);
-            if (size < 0 || offset + 8L + size > data.Length)
-                return 1;
-            var exif =
-                data[offset] == (byte)'E'
-                && data[offset + 1] == (byte)'X'
-                && data[offset + 2] == (byte)'I'
-                && data[offset + 3] == (byte)'F';
-            if (exif)
-            {
-                var orientation = ReadExifBlob(data.Slice(offset + 8, size));
-                return orientation == 0 ? 1 : orientation;
-            }
-
-            offset += 8 + size + (size & 1);
-        }
-
-        return 1;
+        ImageMetadataIO.ReadWebP(data, out var orientation);
+        return orientation;
     }
 
     internal static Image Apply(Image image, int orientation)

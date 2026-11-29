@@ -320,6 +320,90 @@ CHROMA_API int chroma_webp_encode(
     return CHROMA_OK;
 }
 
+/* Attach EXIF and/or XMP chunks to a still WebP bitstream (WebPMux sets VP8X flags). */
+CHROMA_API int chroma_webp_mux_metadata(
+    const uint8_t* webp,
+    size_t webp_size,
+    const uint8_t* exif,
+    size_t exif_size,
+    const uint8_t* xmp,
+    size_t xmp_size,
+    uint8_t** out_data,
+    size_t* out_size
+)
+{
+    WebPData bitstream;
+    WebPMux* mux;
+    WebPData assembled;
+    uint8_t* copy;
+    int have_exif;
+    int have_xmp;
+
+    if (out_data == NULL || out_size == NULL)
+        return CHROMA_ERR;
+    *out_data = NULL;
+    *out_size = 0;
+    if (webp == NULL || webp_size == 0)
+        return CHROMA_ERR;
+
+    have_exif = exif != NULL && exif_size > 0;
+    have_xmp = xmp != NULL && xmp_size > 0;
+    if (!have_exif && !have_xmp)
+        return CHROMA_ERR;
+
+    bitstream.bytes = webp;
+    bitstream.size = webp_size;
+    mux = WebPMuxCreate(&bitstream, 1);
+    if (mux == NULL)
+        return CHROMA_ERR;
+
+    if (have_exif)
+    {
+        WebPData chunk;
+        chunk.bytes = exif;
+        chunk.size = exif_size;
+        if (WebPMuxSetChunk(mux, "EXIF", &chunk, 1) != WEBP_MUX_OK)
+        {
+            WebPMuxDelete(mux);
+            return CHROMA_ERR;
+        }
+    }
+
+    if (have_xmp)
+    {
+        WebPData chunk;
+        chunk.bytes = xmp;
+        chunk.size = xmp_size;
+        if (WebPMuxSetChunk(mux, "XMP ", &chunk, 1) != WEBP_MUX_OK)
+        {
+            WebPMuxDelete(mux);
+            return CHROMA_ERR;
+        }
+    }
+
+    memset(&assembled, 0, sizeof(assembled));
+    if (WebPMuxAssemble(mux, &assembled) != WEBP_MUX_OK || assembled.bytes == NULL || assembled.size == 0)
+    {
+        WebPDataClear(&assembled);
+        WebPMuxDelete(mux);
+        return CHROMA_ERR;
+    }
+
+    copy = (uint8_t*)malloc(assembled.size);
+    if (copy == NULL)
+    {
+        WebPDataClear(&assembled);
+        WebPMuxDelete(mux);
+        return CHROMA_ERR_NOMEM;
+    }
+    memcpy(copy, assembled.bytes, assembled.size);
+    *out_data = copy;
+    *out_size = assembled.size;
+    WebPDataClear(&assembled);
+    WebPMuxDelete(mux);
+    return CHROMA_OK;
+}
+
 CHROMA_API int chroma_webp_encode_anim(
     const uint8_t* rgba,
     const int* delays_cs,

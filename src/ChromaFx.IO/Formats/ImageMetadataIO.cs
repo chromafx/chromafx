@@ -21,7 +21,7 @@ using ChromaFx.Core;
 namespace ChromaFx.IO.Formats;
 
 /// <summary>
-/// Extracts and writes EXIF / XMP blobs for JPEG, PNG, and TIFF.
+/// Extracts and writes EXIF / XMP blobs for JPEG, PNG, TIFF, and WebP.
 /// </summary>
 internal static class ImageMetadataIO
 {
@@ -217,6 +217,73 @@ internal static class ImageMetadataIO
             return false;
         var little = blob[0] == (byte)'I';
         return ReadU16(blob, 2, little) == 42;
+    }
+
+    /// <summary>
+    /// One RIFF walk: capture EXIF/XMP chunks and orientation (tag 274).
+    /// </summary>
+    internal static ImageMetadata ReadWebP(ReadOnlySpan<byte> data, out int orientation)
+    {
+        var meta = new ImageMetadata();
+        orientation = 1;
+        if (data.Length < 12 || data[0] != (byte)'R' || data[8] != (byte)'W' || data[11] != (byte)'P')
+            return meta;
+
+        var offset = 12;
+        while (offset + 8 <= data.Length)
+        {
+            var size = BinaryPrimitives.ReadInt32LittleEndian(data[(offset + 4)..]);
+            if (size < 0 || offset + 8L + size > data.Length)
+                break;
+
+            var type0 = data[offset];
+            var type1 = data[offset + 1];
+            var type2 = data[offset + 2];
+            var type3 = data[offset + 3];
+            var payload = data.Slice(offset + 8, size);
+
+            if (type0 == (byte)'E' && type1 == (byte)'X' && type2 == (byte)'I' && type3 == (byte)'F')
+            {
+                if (meta.Exif is null)
+                    meta.Exif = StripExifPrefix(payload);
+                if (orientation == 1)
+                {
+                    var o = ExifOrientation.ReadExifBlob(payload);
+                    if (o != 0)
+                        orientation = o;
+                }
+            }
+            else if (
+                type0 == (byte)'X'
+                && type1 == (byte)'M'
+                && type2 == (byte)'P'
+                && type3 == (byte)' '
+                && string.IsNullOrEmpty(meta.Xmp)
+                && size > 0
+            )
+            {
+                meta.Xmp = Encoding.UTF8.GetString(payload);
+            }
+
+            offset += 8 + size + (size & 1);
+        }
+
+        return meta;
+    }
+
+    private static byte[] StripExifPrefix(ReadOnlySpan<byte> data)
+    {
+        if (
+            data.Length >= 6
+            && data[0] == (byte)'E'
+            && data[1] == (byte)'x'
+            && data[2] == (byte)'i'
+            && data[3] == (byte)'f'
+            && data[4] == 0
+            && data[5] == 0
+        )
+            data = data[6..];
+        return data.ToArray();
     }
 
     internal static void WriteJpeg(BinaryWriter writer, ImageMetadata meta)

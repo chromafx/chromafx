@@ -18,7 +18,7 @@ namespace ChromaFx.Core;
 
 /// <summary>
 /// Optional still-image metadata (EXIF TIFF IFD bytes and/or XMP packet).
-/// Decode may populate these; encode may write them back (JPEG/PNG/TIFF).
+/// Decode may populate these; encode may write them back (JPEG/PNG/TIFF/WebP).
 /// Orientation tag 274 is rewritten to 1 on write because pixels are already upright.
 /// </summary>
 public sealed class ImageMetadata

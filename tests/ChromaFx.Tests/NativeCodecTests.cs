@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Buffers.Binary;
 using ChromaFx.Core;
 using ChromaFx.IO.Encoders;
 using ChromaFx.IO.Formats;
@@ -66,6 +67,19 @@ public class NativeCodecTests
         var src = Sample(17, 9, alpha: true);
         var decoded = RoundTrip(src, new WebPEncoder { Lossless = true }, new WebPFormat());
         AssertPixels(src, decoded, maxChannelDelta: 0);
+    }
+
+    [Fact]
+    public void WebP_RoundTripsExifAndXmp()
+    {
+        var src = Sample(8, 8, alpha: false);
+        src.Metadata.Exif = TiffOrientation(6);
+        src.Metadata.Xmp = "<x:xmpmeta>webp-native</x:xmpmeta>";
+
+        var decoded = RoundTrip(src, new WebPEncoder { Lossless = true }, new WebPFormat());
+        Assert.NotNull(decoded.Metadata.Exif);
+        Assert.Equal(1, ReadOrientation(decoded.Metadata.Exif!));
+        Assert.Equal(src.Metadata.Xmp, decoded.Metadata.Xmp);
     }
 
     [Fact]
@@ -289,5 +303,26 @@ public class NativeCodecTests
                 Assert.True(Math.Abs(exp[x].Alpha - got[x].Alpha) <= maxChannelDelta);
             }
         }
+    }
+
+    private static byte[] TiffOrientation(int orientation)
+    {
+        var tiff = new byte[26];
+        tiff[0] = (byte)'I';
+        tiff[1] = (byte)'I';
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(2), 42);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(4), 8);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(8), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(10), 274);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(12), 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(14), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(18), (ushort)orientation);
+        return tiff;
+    }
+
+    private static int ReadOrientation(byte[] tiff)
+    {
+        var ifd = (int)BinaryPrimitives.ReadUInt32LittleEndian(tiff.AsSpan(4));
+        return BinaryPrimitives.ReadUInt16LittleEndian(tiff.AsSpan(ifd + 2 + 8));
     }
 }

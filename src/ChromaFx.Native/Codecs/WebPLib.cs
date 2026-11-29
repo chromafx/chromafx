@@ -71,6 +71,18 @@ internal static unsafe partial class WebPLib
         nuint* outputSize
     );
 
+    [LibraryImport(Lib, EntryPoint = "chroma_webp_mux_metadata")]
+    internal static partial int MuxMetadata(
+        byte* webp,
+        nuint webpSize,
+        byte* exif,
+        nuint exifSize,
+        byte* xmp,
+        nuint xmpSize,
+        byte** output,
+        nuint* outputSize
+    );
+
     [LibraryImport(Lib, EntryPoint = "chroma_webp_free")]
     internal static partial void Free(void* pointer);
 }

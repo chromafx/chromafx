@@ -15,6 +15,7 @@
  */
 
 using System.Buffers;
+using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Formats;
@@ -30,7 +31,7 @@ internal static class WebPCodec
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Length == 0)
             throw new ImageException("WebP data is empty.");
-        var orientation = ExifOrientation.ReadWebP(bytes);
+        var metadata = ImageMetadataIO.ReadWebP(bytes, out var orientation);
 
         unsafe
         {
@@ -46,7 +47,7 @@ internal static class WebPCodec
                 try
                 {
                     var length = checked(width * height * 4);
-                    return ExifOrientation.Apply(
+                    var image = ExifOrientation.Apply(
                         NativePixels.ImageFromTight(
                             new ReadOnlySpan<byte>(pixels, length),
                             width,
@@ -54,6 +55,8 @@ internal static class WebPCodec
                         ),
                         orientation
                     );
+                    ImageMetadataIO.Attach(image, metadata);
+                    return image;
                 }
                 finally
                 {
@@ -153,7 +156,7 @@ internal static class WebPCodec
 
                     try
                     {
-                        writer.Write(new ReadOnlySpan<byte>(output, checked((int)size)));
+                        WriteStillWithMetadata(writer, image.Metadata, output, size);
                     }
                     finally
                     {
@@ -165,6 +168,58 @@ internal static class WebPCodec
         finally
         {
             ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    private static unsafe void WriteStillWithMetadata(
+        BinaryWriter writer,
+        ImageMetadata meta,
+        byte* encoded,
+        nuint encodedSize
+    )
+    {
+        if (meta is null || meta.IsEmpty)
+        {
+            writer.Write(new ReadOnlySpan<byte>(encoded, checked((int)encodedSize)));
+            return;
+        }
+
+        byte[]? exif = meta.Exif is { Length: > 0 }
+            ? ImageMetadataIO.ExifWithOrientationOne(meta.Exif)
+            : null;
+        byte[]? xmp = !string.IsNullOrEmpty(meta.Xmp) ? Encoding.UTF8.GetBytes(meta.Xmp) : null;
+        if (exif is null && xmp is null)
+        {
+            writer.Write(new ReadOnlySpan<byte>(encoded, checked((int)encodedSize)));
+            return;
+        }
+
+        byte* muxed = null;
+        nuint muxedSize = 0;
+        fixed (byte* exifPtr = exif)
+        fixed (byte* xmpPtr = xmp)
+        {
+            var status = WebPLib.MuxMetadata(
+                encoded,
+                encodedSize,
+                exifPtr,
+                exif is null ? 0u : (nuint)exif.Length,
+                xmpPtr,
+                xmp is null ? 0u : (nuint)xmp.Length,
+                &muxed,
+                &muxedSize
+            );
+            if (status != WebPLib.Ok || muxed == null || muxedSize == 0)
+                throw new ImageException("WebP metadata mux failed.");
+        }
+
+        try
+        {
+            writer.Write(new ReadOnlySpan<byte>(muxed, checked((int)muxedSize)));
+        }
+        finally
+        {
+            WebPLib.Free(muxed);
         }
     }
 
