@@ -32,4 +32,7 @@ public enum TerminalImageProtocol
 
     /// <summary>Grayscale character-ramp art.</summary>
     AsciiArt = 3,
+
+    /// <summary>DEC Sixel graphics protocol (DCS).</summary>
+    Sixel = 4,
 }

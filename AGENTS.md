@@ -15,7 +15,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `src/ChromaFx` | Meta-package only (refs + `buildTransitive` usings) |
 | `tests/ChromaFx.Tests` | Unit + golden-file regression |
 | `tests/ChromaFx.Benchmarks` | BenchmarkDotNet |
-| `samples/TextArt` | ASCII / ANSI / HTML / Kitty / iTerm2 smoke |
+| `samples/TextArt` | ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel smoke |
 | `samples/PixelArt` | PixelArt upscalers → PNG out |
 | `samples/NativeCodecs` | Native WebP/AVIF/JXL still + animated round-trip (needs `native/build.sh`) |
 

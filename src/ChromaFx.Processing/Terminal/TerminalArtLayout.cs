@@ -27,30 +27,18 @@ internal readonly struct TerminalArtLayout
 
     public static float ResolveCharacterAspect(AsciiArtOptions options)
     {
-        if (options.CharacterAspect < 0f)
-            throw new ArgumentOutOfRangeException(
-                nameof(options),
-                options.CharacterAspect,
-                "CharacterAspect cannot be negative."
-            );
-        return options.CharacterAspect > 0f ? options.CharacterAspect : 2f;
+        ArgumentNullException.ThrowIfNull(options);
+        // Auto ASCII applies AsciiGlyphAspectBias — ramp glyphs under-fill cell width.
+        return TerminalCellMetrics.ResolveAsciiCharacterAspect(options.CharacterAspect);
     }
 
     public static float ResolveCharacterAspect(TerminalArtOptions options, bool useHalfBlocks)
     {
-        if (options.CharacterAspect < 0f)
-            throw new ArgumentOutOfRangeException(
-                nameof(options),
-                options.CharacterAspect,
-                "CharacterAspect cannot be negative."
-            );
-        if (options.CharacterAspect > 0f)
-            return options.CharacterAspect;
-        // Terminal/monospace cells are ~2× taller than wide. Half-blocks pack two
-        // vertical samples into one cell but do not change the cell's physical
-        // aspect, so the default stays 2 (same as ASCII / full-block).
+        ArgumentNullException.ThrowIfNull(options);
+        // Half-blocks pack two vertical samples into one cell but do not change
+        // the cell's physical aspect, so probing uses the same height÷width ratio.
         _ = useHalfBlocks;
-        return 2f;
+        return TerminalCellMetrics.ResolveCharacterAspect(options.CharacterAspect);
     }
 
     public static TerminalArtLayout Compute(

@@ -51,6 +51,44 @@ public class TerminalImageTests
     }
 
     [Fact]
+    public void Sixel_FromImage_DcsShape()
+    {
+        var image = new Image(2, 2, [new Color(255, 0, 0), new Color(0, 255, 0), new Color(0, 0, 255), new Color(255, 255, 0)]);
+        var sequence = SixelGraphics.FromImage(image);
+        Assert.StartsWith("\u001bP4;1;0q\"1;1;2;2", sequence);
+        Assert.Contains("#0;2;", sequence);
+        Assert.EndsWith("\u001b\\", sequence);
+        Assert.Contains('-', sequence);
+    }
+
+    [Fact]
+    public void Sixel_SolidImage_UsesRle()
+    {
+        var pixels = new Color[12 * 6];
+        pixels.AsSpan().Fill(new Color(10, 20, 30));
+        var sequence = SixelGraphics.FromImage(new Image(12, 6, pixels));
+        Assert.Contains('!', sequence);
+        Assert.Contains("#0;2;", sequence);
+    }
+
+    [Fact]
+    public void Sixel_RejectsInvalidMaxColors()
+    {
+        var image = new Image(1, 1, [new Color(1, 2, 3)]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => SixelGraphics.FromImage(image, maxColors: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SixelGraphics.FromImage(image, maxColors: 257));
+    }
+
+    [Fact]
+    public void Sixel_DownsamplesToMaxWidth()
+    {
+        var pixels = new Color[40 * 10];
+        pixels.AsSpan().Fill(new Color(200, 100, 50));
+        var sequence = SixelGraphics.FromImage(new Image(40, 10, pixels), maxWidth: 10);
+        Assert.Contains("\"1;1;10;2", sequence);
+    }
+
+    [Fact]
     public void Detect_KittyFromEnvironment()
     {
         var caps = TerminalImageCapabilities.Detect(
@@ -75,6 +113,48 @@ public class TerminalImageTests
     }
 
     [Fact]
+    public void Detect_TabbyPrefersSixel()
+    {
+        var caps = TerminalImageCapabilities.Detect(
+            new Hashtable
+            {
+                ["TERM_PROGRAM"] = "Tabby",
+                ["COLORTERM"] = "truecolor",
+                ["TERM"] = "xterm-256color",
+            }
+        );
+        Assert.True(caps.SupportsSixel);
+        Assert.False(caps.SupportsKitty);
+        Assert.False(caps.SupportsITerm2);
+        Assert.Equal(TerminalImageProtocol.Sixel, caps.Preferred);
+    }
+
+    [Fact]
+    public void Detect_WindowsTerminalSupportsSixel()
+    {
+        var caps = TerminalImageCapabilities.Detect(
+            new Hashtable { ["WT_SESSION"] = "guid", ["TERM"] = "xterm-256color" }
+        );
+        Assert.True(caps.SupportsSixel);
+        Assert.Equal(TerminalImageProtocol.Sixel, caps.Preferred);
+    }
+
+    [Fact]
+    public void Detect_KittyBeatsSixelWhenBothPresent()
+    {
+        var caps = TerminalImageCapabilities.Detect(
+            new Hashtable
+            {
+                ["TERM_PROGRAM"] = "WezTerm",
+                ["WT_SESSION"] = "guid",
+            }
+        );
+        Assert.True(caps.SupportsKitty);
+        Assert.True(caps.SupportsSixel);
+        Assert.Equal(TerminalImageProtocol.Kitty, caps.Preferred);
+    }
+
+    [Fact]
     public void Detect_TrueColorFallsBackToAnsi()
     {
         var caps = TerminalImageCapabilities.Detect(
@@ -82,6 +162,7 @@ public class TerminalImageTests
         );
         Assert.False(caps.SupportsKitty);
         Assert.False(caps.SupportsITerm2);
+        Assert.False(caps.SupportsSixel);
         Assert.True(caps.SupportsTrueColor);
         Assert.Equal(TerminalImageProtocol.AnsiArt, caps.Preferred);
     }
@@ -103,6 +184,7 @@ public class TerminalImageTests
         );
         Assert.True(caps.SupportsKitty);
         Assert.True(caps.SupportsITerm2);
+        Assert.True(caps.SupportsSixel);
         Assert.Equal(TerminalImageProtocol.Kitty, caps.Preferred);
     }
 

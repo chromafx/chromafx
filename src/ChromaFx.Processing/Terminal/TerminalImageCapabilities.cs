@@ -24,6 +24,7 @@ namespace ChromaFx.Processing.Terminal;
 public sealed class TerminalImageCapabilities(
     bool supportsKitty,
     bool supportsITerm2,
+    bool supportsSixel,
     bool supportsTrueColor
     )
 {
@@ -34,19 +35,24 @@ public sealed class TerminalImageCapabilities(
     /// <summary>iTerm2 (or WezTerm) inline images appear available.</summary>
     public bool SupportsITerm2 { get; } = supportsITerm2;
 
+    /// <summary>DEC Sixel graphics appear available.</summary>
+    public bool SupportsSixel { get; } = supportsSixel;
+
     /// <summary>24-bit color SGR appears available.</summary>
     public bool SupportsTrueColor { get; } = supportsTrueColor;
 
     /// <summary>
-    /// Suggested protocol: Kitty → iTerm2 → ANSI art → ASCII art.
+    /// Suggested protocol: Kitty → iTerm2 → Sixel → ANSI art → ASCII art.
     /// </summary>
     public TerminalImageProtocol Preferred { get; } = supportsKitty
             ? TerminalImageProtocol.Kitty
             : supportsITerm2
                 ? TerminalImageProtocol.ITerm2
-                : supportsTrueColor
-                    ? TerminalImageProtocol.AnsiArt
-                    : TerminalImageProtocol.AsciiArt;
+                : supportsSixel
+                    ? TerminalImageProtocol.Sixel
+                    : supportsTrueColor
+                        ? TerminalImageProtocol.AnsiArt
+                        : TerminalImageProtocol.AsciiArt;
 
     /// <summary>Detect from the current process environment.</summary>
     public static TerminalImageCapabilities Detect() =>
@@ -62,11 +68,14 @@ public sealed class TerminalImageCapabilities(
         var colorTerm = Get(variables, "COLORTERM");
         var kittyWindow = Get(variables, "KITTY_WINDOW_ID");
         var termFeatures = Get(variables, "TERM_FEATURES");
+        var wtSession = Get(variables, "WT_SESSION");
 
         var isWezTerm =
             string.Equals(termProgram, "WezTerm", StringComparison.OrdinalIgnoreCase)
             || ContainsIgnoreCase(term, "wezterm");
         var isGhostty = string.Equals(termProgram, "ghostty", StringComparison.OrdinalIgnoreCase);
+        var isTabby = string.Equals(termProgram, "Tabby", StringComparison.OrdinalIgnoreCase);
+        var isWindowsTerminal = !string.IsNullOrEmpty(wtSession);
 
         // WezTerm and Ghostty speak Kitty's graphics protocol; Prefer ranks Kitty first.
         var supportsKitty =
@@ -81,15 +90,30 @@ public sealed class TerminalImageCapabilities(
             string.Equals(termProgram, "iTerm.app", StringComparison.OrdinalIgnoreCase)
             || isWezTerm;
 
+        // Tabby / Windows Terminal / foot / mlterm / Contour; WezTerm also speaks Sixel.
+        var supportsSixel =
+            isTabby
+            || isWindowsTerminal
+            || isWezTerm
+            || ContainsIgnoreCase(term, "mlterm")
+            || ContainsIgnoreCase(term, "foot")
+            || ContainsIgnoreCase(term, "contour");
+
         var supportsTrueColor =
             string.Equals(colorTerm, "truecolor", StringComparison.OrdinalIgnoreCase)
             || string.Equals(colorTerm, "24bit", StringComparison.OrdinalIgnoreCase)
             || supportsKitty
             || supportsITerm2
+            || supportsSixel
             || isGhostty
-            || !string.IsNullOrEmpty(Get(variables, "WT_SESSION"));
+            || isWindowsTerminal;
 
-        return new TerminalImageCapabilities(supportsKitty, supportsITerm2, supportsTrueColor);
+        return new TerminalImageCapabilities(
+            supportsKitty,
+            supportsITerm2,
+            supportsSixel,
+            supportsTrueColor
+        );
     }
 
     private static string Get(IDictionary variables, string key)

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ChromaFx.Processing.Terminal` Sixel** — `SixelGraphics.FromImage` / `AppendFromImage` (octree palette, DCS); `TerminalImageProtocol.Sixel` and `SupportsSixel` in capability detection (Kitty → iTerm2 → Sixel → ANSI → ASCII).
+- **`TerminalCellMetrics`** — probes cell pixel size (`CSI 16 t`, fallback `CSI 14 t`+`18 t`) so default ASCII/ANSI `CharacterAspect` matches the live terminal (falls back to 2). Auto ASCII also applies `AsciiGlyphAspectBias` (1.05) so ramp glyphs match half-block proportions.
+
 ## [0.6.7]
 
 ### Added

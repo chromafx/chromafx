@@ -43,9 +43,10 @@ public abstract class TerminalArtOptions
 
     /// <summary>
     /// Approximate height-to-width ratio of a terminal glyph. When zero (default),
-    /// uses 2 (typical monospace cells are ~twice as tall as wide). Half-block
-    /// ANSI/HTML still use 2 — two vertical samples share one tall cell. Set
-    /// explicitly to override.
+    /// probes the terminal (<c>CSI 16 t</c> / window size) and falls back to
+    /// <see cref="TerminalCellMetrics.DefaultCharacterAspect"/> (2). Auto ASCII
+    /// also multiplies by <see cref="TerminalCellMetrics.AsciiGlyphAspectBias"/>.
+    /// Half-block ANSI/HTML use the cell ratio only. Set explicitly to override.
     /// </summary>
     public float CharacterAspect { get; set; }
 }

@@ -47,12 +47,34 @@ catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundExcep
 }
 
 var caps = TerminalImageCapabilities.Detect();
+var probed = TerminalCellMetrics.TryQueryCellSize(
+    out var cellW,
+    out var cellH,
+    TimeSpan.FromMilliseconds(150)
+);
+float characterAspect;
+if (probed)
+{
+    characterAspect = cellH / (float)cellW;
+    TerminalCellMetrics.SetCachedCharacterAspect(characterAspect, cellW, cellH);
+}
+else
+{
+    characterAspect = TerminalCellMetrics.DefaultCharacterAspect;
+    cellW = 10;
+    cellH = Math.Max(1, (int)Math.Round(cellW * characterAspect));
+}
+
+var asciiAspect = characterAspect * TerminalCellMetrics.AsciiGlyphAspectBias;
 
 Console.WriteLine(
     $"Source: {(options.ImagePath is null ? $"demo {image.Width}×{image.Height}" : options.ImagePath)} ({image.Width}×{image.Height})"
 );
 Console.WriteLine(
-    $"Capabilities: Kitty={caps.SupportsKitty}, iTerm2={caps.SupportsITerm2}, TrueColor={caps.SupportsTrueColor}, Preferred={caps.Preferred}"
+    $"Capabilities: Kitty={caps.SupportsKitty}, iTerm2={caps.SupportsITerm2}, Sixel={caps.SupportsSixel}, TrueColor={caps.SupportsTrueColor}, Preferred={caps.Preferred}"
+);
+Console.WriteLine(
+    $"CharacterAspect={characterAspect:0.###} (cell {cellW}×{cellH}px, {(probed ? "probed" : "estimated")}; ASCII auto ×{TerminalCellMetrics.AsciiGlyphAspectBias:0.##} → {asciiAspect:0.###})"
 );
 Console.WriteLine();
 
@@ -64,6 +86,7 @@ Console.Write(
             MaxWidth = options.AsciiWidth,
             Invert = options.InvertAscii,
             Characters = options.AsciiCharacters,
+            // Leave 0 so ResolveAsciiCharacterAspect applies glyph bias on the cached cell aspect.
         }
     )
 );
@@ -79,6 +102,7 @@ image.AppendAnsiArt(
         MaxHeight = options.AnsiHeight,
         SizeMode = TerminalArtSizeMode.Exact,
         BackgroundColor = new Color(0, 0, 0),
+        // Leave 0 → cached/probed cell aspect (no ASCII glyph bias).
     }
 );
 Console.Write(ansi);
@@ -96,6 +120,16 @@ switch (caps.Preferred)
     case TerminalImageProtocol.ITerm2:
         Console.Write(
             ITerm2InlineImage.FromPng(png, columns: options.AnsiWidth, rows: options.AnsiHeight)
+        );
+        break;
+    case TerminalImageProtocol.Sixel:
+        Console.Write(
+            SixelGraphics.FromImage(
+                image,
+                maxWidth: options.AnsiWidth * cellW,
+                maxHeight: options.AnsiHeight * cellH,
+                sizeMode: TerminalArtSizeMode.Fit
+            )
         );
         break;
     case TerminalImageProtocol.AnsiArt:
@@ -293,7 +327,7 @@ static void PrintUsage()
 {
     Console.WriteLine(
         """
-        TextArt — ASCII / ANSI / HTML / Kitty / iTerm2 preview for ChromaFx
+        TextArt — ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel preview for ChromaFx
 
         Usage:
           dotnet run --project samples/TextArt -- [image] [options]
@@ -305,8 +339,8 @@ static void PrintUsage()
           -w, --width <n>       ASCII (and HTML, unless --html-width) max width (default 48)
           --height <n>          HTML max height (default 24)
           --ascii-width <n>     ASCII max width (default 48)
-          --ansi-width <n>      ANSI / Kitty / iTerm2 columns (default 24)
-          --ansi-height <n>     ANSI / Kitty / iTerm2 rows (default 12)
+          --ansi-width <n>      ANSI / Kitty / iTerm2 / Sixel columns (default 24)
+          --ansi-height <n>     ANSI / Kitty / iTerm2 / Sixel rows (default 12)
           --html-width <n>      HTML max width (default 48)
           --html-height <n>     HTML max height (default 24)
           --demo-size <n>       Generated demo side length when no image (default 64)

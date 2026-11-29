@@ -154,14 +154,30 @@ public class ImageTests : FilterTestBaseClass
     public void ToAsciiArt()
     {
         var s = Environment.NewLine;
-        Assert.Equal($":{s}-{s}:{s}-{s}:{s}", CreateAsciiArtFixture().ToAsciiArt());
+        // Pin cell aspect 2 (skip ASCII glyph bias used when CharacterAspect is left at 0).
+        Assert.Equal(
+            $":{s}-{s}:{s}-{s}:{s}",
+            CreateAsciiArtFixture()
+                .ToAsciiArt(
+                    new AsciiArtOptions
+                    {
+                        CharacterAspect = TerminalCellMetrics.DefaultCharacterAspect,
+                    }
+                )
+        );
     }
 
     [Fact]
     public void ToAsciiArt_CustomCharacters()
     {
         var art = CreateAsciiArtFixture()
-            .ToAsciiArt(new AsciiArtOptions { Characters = "01" });
+            .ToAsciiArt(
+                new AsciiArtOptions
+                {
+                    Characters = "01",
+                    CharacterAspect = TerminalCellMetrics.DefaultCharacterAspect,
+                }
+            );
         var lines = art.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(5, lines.Length);
         Assert.All(lines, line => Assert.Equal(1, line.Length));
@@ -176,7 +192,14 @@ public class ImageTests : FilterTestBaseClass
         var s = Environment.NewLine;
         Assert.Equal(
             $"-{s}-{s}*{s}:{s}+{s}",
-            CreateAsciiArtFixture().ToAsciiArt(new AsciiArtOptions { Invert = true })
+            CreateAsciiArtFixture()
+                .ToAsciiArt(
+                    new AsciiArtOptions
+                    {
+                        Invert = true,
+                        CharacterAspect = TerminalCellMetrics.DefaultCharacterAspect,
+                    }
+                )
         );
     }
 
@@ -338,7 +361,7 @@ public class ImageTests : FilterTestBaseClass
     }
 
     [Fact]
-    public void ToAnsiArt_FullBlock_AutoAspectIsTwo()
+    public void ToAnsiArt_FullBlock_DefaultAspectIsTwo()
     {
         var pixels = new Color[16];
         Array.Fill(pixels, new Color(255, 0, 0));
@@ -349,16 +372,18 @@ public class ImageTests : FilterTestBaseClass
                 MaxWidth = 2,
                 MaxHeight = 2,
                 UseHalfBlocks = false,
+                // Pin default (live CSI probe is skipped when stdin is redirected).
+                CharacterAspect = TerminalCellMetrics.DefaultCharacterAspect,
             }
         );
         var lines = art.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        // Auto CharacterAspect = 2 → 2×1 inside the max box.
+        // CharacterAspect = 2 → 2×1 inside the max box.
         Assert.Single(lines);
         Assert.Equal("\u001b[38;2;255;0;0m\u2588\u2588\u001b[0m", lines[0]);
     }
 
     [Fact]
-    public void ToAnsiArt_HalfBlock_AutoAspectIsTwo()
+    public void ToAnsiArt_HalfBlock_DefaultAspectIsTwo()
     {
         var pixels = new Color[16];
         Array.Fill(pixels, new Color(255, 0, 0));
@@ -369,10 +394,11 @@ public class ImageTests : FilterTestBaseClass
                 MaxWidth = 2,
                 MaxHeight = 2,
                 UseHalfBlocks = true,
+                CharacterAspect = TerminalCellMetrics.DefaultCharacterAspect,
             }
         );
         var lines = art.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        // Half-blocks still auto CharacterAspect = 2 → 2×1 (not 2×2).
+        // Half-blocks still use aspect 2 → 2×1 (not 2×2).
         Assert.Single(lines);
         Assert.Contains("\u2580\u2580", lines[0]);
     }

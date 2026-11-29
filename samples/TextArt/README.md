@@ -1,6 +1,6 @@
 # Text art sample
 
-Smoke-tests ASCII, ANSI half-blocks, fixed-width HTML art (`ToHtmlArt`), and Kitty/iTerm2 via encode-PNG-then-`FromPng`.
+Smoke-tests ASCII, ANSI half-blocks, fixed-width HTML art (`ToHtmlArt`), Kitty/iTerm2 via encode-PNG-then-`FromPng`, and Sixel via `SixelGraphics.FromImage`.
 
 ```bash
 # Generated demo (defaults)
@@ -24,4 +24,4 @@ dotnet run --project samples/TextArt -- --help
 | `--chars` | ` .:-=+*#%@` |
 | `--no-invert` | ASCII invert on by default |
 
-Use Kitty, iTerm2/WezTerm, or another truecolor terminal for the best output.
+Use Kitty, iTerm2/WezTerm, Tabby/Windows Terminal (Sixel), or another truecolor terminal for the best output.

@@ -14,7 +14,7 @@ A lean, managed alternative for .NET apps that need image processing without nat
 - Explicit `Mutate` / `Clone` processing API with a pipeline-friendly fluent context
 - Typed encoders (`JpegEncoder`, `PngEncoder`, …) and a public `ImageFormats` registry for extensions
 - `Load` / `LoadAsync` from path, stream, `byte[]`, memory, or span; matching `Save` / `SaveAsync`
-- Terminal rendering (`ChromaFx.Processing.Terminal`) — ASCII/ANSI art plus Kitty and iTerm2 inline images; HTML art in `ChromaFx.Processing.HtmlArt`
+- Terminal rendering (`ChromaFx.Processing.Terminal`) — ASCII/ANSI art plus Kitty, iTerm2, and Sixel inline images; HTML art in `ChromaFx.Processing.HtmlArt`
 - Adaptive `Quantize` in Processing (`DitherMethod`, shared Core octree with GIF encode)
 - Opt-in packs: [`PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/), [`Retro`](https://www.nuget.org/packages/ChromaFx.Retro/), [`Native`](https://www.nuget.org/packages/ChromaFx.Native/) (WebP / AVIF / JPEG XL) — see Packages below
 
@@ -56,7 +56,7 @@ dotnet add package ChromaFx.Native   # WebP / AVIF / JPEG XL
 
 | Project | What it shows |
 |---------|----------------|
-| [`samples/TextArt`](samples/TextArt) | ASCII / ANSI / HTML / Kitty / iTerm2 |
+| [`samples/TextArt`](samples/TextArt) | ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel |
 | [`samples/PixelArt`](samples/PixelArt) | Scale2x / HQX / Eagle / SaI / CleanEdgeRotate → PNGs |
 | [`samples/NativeCodecs`](samples/NativeCodecs) | WebP / AVIF / JPEG XL still + animated round-trip (needs `native/build.sh`) |
 
@@ -95,7 +95,7 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
 - Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Grayscale`, …); escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.
-- JPEG, PNG, TIFF, and WebP decode apply EXIF orientation (tag 274) so phone photos load upright. The pixels are rotated in memory; the tag is not written back.
+- JPEG, PNG, TIFF, and WebP decode apply EXIF orientation (tag 274) so phone photos load upright. JPEG/PNG also preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1** so a later load does not rotate twice. TIFF/WebP/AVIF/JPEG XL do not round-trip that bag yet.
 - Format ids are `ImageFormatKey` values (the name, compared ordinal-ignore-case). `ManagedFormats` names the managed codecs. `NativeFormats` in `ChromaFx.Native` names WebP, AVIF, and JPEG XL. `Save(stream, key)` uses the last registered format's encoder. A missing key throws.
 - `Animation` supports per-frame delays (`GetFrameDelay` / `SetFrameDelay` / `FrameDelays`); `Delay` sets all frames.
 - Path `Save` / `SaveAsync` use the last registered format that accepts the extension (plugins can override built-ins). `ImageFormats.TryGetFormat` looks up by id and returns the first match.
@@ -118,6 +118,9 @@ These older APIs are **removed** (not obsolete). **0.6.5 filter renames** (`Cons
 | `FormatManager` / `Manager` | `ImageFormats.Register` |
 | `IFormat` | `IImageFormat` |
 | `ManagedFormats` enum (`WebP`, `Avif`, `JpegXl` included) | `ImageFormatKey`; managed ids stay on `ManagedFormats`, native ids are `NativeFormats` |
+| `FileFormats` (format id holder) | `ManagedFormats` (same members; registry remains `ImageFormats`) |
+| `QuantizeDitherMethod` | `DitherMethod` (Processing adaptive `Quantize`) |
+| `RetroDitherMethod` | Core `OrderedDitherMethod` (Retro fixed palettes) |
 | Public format types as the only API | Prefer `ImageFormats` / typed encoders (`BmpFormat` etc. remain public for advanced use) |
 | `Temperature` | `KelvinTint` (same Helland math; illuminant tint, not white balance). Pair with `Tint` for green↔magenta; use `WhiteBalance` / `AutoWhiteBalance` for photographic correction |
 
