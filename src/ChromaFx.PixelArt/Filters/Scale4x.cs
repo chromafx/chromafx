@@ -28,5 +28,5 @@ public class Scale4x : IFilter
 {
     /// <inheritdoc cref="Scale2x.Apply"/>
     public Image Apply(Image image, Rectangle targetLocation = default) =>
-        Scale2xHelpers.ApplyPasses(image, passCount: 2);
+        PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, passCount: 2);
 }

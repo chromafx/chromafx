@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TIFF `Image.Metadata`** — EXIF·XMP round-trip (opaque EXIF bag + XMP tag 700); orientation forced to **1** on write (same model as JPEG/PNG).
 - **WebP `Image.Metadata`** — EXIF·XMP round-trip via RIFF `EXIF` / `XMP ` chunks (mux on encode); orientation forced to **1** on write.
 
+### Changed
+- **Perf:** `Solarize` uses integer RGB(A) distance-squared vs black and XOR invert (bit-identical to prior RGB flips).
+- **Perf:** `ImageSimilarity` RGB accumulate uses vector horizontal sum/abs (alpha lane masked; same integer math).
+
+### Removed
+- **Breaking:** `Scale2xHelpers` — use `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, passCount)` (Scale4x/Scale8x unchanged).
+
 ## [0.6.7]
 
 ### Added

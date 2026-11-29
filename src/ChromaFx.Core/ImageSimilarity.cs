@@ -236,13 +236,12 @@ public static class ImageSimilarity
         ref double sumAbs,
         ref int differingPixels)
     {
-        // Lanes: R,G,B,A for one pixel. Ignore alpha (lane 3).
-        var dr = diff.GetElement(0);
-        var dg = diff.GetElement(1);
-        var db = diff.GetElement(2);
-        sumSq += (double)dr * dr + (double)dg * dg + (double)db * db;
-        sumAbs += Math.Abs(dr) + Math.Abs(dg) + Math.Abs(db);
-        if (dr != 0 || dg != 0 || db != 0)
+        // Lanes: R,G,B,A — zero alpha so horizontal sums ignore it.
+        var rgb = diff & Vector128.Create(-1, -1, -1, 0);
+        var sq = rgb * rgb;
+        sumSq += Vector128.Sum(sq);
+        sumAbs += Vector128.Sum(Vector128.Abs(rgb));
+        if (!Vector128.EqualsAll(rgb, Vector128<int>.Zero))
             differingPixels++;
     }
 

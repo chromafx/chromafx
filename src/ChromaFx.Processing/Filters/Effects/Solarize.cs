@@ -47,9 +47,8 @@ public class Solarize(float threshold) : IFilter
         targetLocation = targetLocation.Normalize(image);
         int left = targetLocation.Left;
         int right = targetLocation.Right;
-        // Black is (0,0,0,255); compare squared Euclidean to avoid Sqrt per pixel.
+        // Black is (0,0,0,255); integer distance-squared (exact for byte channels).
         double thresholdSq = (double)Threshold * Threshold;
-        const int blackAlpha = 255;
 
         FilterParallelism.ForRows(
             targetLocation,
@@ -59,18 +58,14 @@ public class Solarize(float threshold) : IFilter
                 for (var x = left; x < right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    int da = pixel.Alpha - blackAlpha;
-                    double distSq =
-                        (double)pixel.Red * pixel.Red
-                        + (double)pixel.Green * pixel.Green
-                        + (double)pixel.Blue * pixel.Blue
-                        + (double)da * da;
+                    int da = pixel.Alpha - 255;
+                    int distSq =
+                        pixel.Red * pixel.Red
+                        + pixel.Green * pixel.Green
+                        + pixel.Blue * pixel.Blue
+                        + da * da;
                     if (distSq < thresholdSq)
-                    {
-                        pixel.Red = (byte)(255 - pixel.Red);
-                        pixel.Green = (byte)(255 - pixel.Green);
-                        pixel.Blue = (byte)(255 - pixel.Blue);
-                    }
+                        pixel.IntData ^= 0x00FFFFFFu; // invert R,G,B; keep A
                 }
             }
         );

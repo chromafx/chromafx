@@ -280,12 +280,12 @@ public class Scale2xSyntheticTests
     }
 
     [Fact]
-    public void Scale2xHelpers_ApplyPasses_MatchesScale4x()
+    public void PixelArt2xHelpers_ApplyPasses_MatchesScale4x()
     {
         var a = new Image(2, 2, [Fg, Bg, Bg, Fg]);
         var b = new Image(2, 2, [Fg, Bg, Bg, Fg]);
         new Scale4x().Apply(a);
-        Scale2xHelpers.ApplyPasses(b, 2);
+        PixelArt2xHelpers.ApplyPasses(b, PixelArt2xAlgorithm.Scale2x, 2);
         AssertImagesEqual(a, b);
     }
 
