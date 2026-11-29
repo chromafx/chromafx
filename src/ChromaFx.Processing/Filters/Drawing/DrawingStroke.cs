@@ -24,7 +24,7 @@ namespace ChromaFx.Processing.Filters.Drawing;
 internal static class DrawingStroke
 {
     /// <summary>
-    /// Draws a segment. Width 1 uses Xiaolin Wu anti-aliasing; wider strokes use an opaque square brush.
+    /// Draws a segment. Width 1 uses Xiaolin Wu anti-aliasing; wider strokes use a soft circular brush.
     /// </summary>
     public static void DrawSegment(
         ShapeFilterBase shape,
@@ -49,11 +49,11 @@ internal static class DrawingStroke
             y1,
             x2,
             y2,
-            (x, y) => StampSquare(shape, image, x, y, radius, targetLocation)
+            (x, y) => StampCircle(shape, image, x, y, radius, targetLocation)
         );
     }
 
-    private static void StampSquare(
+    private static void StampCircle(
         ShapeFilterBase shape,
         Image image,
         int cx,
@@ -62,10 +62,22 @@ internal static class DrawingStroke
         Numerics.Rectangle targetLocation
     )
     {
+        var r = (float)radius;
+        var rInner = Math.Max(0f, r - 1f);
+        var r2 = r * r;
         for (var dy = -radius; dy <= radius; dy++)
         {
             for (var dx = -radius; dx <= radius; dx++)
-                shape.Plot(image, cx + dx, cy + dy, 1f, targetLocation);
+            {
+                var d2 = dx * dx + dy * dy;
+                if (d2 > r2)
+                    continue;
+                var d = MathF.Sqrt(d2);
+                var brightness = d <= rInner ? 1f : Math.Clamp(r - d, 0f, 1f);
+                if (brightness <= 0f)
+                    continue;
+                shape.Plot(image, cx + dx, cy + dy, brightness, targetLocation);
+            }
         }
     }
 

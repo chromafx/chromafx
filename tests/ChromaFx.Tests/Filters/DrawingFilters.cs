@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using ChromaFx.Core;
 using ChromaFx.Processing.Filters.Drawing;
 using ChromaFx.Tests.BaseClasses;
 using Xunit;
@@ -99,5 +100,47 @@ public class DrawingFilters : FilterTestBaseClass
     public void Run(string name, IFilter filter, Processing.Numerics.Rectangle target)
     {
         CheckCorrect(name, filter, target);
+    }
+
+    [Fact]
+    public void FilledRectangle_SemiTransparent_Blends()
+    {
+        var image = Solid(4, 4, new Color(0, 0, 255, 255));
+        new Processing.Filters.Drawing.Rectangle(
+            new Color(255, 0, 0, 128),
+            true,
+            new Processing.Numerics.Rectangle(0, 0, 4, 4)
+        ).Apply(image);
+
+        AssertBlended(image[1, 1]);
+    }
+
+    [Fact]
+    public void FloodFill_SemiTransparent_Blends()
+    {
+        var image = Solid(8, 8, new Color(0, 0, 255, 255));
+        new FloodFill(new Color(255, 0, 0, 128), 3, 3).Apply(image);
+
+        AssertBlended(image[3, 3]);
+    }
+
+    private static Image Solid(int width, int height, Color color)
+    {
+        var image = new Image(width, height);
+        for (var y = 0; y < height; y++)
+        {
+            var row = image.GetRowSpan(y);
+            row.Fill(color);
+        }
+
+        return image;
+    }
+
+    private static void AssertBlended(Color p)
+    {
+        Assert.NotEqual(255, p.Red);
+        Assert.NotEqual(0, p.Blue);
+        Assert.True(p.Red > 100 && p.Red < 160);
+        Assert.True(p.Blue > 100 && p.Blue < 160);
     }
 }

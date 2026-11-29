@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,30 +73,31 @@ public class Ellipse(Color color, bool fill, int width, int height, Vector2 cent
                 ? new Numerics.Rectangle(0, 0, image.Width, image.Height)
                 : targetLocation.Clamp(image);
         if (Fill)
-        {
             DrawFilledEllipse(image, targetLocation);
-        }
         else
-        {
             DrawEllipse(image, targetLocation);
-        }
         return image;
     }
 
     private void DrawEllipse(Image image, Numerics.Rectangle targetLocation)
     {
-        var twoASquare = 2 * Width * Width;
-        var twoBSquare = 2 * Height * Height;
-        var x = Width;
+        var a = Math.Max(Width, 1);
+        var b = Math.Max(Height, 1);
+        var cx = (int)Center.X;
+        var cy = (int)Center.Y;
+        // Midpoint lattice, then soften with local coverage samples.
+        var twoASquare = 2 * a * a;
+        var twoBSquare = 2 * b * b;
+        var x = a;
         var y = 0;
-        var xChange = Height * Height * (1 - 2 * Width);
-        var yChange = Width * Width;
+        var xChange = b * b * (1 - 2 * a);
+        var yChange = a * a;
         var ellipseError = 0;
-        var stoppingX = twoBSquare * Width;
+        var stoppingX = twoBSquare * a;
         var stoppingY = 0;
         while (stoppingX >= stoppingY)
         {
-            Plot4EllipsePoints(image, x, y, targetLocation);
+            PlotOutlineNeighborhood(image, cx, cy, x, y, a, b, targetLocation);
             ++y;
             stoppingY += twoASquare;
             ellipseError += yChange;
@@ -110,15 +111,15 @@ public class Ellipse(Color color, bool fill, int width, int height, Vector2 cent
             }
         }
         x = 0;
-        y = Height;
-        xChange = Height * Height;
-        yChange = Width * Width * (1 - 2 * Height);
+        y = b;
+        xChange = b * b;
+        yChange = a * a * (1 - 2 * b);
         ellipseError = 0;
         stoppingX = 0;
-        stoppingY = twoASquare * Height;
+        stoppingY = twoASquare * b;
         while (stoppingX <= stoppingY)
         {
-            Plot4EllipsePoints(image, x, y, targetLocation);
+            PlotOutlineNeighborhood(image, cx, cy, x, y, a, b, targetLocation);
             ++x;
             stoppingX += twoBSquare;
             ellipseError += xChange;
@@ -135,44 +136,100 @@ public class Ellipse(Color color, bool fill, int width, int height, Vector2 cent
 
     private void DrawFilledEllipse(Image image, Numerics.Rectangle targetLocation)
     {
-        var hh = Height * Height;
-        var ww = Width * Width;
-        var hhww = hh * ww;
-        var x0 = Width;
-        var dx = 0;
+        var a = Math.Max(Width, 1);
+        var b = Math.Max(Height, 1);
+        var af = (float)a;
+        var bf = (float)b;
+        var cx = (int)Center.X;
+        var cy = (int)Center.Y;
 
-        for (var x = -Width; x <= Width; ++x)
-            Plot(image, (int)Center.X + x, (int)Center.Y, 1, targetLocation);
-
-        for (var y = 1; y <= Height; ++y)
+        for (var y = -b; y <= b; y++)
         {
-            var x1 = x0 - (dx - 1);
-            for (; x1 > 0; x1--)
-                if (x1 * x1 * hh + y * y * ww <= hhww)
-                    break;
-            dx = x0 - x1;
-            x0 = x1;
-
-            for (var x = -x0; x <= x0; x++)
+            var yn = y / bf;
+            var inside = 1f - yn * yn;
+            if (inside < 0f)
+                continue;
+            var xOuter = af * MathF.Sqrt(inside);
+            var xLeft = (int)MathF.Ceiling(-xOuter);
+            var xRight = (int)MathF.Floor(xOuter);
+            for (var x = xLeft; x <= xRight; x++)
             {
-                Plot(image, (int)Center.X + x, (int)Center.Y - y, 1, targetLocation);
-                Plot(image, (int)Center.X + x, (int)Center.Y + y, 1, targetLocation);
+                var brightness = EdgeCoverage(x, xOuter);
+                if (brightness <= 0f)
+                    continue;
+                Plot(image, cx + x, cy + y, brightness, targetLocation);
             }
         }
     }
 
     /// <summary>
-    /// Plots 4 points along the ellipse.
+    /// Coverage of integer pixel <paramref name="x"/> for a half-width of <paramref name="xOuter"/>.
+    /// Interior pixels are opaque; the outermost pixel gets a fractional rim.
     /// </summary>
-    /// <param name="image">The image.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    /// <param name="targetLocation">The target location.</param>
-    private void Plot4EllipsePoints(Image image, int x, int y, Numerics.Rectangle targetLocation)
+    private static float EdgeCoverage(int x, float xOuter)
     {
-        Plot(image, (int)(Center.X + x), (int)(Center.Y + y), 1, targetLocation);
-        Plot(image, (int)(Center.X - x), (int)(Center.Y + y), 1, targetLocation);
-        Plot(image, (int)(Center.X - x), (int)(Center.Y - y), 1, targetLocation);
-        Plot(image, (int)(Center.X + x), (int)(Center.Y - y), 1, targetLocation);
+        var ax = Math.Abs(x);
+        var inner = ax - 0.5f;
+        var outer = ax + 0.5f;
+        if (xOuter <= inner)
+            return 0f;
+        if (xOuter >= outer)
+            return 1f;
+        return Math.Clamp(xOuter - inner, 0f, 1f);
+    }
+
+    private void PlotOutlineNeighborhood(
+        Image image,
+        int cx,
+        int cy,
+        int x,
+        int y,
+        int a,
+        int b,
+        Numerics.Rectangle targetLocation
+    )
+    {
+        PlotOutlinePoint(image, cx + x, cy + y, cx, cy, a, b, targetLocation);
+        PlotOutlinePoint(image, cx - x, cy + y, cx, cy, a, b, targetLocation);
+        PlotOutlinePoint(image, cx - x, cy - y, cx, cy, a, b, targetLocation);
+        PlotOutlinePoint(image, cx + x, cy - y, cx, cy, a, b, targetLocation);
+    }
+
+    private void PlotOutlinePoint(
+        Image image,
+        int px,
+        int py,
+        int cx,
+        int cy,
+        int a,
+        int b,
+        Numerics.Rectangle targetLocation
+    )
+    {
+        for (var dy = -1; dy <= 1; dy++)
+        {
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                var brightness = OutlineCoverage(px + dx - cx, py + dy - cy, a, b);
+                if (brightness <= 0f)
+                    continue;
+                Plot(image, px + dx, py + dy, brightness, targetLocation);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Soft rim coverage from ellipse implicit form (1 on the curve, 0 beyond ~1px).
+    /// </summary>
+    private static float OutlineCoverage(float x, float y, float a, float b)
+    {
+        if (a <= 0f || b <= 0f)
+            return 0f;
+        var f = (x * x) / (a * a) + (y * y) / (b * b);
+        if (f <= 0f)
+            return 0f;
+        var radial = MathF.Sqrt(f);
+        var dist = MathF.Abs(radial - 1f) * 0.5f * (a + b);
+        return Math.Clamp(1f - dist, 0f, 1f);
     }
 }

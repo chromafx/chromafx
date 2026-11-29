@@ -122,13 +122,12 @@ public class Polygon(Color color, bool fill, params Vector2[] points) : ShapeFil
             }
 
             intersections.Sort();
-            var row = image.GetRowSpan(y);
             for (var k = 0; k + 1 < intersections.Count; k += 2)
             {
                 var left = Math.Max(intersections[k], targetLocation.Left);
                 var right = Math.Min(intersections[k + 1], targetLocation.Right - 1);
                 for (var x = left; x <= right; x++)
-                    row[x] = Color;
+                    Plot(image, x, y, 1f, targetLocation);
             }
         }
 

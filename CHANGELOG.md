@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Still `Image.Metadata` EXIF·XMP** — TIFF (bag + tag 700), WebP (RIFF `EXIF`/`XMP `), AVIF (libavif), JPEG XL (`Exif`/`xml ` boxes); orientation forced to **1** on write (same model as JPEG/PNG). Native animations stay pixels-only.
 
 ### Changed
+- **Drawing:** fills (`Rectangle` / `Polygon` / `FloodFill`) honor `Color` alpha via compositing; thick strokes use a soft circular brush; ellipse fill/outline edges are anti-aliased. Stroke width 1 stays Xiaolin Wu.
 - **Perf:** `Solarize` uses integer RGB(A) distance-squared vs black and XOR invert (bit-identical to prior RGB flips).
 - **Perf:** `ImageSimilarity` RGB accumulate uses vector horizontal sum/abs (alpha lane masked; same integer math).
 
