@@ -75,12 +75,73 @@ static int copy_frame_rgba(const avifImage* image, uint8_t* dest)
     return result == AVIF_RESULT_OK ? CHROMA_OK : CHROMA_ERR;
 }
 
+static int copy_rw_data(const avifRWData* src, uint8_t** out, size_t* out_size)
+{
+    if (out == NULL || out_size == NULL)
+        return CHROMA_OK;
+    *out = NULL;
+    *out_size = 0;
+    if (src == NULL || src->data == NULL || src->size == 0)
+        return CHROMA_OK;
+    *out = (uint8_t*)malloc(src->size);
+    if (*out == NULL)
+        return CHROMA_ERR_NOMEM;
+    memcpy(*out, src->data, src->size);
+    *out_size = src->size;
+    return CHROMA_OK;
+}
+
+/* Prefer EXIF tag 274; else map irot/imir alone (combined transforms → 1). */
+static int avif_orientation(const avifImage* image)
+{
+    size_t offset;
+    int has_irot;
+    int has_imir;
+
+    if (
+        image->exif.size > 0
+        && avifGetExifOrientationOffset(image->exif.data, image->exif.size, &offset)
+            == AVIF_RESULT_OK
+        && offset < image->exif.size
+    )
+    {
+        int o = (int)image->exif.data[offset];
+        if (o >= 1 && o <= 8)
+            return o;
+    }
+
+    has_irot = (image->transformFlags & AVIF_TRANSFORM_IROT) != 0;
+    has_imir = (image->transformFlags & AVIF_TRANSFORM_IMIR) != 0;
+    if (has_irot && !has_imir)
+    {
+        switch (image->irot.angle & 3u)
+        {
+        case 0:
+            return 1;
+        case 1:
+            return 8; /* 90° CCW */
+        case 2:
+            return 3;
+        case 3:
+            return 6; /* 270° CCW */
+        }
+    }
+    if (has_imir && !has_irot)
+        return image->imir.axis == 0 ? 4 : 2;
+    return 1;
+}
+
 CHROMA_API int chroma_avif_decode(
     const uint8_t* data,
     size_t size,
     uint8_t** out_rgba,
     int* out_width,
-    int* out_height
+    int* out_height,
+    uint8_t** out_exif,
+    size_t* out_exif_size,
+    uint8_t** out_xmp,
+    size_t* out_xmp_size,
+    int* out_orientation
 )
 {
     avifDecoder* decoder;
@@ -88,12 +149,26 @@ CHROMA_API int chroma_avif_decode(
     uint32_t width;
     uint32_t height;
     uint8_t* pixels;
+    uint8_t* exif = NULL;
+    uint8_t* xmp = NULL;
+    size_t exif_size = 0;
+    size_t xmp_size = 0;
 
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
     *out_rgba = NULL;
     *out_width = 0;
     *out_height = 0;
+    if (out_exif != NULL)
+        *out_exif = NULL;
+    if (out_exif_size != NULL)
+        *out_exif_size = 0;
+    if (out_xmp != NULL)
+        *out_xmp = NULL;
+    if (out_xmp_size != NULL)
+        *out_xmp_size = 0;
+    if (out_orientation != NULL)
+        *out_orientation = 1;
     if (data == NULL || size == 0)
         return CHROMA_ERR;
 
@@ -144,10 +219,35 @@ CHROMA_API int chroma_avif_decode(
         return CHROMA_ERR;
     }
 
+    if (copy_rw_data(&decoder->image->exif, &exif, &exif_size) != CHROMA_OK
+        || copy_rw_data(&decoder->image->xmp, &xmp, &xmp_size) != CHROMA_OK)
+    {
+        free(pixels);
+        free(exif);
+        free(xmp);
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR_NOMEM;
+    }
+
+    if (out_orientation != NULL)
+        *out_orientation = avif_orientation(decoder->image);
+
     avifDecoderDestroy(decoder);
     *out_rgba = pixels;
     *out_width = (int)width;
     *out_height = (int)height;
+    if (out_exif != NULL)
+        *out_exif = exif;
+    else
+        free(exif);
+    if (out_exif_size != NULL)
+        *out_exif_size = exif_size;
+    if (out_xmp != NULL)
+        *out_xmp = xmp;
+    else
+        free(xmp);
+    if (out_xmp_size != NULL)
+        *out_xmp_size = xmp_size;
     return CHROMA_OK;
 }
 
@@ -283,6 +383,10 @@ CHROMA_API int chroma_avif_encode(
     int stride,
     int quality,
     int lossless,
+    const uint8_t* exif,
+    size_t exif_size,
+    const uint8_t* xmp,
+    size_t xmp_size,
     uint8_t** out_data,
     size_t* out_size
 )
@@ -334,6 +438,25 @@ CHROMA_API int chroma_avif_encode(
     {
         avifImageDestroy(image);
         return CHROMA_ERR;
+    }
+
+    if (exif != NULL && exif_size > 0)
+    {
+        result = avifImageSetMetadataExif(image, exif, exif_size);
+        if (result != AVIF_RESULT_OK)
+        {
+            avifImageDestroy(image);
+            return CHROMA_ERR;
+        }
+    }
+    if (xmp != NULL && xmp_size > 0)
+    {
+        result = avifImageSetMetadataXMP(image, xmp, xmp_size);
+        if (result != AVIF_RESULT_OK)
+        {
+            avifImageDestroy(image);
+            return CHROMA_ERR;
+        }
     }
 
     encoder = avifEncoderCreate();

@@ -30,7 +30,11 @@ internal static unsafe partial class JxlLib
         nuint size,
         byte** rgba,
         int* width,
-        int* height
+        int* height,
+        byte** exif,
+        nuint* exifSize,
+        byte** xmp,
+        nuint* xmpSize
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_decode_anim")]
@@ -53,6 +57,10 @@ internal static unsafe partial class JxlLib
         int stride,
         int quality,
         int lossless,
+        byte* exif,
+        nuint exifSize,
+        byte* xmp,
+        nuint xmpSize,
         byte** output,
         nuint* outputSize
     );

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`TerminalCellMetrics`** — probes cell pixel size (`CSI 16 t`, fallback `CSI 14 t`+`18 t`) so default ASCII/ANSI `CharacterAspect` matches the live terminal (falls back to 2). Auto ASCII also applies `AsciiGlyphAspectBias` (1.05) so ramp glyphs match half-block proportions.
 - **TIFF `Image.Metadata`** — EXIF·XMP round-trip (opaque EXIF bag + XMP tag 700); orientation forced to **1** on write (same model as JPEG/PNG).
 - **WebP `Image.Metadata`** — EXIF·XMP round-trip via RIFF `EXIF` / `XMP ` chunks (mux on encode); orientation forced to **1** on write.
+- **AVIF / JPEG XL `Image.Metadata`** — still EXIF·XMP round-trip (libavif metadata / JXL `Exif`+`xml ` boxes); orientation forced to **1** on write. Animations stay pixels-only.
 
 ### Changed
 - **Perf:** `Solarize` uses integer RGB(A) distance-squared vs black and XOR invert (bit-identical to prior RGB flips).

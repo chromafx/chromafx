@@ -99,6 +99,19 @@ public class NativeCodecTests
     }
 
     [Fact]
+    public void Avif_RoundTripsExifAndXmp()
+    {
+        var src = Sample(8, 8, alpha: false);
+        src.Metadata.Exif = TiffOrientation(6);
+        src.Metadata.Xmp = "<x:xmpmeta>avif-native</x:xmpmeta>";
+
+        var decoded = RoundTrip(src, new AvifEncoder { Lossless = true }, new AvifFormat());
+        Assert.NotNull(decoded.Metadata.Exif);
+        Assert.Equal(1, ReadOrientation(decoded.Metadata.Exif!));
+        Assert.Equal(src.Metadata.Xmp, decoded.Metadata.Xmp);
+    }
+
+    [Fact]
     public void AvifLossyRoundTrip_StaysWithinTolerance()
     {
         var src = Sample(8, 8, alpha: false);
@@ -128,6 +141,19 @@ public class NativeCodecTests
         var src = Sample(17, 9, alpha: true);
         var decoded = RoundTrip(src, new JxlEncoder { Lossless = true }, new JxlFormat());
         AssertPixels(src, decoded, maxChannelDelta: 0);
+    }
+
+    [Fact]
+    public void Jxl_RoundTripsExifAndXmp()
+    {
+        var src = Sample(8, 8, alpha: false);
+        src.Metadata.Exif = TiffOrientation(6);
+        src.Metadata.Xmp = "<x:xmpmeta>jxl-native</x:xmpmeta>";
+
+        var decoded = RoundTrip(src, new JxlEncoder { Lossless = true }, new JxlFormat());
+        Assert.NotNull(decoded.Metadata.Exif);
+        Assert.Equal(1, ReadOrientation(decoded.Metadata.Exif!));
+        Assert.Equal(src.Metadata.Xmp, decoded.Metadata.Xmp);
     }
 
     [Fact]

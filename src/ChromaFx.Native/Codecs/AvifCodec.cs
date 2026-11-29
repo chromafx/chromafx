@@ -15,8 +15,10 @@
  */
 
 using System.Buffers;
+using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO.Formats;
 
 namespace ChromaFx.Native.Codecs;
 
@@ -35,24 +37,49 @@ internal static class AvifCodec
             fixed (byte* data = bytes)
             {
                 byte* pixels = null;
+                byte* exifPtr = null;
+                byte* xmpPtr = null;
+                nuint exifSize = 0;
+                nuint xmpSize = 0;
                 int width;
                 int height;
-                var status = AvifLib.Decode(data, (nuint)bytes.Length, &pixels, &width, &height);
+                int orientation = 1;
+                var status = AvifLib.Decode(
+                    data,
+                    (nuint)bytes.Length,
+                    &pixels,
+                    &width,
+                    &height,
+                    &exifPtr,
+                    &exifSize,
+                    &xmpPtr,
+                    &xmpSize,
+                    &orientation
+                );
                 if (status != AvifLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("AVIF decode failed.");
 
                 try
                 {
                     var length = checked(width * height * 4);
-                    return NativePixels.ImageFromTight(
-                        new ReadOnlySpan<byte>(pixels, length),
-                        width,
-                        height
+                    var image = ExifOrientation.Apply(
+                        NativePixels.ImageFromTight(
+                            new ReadOnlySpan<byte>(pixels, length),
+                            width,
+                            height
+                        ),
+                        orientation
                     );
+                    ImageMetadataIO.Attach(image, MetaFromNative(exifPtr, exifSize, xmpPtr, xmpSize));
+                    return image;
                 }
                 finally
                 {
                     AvifLib.Free(pixels);
+                    if (exifPtr != null)
+                        AvifLib.Free(exifPtr);
+                    if (xmpPtr != null)
+                        AvifLib.Free(xmpPtr);
                 }
             }
         }
@@ -125,11 +152,19 @@ internal static class AvifCodec
         NativeLibraryLoader.EnsureRegistered();
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentTight(image, out _);
+        byte[]? exif = image.Metadata?.Exif is { Length: > 0 }
+            ? ImageMetadataIO.ExifWithOrientationOne(image.Metadata.Exif)
+            : null;
+        byte[]? xmp = !string.IsNullOrEmpty(image.Metadata?.Xmp)
+            ? Encoding.UTF8.GetBytes(image.Metadata.Xmp)
+            : null;
         try
         {
             unsafe
             {
                 fixed (byte* rgba = rented)
+                fixed (byte* exifPtr = exif)
+                fixed (byte* xmpPtr = xmp)
                 {
                     byte* output = null;
                     nuint size = 0;
@@ -140,6 +175,10 @@ internal static class AvifCodec
                         image.Width * 4,
                         quality,
                         lossless ? 1 : 0,
+                        exifPtr,
+                        exif is null ? 0u : (nuint)exif.Length,
+                        xmpPtr,
+                        xmp is null ? 0u : (nuint)xmp.Length,
                         &output,
                         &size
                     );
@@ -217,5 +256,20 @@ internal static class AvifCodec
         {
             ArrayPool<byte>.Shared.Return(rented);
         }
+    }
+
+    private static unsafe ImageMetadata MetaFromNative(
+        byte* exifPtr,
+        nuint exifSize,
+        byte* xmpPtr,
+        nuint xmpSize
+    )
+    {
+        var meta = new ImageMetadata();
+        if (exifPtr != null && exifSize > 0)
+            meta.Exif = new ReadOnlySpan<byte>(exifPtr, checked((int)exifSize)).ToArray();
+        if (xmpPtr != null && xmpSize > 0)
+            meta.Xmp = Encoding.UTF8.GetString(new ReadOnlySpan<byte>(xmpPtr, checked((int)xmpSize)));
+        return meta;
     }
 }

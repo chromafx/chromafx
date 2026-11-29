@@ -22,6 +22,7 @@ namespace ChromaFx.IO.Formats;
 
 /// <summary>
 /// Extracts and writes EXIF / XMP blobs for JPEG, PNG, TIFF, and WebP.
+/// AVIF/JPEG XL still bags go through native codecs (same Image.Metadata model).
 /// </summary>
 internal static class ImageMetadataIO
 {

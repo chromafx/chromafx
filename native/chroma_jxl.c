@@ -126,12 +126,69 @@ static int ticks_to_centiseconds(uint32_t duration_ticks, uint32_t tps_num, uint
     return (int)cs;
 }
 
+/* Exif box = 4-byte big-endian TIFF offset + TIFF; return a malloc'd TIFF bag. */
+static int take_jxl_exif(const uint8_t* box, size_t size, uint8_t** out, size_t* out_size)
+{
+    size_t skip = 0;
+    uint8_t* copy;
+
+    *out = NULL;
+    *out_size = 0;
+    if (box == NULL || size == 0)
+        return CHROMA_OK;
+    if (size >= 4)
+    {
+        uint32_t off = ((uint32_t)box[0] << 24) | ((uint32_t)box[1] << 16)
+            | ((uint32_t)box[2] << 8) | (uint32_t)box[3];
+        if (4u + off < size)
+        {
+            const uint8_t* tiff = box + 4u + off;
+            size_t tiff_size = size - 4u - off;
+            if (
+                tiff_size >= 8
+                && (
+                    (tiff[0] == (uint8_t)'I' && tiff[1] == (uint8_t)'I')
+                    || (tiff[0] == (uint8_t)'M' && tiff[1] == (uint8_t)'M')
+                )
+            )
+                skip = 4u + off;
+        }
+    }
+    copy = (uint8_t*)malloc(size - skip);
+    if (copy == NULL)
+        return CHROMA_ERR_NOMEM;
+    memcpy(copy, box + skip, size - skip);
+    *out = copy;
+    *out_size = size - skip;
+    return CHROMA_OK;
+}
+
+static int take_jxl_bytes(const uint8_t* box, size_t size, uint8_t** out, size_t* out_size)
+{
+    uint8_t* copy;
+    *out = NULL;
+    *out_size = 0;
+    if (box == NULL || size == 0)
+        return CHROMA_OK;
+    copy = (uint8_t*)malloc(size);
+    if (copy == NULL)
+        return CHROMA_ERR_NOMEM;
+    memcpy(copy, box, size);
+    *out = copy;
+    *out_size = size;
+    return CHROMA_OK;
+}
+
 CHROMA_API int chroma_jxl_decode(
     const uint8_t* data,
     size_t size,
     uint8_t** out_rgba,
     int* out_width,
-    int* out_height
+    int* out_height,
+    uint8_t** out_exif,
+    size_t* out_exif_size,
+    uint8_t** out_xmp,
+    size_t* out_xmp_size
 )
 {
     JxlDecoder* decoder;
@@ -145,12 +202,28 @@ CHROMA_API int chroma_jxl_decode(
     int height = 0;
     int result = CHROMA_ERR;
     int saw_image = 0;
+    uint8_t* exif = NULL;
+    uint8_t* xmp = NULL;
+    size_t exif_size = 0;
+    size_t xmp_size = 0;
+    uint8_t* box_buf = NULL;
+    size_t box_cap = 0;
+    size_t box_used = 0;
+    int box_kind = 0; /* 0 none, 1 exif, 2 xmp */
 
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
     *out_rgba = NULL;
     *out_width = 0;
     *out_height = 0;
+    if (out_exif != NULL)
+        *out_exif = NULL;
+    if (out_exif_size != NULL)
+        *out_exif_size = 0;
+    if (out_xmp != NULL)
+        *out_xmp = NULL;
+    if (out_xmp_size != NULL)
+        *out_xmp_size = 0;
     if (data == NULL || size == 0)
         return CHROMA_ERR;
 
@@ -160,7 +233,10 @@ CHROMA_API int chroma_jxl_decode(
 
     if (
         JxlDecoderSetUnpremultiplyAlpha(decoder, JXL_TRUE) != JXL_DEC_SUCCESS
-        || JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO | JXL_DEC_FULL_IMAGE)
+        || JxlDecoderSetDecompressBoxes(decoder, JXL_TRUE) != JXL_DEC_SUCCESS
+        || JxlDecoderSubscribeEvents(
+               decoder, JXL_DEC_BASIC_INFO | JXL_DEC_FULL_IMAGE | JXL_DEC_BOX
+           )
             != JXL_DEC_SUCCESS
         || JxlDecoderSetInput(decoder, data, size) != JXL_DEC_SUCCESS
     )
@@ -199,10 +275,112 @@ CHROMA_API int chroma_jxl_decode(
             continue;
         }
 
+        if (status == JXL_DEC_BOX)
+        {
+            JxlBoxType type;
+            uint64_t contents64 = 0;
+            size_t contents;
+            size_t remaining;
+
+            remaining = JxlDecoderReleaseBoxBuffer(decoder);
+            if (box_kind != 0 && box_buf != NULL)
+            {
+                size_t filled = box_used > remaining ? box_used - remaining : 0;
+                if (box_kind == 1 && exif == NULL)
+                {
+                    if (take_jxl_exif(box_buf, filled, &exif, &exif_size) != CHROMA_OK)
+                    {
+                        result = CHROMA_ERR_NOMEM;
+                        break;
+                    }
+                }
+                else if (box_kind == 2 && xmp == NULL)
+                {
+                    if (take_jxl_bytes(box_buf, filled, &xmp, &xmp_size) != CHROMA_OK)
+                    {
+                        result = CHROMA_ERR_NOMEM;
+                        break;
+                    }
+                }
+            }
+            box_kind = 0;
+            box_used = 0;
+
+            if (JxlDecoderGetBoxType(decoder, type, JXL_TRUE) != JXL_DEC_SUCCESS)
+                continue;
+            if (memcmp(type, "Exif", 4) == 0)
+                box_kind = 1;
+            else if (memcmp(type, "xml ", 4) == 0 || memcmp(type, "XML ", 4) == 0)
+                box_kind = 2;
+            else
+                continue;
+
+            if (JxlDecoderGetBoxSizeContents(decoder, &contents64) != JXL_DEC_SUCCESS)
+                contents64 = 4096;
+            if (contents64 == 0)
+                contents64 = 4096;
+            if (contents64 > 16ull * 1024ull * 1024ull)
+            {
+                box_kind = 0;
+                continue;
+            }
+            contents = (size_t)contents64;
+            if (contents > box_cap)
+            {
+                uint8_t* grown = (uint8_t*)realloc(box_buf, contents);
+                if (grown == NULL)
+                {
+                    result = CHROMA_ERR_NOMEM;
+                    break;
+                }
+                box_buf = grown;
+                box_cap = contents;
+            }
+            box_used = contents;
+            if (JxlDecoderSetBoxBuffer(decoder, box_buf, contents) != JXL_DEC_SUCCESS)
+            {
+                box_kind = 0;
+                continue;
+            }
+            continue;
+        }
+
+        if (status == JXL_DEC_BOX_NEED_MORE_OUTPUT)
+        {
+            size_t remaining = JxlDecoderReleaseBoxBuffer(decoder);
+            size_t filled = box_used > remaining ? box_used - remaining : 0;
+            size_t new_cap = box_cap == 0 ? 4096 : box_cap * 2u;
+            uint8_t* grown;
+            if (new_cap > 16u * 1024u * 1024u)
+                break;
+            grown = (uint8_t*)realloc(box_buf, new_cap);
+            if (grown == NULL)
+            {
+                result = CHROMA_ERR_NOMEM;
+                break;
+            }
+            box_buf = grown;
+            box_cap = new_cap;
+            box_used = new_cap;
+            if (
+                JxlDecoderSetBoxBuffer(decoder, box_buf + filled, new_cap - filled)
+                != JXL_DEC_SUCCESS
+            )
+                break;
+            continue;
+        }
+
         if (status == JXL_DEC_NEED_IMAGE_OUT_BUFFER)
         {
             if (channels == 0)
                 break;
+            /* Still decode keeps frame 0 only; skip further frames while draining boxes. */
+            if (saw_image)
+            {
+                if (JxlDecoderSkipCurrentFrame(decoder) != JXL_DEC_SUCCESS)
+                    break;
+                continue;
+            }
             if (JxlDecoderImageOutBufferSize(decoder, &format, &pixel_bytes) != JXL_DEC_SUCCESS)
                 break;
             free(pixels);
@@ -220,25 +398,36 @@ CHROMA_API int chroma_jxl_decode(
         if (status == JXL_DEC_FULL_IMAGE)
         {
             size_t stride;
+            if (saw_image)
+                continue;
             if (pixels == NULL || height == 0 || pixel_bytes % (size_t)height != 0)
                 break;
             stride = pixel_bytes / (size_t)height;
             if (stride < (size_t)width * (size_t)channels)
                 break;
             result = expand_rgba(pixels, stride, width, height, channels, out_rgba);
-            if (result == CHROMA_OK)
-            {
-                *out_width = width;
-                *out_height = height;
-            }
+            if (result != CHROMA_OK)
+                break;
+            *out_width = width;
+            *out_height = height;
             saw_image = 1;
-            break;
+            /* Keep decoding so late metadata boxes are collected. */
+            continue;
         }
 
         if (status == JXL_DEC_SUCCESS)
         {
+            size_t remaining = JxlDecoderReleaseBoxBuffer(decoder);
+            if (box_kind != 0 && box_buf != NULL)
+            {
+                size_t filled = box_used > remaining ? box_used - remaining : 0;
+                if (box_kind == 1 && exif == NULL)
+                    take_jxl_exif(box_buf, filled, &exif, &exif_size);
+                else if (box_kind == 2 && xmp == NULL)
+                    take_jxl_bytes(box_buf, filled, &xmp, &xmp_size);
+            }
             if (!saw_image)
-                break;
+                result = CHROMA_ERR;
             break;
         }
 
@@ -246,6 +435,32 @@ CHROMA_API int chroma_jxl_decode(
     }
 
     free(pixels);
+    free(box_buf);
+    if (result != CHROMA_OK)
+    {
+        free(exif);
+        free(xmp);
+        if (out_rgba != NULL && *out_rgba != NULL)
+        {
+            free(*out_rgba);
+            *out_rgba = NULL;
+        }
+        JxlDecoderDestroy(decoder);
+        return result;
+    }
+
+    if (out_exif != NULL)
+        *out_exif = exif;
+    else
+        free(exif);
+    if (out_exif_size != NULL)
+        *out_exif_size = exif_size;
+    if (out_xmp != NULL)
+        *out_xmp = xmp;
+    else
+        free(xmp);
+    if (out_xmp_size != NULL)
+        *out_xmp_size = xmp_size;
     JxlDecoderDestroy(decoder);
     return result;
 }
@@ -473,6 +688,10 @@ CHROMA_API int chroma_jxl_encode(
     int stride,
     int quality,
     int lossless,
+    const uint8_t* exif,
+    size_t exif_size,
+    const uint8_t* xmp,
+    size_t xmp_size,
     uint8_t** out_bytes,
     size_t* out_size
 )
@@ -491,6 +710,8 @@ CHROMA_API int chroma_jxl_encode(
     int lossless_frame;
     float distance;
     size_t pixel_bytes;
+    int have_meta;
+    uint8_t* exif_box = NULL;
 
     if (out_bytes == NULL || out_size == NULL)
         return CHROMA_ERR;
@@ -505,10 +726,17 @@ CHROMA_API int chroma_jxl_encode(
 
     lossless_frame = lossless || quality == 100;
     distance = lossless_frame ? 0.f : (float)(100 - quality) / 10.f;
+    have_meta = (exif != NULL && exif_size > 0) || (xmp != NULL && xmp_size > 0);
 
     encoder = JxlEncoderCreate(NULL);
     if (encoder == NULL)
         return CHROMA_ERR_NOMEM;
+
+    if (have_meta && JxlEncoderUseBoxes(encoder) != JXL_ENC_SUCCESS)
+    {
+        JxlEncoderDestroy(encoder);
+        return CHROMA_ERR;
+    }
 
     JxlEncoderInitBasicInfo(&info);
     info.xsize = (uint32_t)width;
@@ -539,6 +767,38 @@ CHROMA_API int chroma_jxl_encode(
     {
         JxlEncoderDestroy(encoder);
         return CHROMA_ERR;
+    }
+
+    if (exif != NULL && exif_size > 0)
+    {
+        /* ISO BMFF Exif box: 4-byte TIFF header offset (0) + TIFF payload. */
+        exif_box = (uint8_t*)malloc(4u + exif_size);
+        if (exif_box == NULL)
+        {
+            JxlEncoderDestroy(encoder);
+            return CHROMA_ERR_NOMEM;
+        }
+        exif_box[0] = exif_box[1] = exif_box[2] = exif_box[3] = 0;
+        memcpy(exif_box + 4, exif, exif_size);
+        if (
+            JxlEncoderAddBox(encoder, "Exif", exif_box, 4u + exif_size, JXL_FALSE)
+            != JXL_ENC_SUCCESS
+        )
+        {
+            free(exif_box);
+            JxlEncoderDestroy(encoder);
+            return CHROMA_ERR;
+        }
+        free(exif_box);
+        exif_box = NULL;
+    }
+    if (xmp != NULL && xmp_size > 0)
+    {
+        if (JxlEncoderAddBox(encoder, "xml ", xmp, xmp_size, JXL_FALSE) != JXL_ENC_SUCCESS)
+        {
+            JxlEncoderDestroy(encoder);
+            return CHROMA_ERR;
+        }
     }
 
     settings = JxlEncoderFrameSettingsCreate(encoder, NULL);

@@ -15,8 +15,10 @@
  */
 
 using System.Buffers;
+using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO.Formats;
 
 namespace ChromaFx.Native.Codecs;
 
@@ -35,24 +37,45 @@ internal static class JxlCodec
             fixed (byte* data = bytes)
             {
                 byte* pixels = null;
+                byte* exifPtr = null;
+                byte* xmpPtr = null;
+                nuint exifSize = 0;
+                nuint xmpSize = 0;
                 int width;
                 int height;
-                var status = JxlLib.Decode(data, (nuint)bytes.Length, &pixels, &width, &height);
+                var status = JxlLib.Decode(
+                    data,
+                    (nuint)bytes.Length,
+                    &pixels,
+                    &width,
+                    &height,
+                    &exifPtr,
+                    &exifSize,
+                    &xmpPtr,
+                    &xmpSize
+                );
                 if (status != JxlLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("JPEG XL decode failed.");
 
                 try
                 {
+                    // libjxl applies EXIF orientation to pixels; attach bags only.
                     var length = checked(width * height * 4);
-                    return NativePixels.ImageFromTight(
+                    var image = NativePixels.ImageFromTight(
                         new ReadOnlySpan<byte>(pixels, length),
                         width,
                         height
                     );
+                    ImageMetadataIO.Attach(image, MetaFromNative(exifPtr, exifSize, xmpPtr, xmpSize));
+                    return image;
                 }
                 finally
                 {
                     JxlLib.Free(pixels);
+                    if (exifPtr != null)
+                        JxlLib.Free(exifPtr);
+                    if (xmpPtr != null)
+                        JxlLib.Free(xmpPtr);
                 }
             }
         }
@@ -125,11 +148,19 @@ internal static class JxlCodec
         NativeLibraryLoader.EnsureRegistered();
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentTight(image, out _);
+        byte[]? exif = image.Metadata?.Exif is { Length: > 0 }
+            ? ImageMetadataIO.ExifWithOrientationOne(image.Metadata.Exif)
+            : null;
+        byte[]? xmp = !string.IsNullOrEmpty(image.Metadata?.Xmp)
+            ? Encoding.UTF8.GetBytes(image.Metadata.Xmp)
+            : null;
         try
         {
             unsafe
             {
                 fixed (byte* rgba = rented)
+                fixed (byte* exifPtr = exif)
+                fixed (byte* xmpPtr = xmp)
                 {
                     byte* output = null;
                     nuint size = 0;
@@ -140,6 +171,10 @@ internal static class JxlCodec
                         image.Width * 4,
                         quality,
                         lossless ? 1 : 0,
+                        exifPtr,
+                        exif is null ? 0u : (nuint)exif.Length,
+                        xmpPtr,
+                        xmp is null ? 0u : (nuint)xmp.Length,
                         &output,
                         &size
                     );
@@ -217,5 +252,20 @@ internal static class JxlCodec
         {
             ArrayPool<byte>.Shared.Return(rented);
         }
+    }
+
+    private static unsafe ImageMetadata MetaFromNative(
+        byte* exifPtr,
+        nuint exifSize,
+        byte* xmpPtr,
+        nuint xmpSize
+    )
+    {
+        var meta = new ImageMetadata();
+        if (exifPtr != null && exifSize > 0)
+            meta.Exif = new ReadOnlySpan<byte>(exifPtr, checked((int)exifSize)).ToArray();
+        if (xmpPtr != null && xmpSize > 0)
+            meta.Xmp = Encoding.UTF8.GetString(new ReadOnlySpan<byte>(xmpPtr, checked((int)xmpSize)));
+        return meta;
     }
 }
