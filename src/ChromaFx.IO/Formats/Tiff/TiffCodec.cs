@@ -16,6 +16,7 @@
 
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Exceptions;
@@ -90,9 +91,23 @@ internal static class TiffCodec
             compressionTag = CompressionDeflate;
         }
 
-        const int tagCount = 11;
+        var meta = image.Metadata;
+        var hasMeta = meta is { IsEmpty: false };
+        byte[] exifBag = null;
+        byte[] xmpBytes = null;
+        if (hasMeta)
+        {
+            if (meta.Exif is { Length: > 0 })
+                exifBag = ImageMetadataIO.ExifWithOrientationOne(meta.Exif);
+            if (!string.IsNullOrEmpty(meta.Xmp))
+                xmpBytes = Encoding.UTF8.GetBytes(meta.Xmp);
+        }
+
+        var tagCount = 11 + (hasMeta ? 1 : 0) + (xmpBytes is null ? 0 : 1) + (exifBag is null ? 0 : 1);
         var bitsAt = 8 + 2 + tagCount * 12 + 4;
         var dataAt = bitsAt + 8;
+        var xmpAt = dataAt + strip.Length;
+        var exifAt = xmpAt + (xmpBytes?.Length ?? 0);
 
         Span<byte> header = stackalloc byte[8];
         header[0] = (byte)'I';
@@ -107,17 +122,27 @@ internal static class TiffCodec
         WriteShort(writer, 259, compressionTag);
         WriteShort(writer, 262, 2);
         WriteLong(writer, 273, dataAt);
+        if (hasMeta)
+            WriteShort(writer, 274, 1);
         WriteShort(writer, 277, 4);
         WriteLong(writer, 278, image.Height);
         WriteLong(writer, 279, strip.Length);
         WriteShort(writer, 284, 1);
         WriteShort(writer, 338, 2);
+        if (xmpBytes is not null)
+            WriteBlob(writer, ImageMetadataIO.TiffXmpTag, 1, xmpBytes.Length, xmpAt);
+        if (exifBag is not null)
+            WriteBlob(writer, ImageMetadataIO.TiffExifBagTag, 7, exifBag.Length, exifAt);
         writer.Write(0);
         writer.Write((ushort)8);
         writer.Write((ushort)8);
         writer.Write((ushort)8);
         writer.Write((ushort)8);
         writer.Write(strip);
+        if (xmpBytes is not null)
+            writer.Write(xmpBytes);
+        if (exifBag is not null)
+            writer.Write(exifBag);
     }
 
     private static void WriteShort(BinaryWriter writer, ushort tag, ushort value)
@@ -138,6 +163,14 @@ internal static class TiffCodec
         writer.Write(type);
         writer.Write(count);
         writer.Write(value);
+    }
+
+    private static void WriteBlob(BinaryWriter writer, ushort tag, ushort type, int length, int offset)
+    {
+        writer.Write(tag);
+        writer.Write(type);
+        writer.Write((uint)length);
+        writer.Write(offset);
     }
 
     private static byte[] ReadAll(Stream stream)
@@ -243,12 +276,42 @@ internal static class TiffCodec
             if (_photometric == 3)
                 _palette = LoadPalette();
 
+            var metadata = ReadMetadata();
             var image = new Image(_width, _height);
             if (_fields.ContainsKey(322))
                 DecodeTiles(image, compression, predictor);
             else
                 DecodeStrips(image, compression, predictor);
-            return ExifOrientation.Apply(image, orientation);
+            image = ExifOrientation.Apply(image, orientation);
+            ImageMetadataIO.Attach(image, metadata);
+            return image;
+        }
+
+        private ImageMetadata ReadMetadata()
+        {
+            var meta = new ImageMetadata();
+            if (_fields.TryGetValue(ImageMetadataIO.TiffXmpTag, out var xmpField) && xmpField.Count > 0)
+            {
+                var start = ValueStart(xmpField);
+                var length = checked(xmpField.Count * TypeSize(xmpField.Type));
+                Need(start, length);
+                meta.Xmp = Encoding.UTF8.GetString(data, start, length);
+            }
+
+            if (
+                _fields.TryGetValue(ImageMetadataIO.TiffExifBagTag, out var exifField)
+                && exifField.Count >= 8
+            )
+            {
+                var start = ValueStart(exifField);
+                var length = checked(exifField.Count * TypeSize(exifField.Type));
+                Need(start, length);
+                var blob = data.AsSpan(start, length);
+                if (ImageMetadataIO.LooksLikeExifBag(blob))
+                    meta.Exif = blob.ToArray();
+            }
+
+            return meta;
         }
 
         private void DecodeStrips(Image image, int compression, int predictor)

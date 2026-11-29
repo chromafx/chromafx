@@ -21,7 +21,7 @@ using ChromaFx.Core;
 namespace ChromaFx.IO.Formats;
 
 /// <summary>
-/// Extracts and writes EXIF / XMP blobs for JPEG and PNG.
+/// Extracts and writes EXIF / XMP blobs for JPEG, PNG, and TIFF.
 /// </summary>
 internal static class ImageMetadataIO
 {
@@ -29,6 +29,14 @@ internal static class ImageMetadataIO
     private static readonly byte[] XmpJpegHeader =
         "http://ns.adobe.com/xap/1.0/\0"u8.ToArray();
     private const string XmpKeyword = "XML:com.adobe.xmp";
+
+    /// <summary>
+    /// Private TIFF IFD tag holding an opaque EXIF mini-TIFF (same <c>II</c>/<c>MM</c> bag as PNG <c>eXIf</c>).
+    /// </summary>
+    internal const ushort TiffExifBagTag = 65000;
+
+    /// <summary>TIFF XMP packet (Adobe tag 700).</summary>
+    internal const ushort TiffXmpTag = 700;
 
     /// <summary>
     /// One header walk: capture EXIF/XMP and orientation (tag 274). Restores stream position.
@@ -190,6 +198,25 @@ internal static class ImageMetadataIO
         if (image is null || meta is null || meta.IsEmpty)
             return;
         image.Metadata = meta;
+    }
+
+    /// <summary>
+    /// Clone EXIF bag with orientation tag 274 forced to 1 (pixels already upright).
+    /// </summary>
+    internal static byte[] ExifWithOrientationOne(byte[] exif) =>
+        WithOrientationOne((byte[])exif.Clone());
+
+    /// <summary>
+    /// True when <paramref name="blob"/> looks like a TIFF EXIF payload (<c>II</c>/<c>MM</c> + magic 42).
+    /// </summary>
+    internal static bool LooksLikeExifBag(ReadOnlySpan<byte> blob)
+    {
+        if (blob.Length < 8)
+            return false;
+        if (!(blob[0] == (byte)'I' && blob[1] == (byte)'I') && !(blob[0] == (byte)'M' && blob[1] == (byte)'M'))
+            return false;
+        var little = blob[0] == (byte)'I';
+        return ReadU16(blob, 2, little) == 42;
     }
 
     internal static void WriteJpeg(BinaryWriter writer, ImageMetadata meta)

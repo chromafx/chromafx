@@ -60,6 +60,37 @@ public class ImageMetadataPreserveTests
     }
 
     [Fact]
+    public void Tiff_RoundTripsExifAndXmp()
+    {
+        var image = Solid(8, 8, new Color(1, 2, 3, 255));
+        image.Metadata.Exif = TiffOrientation(6);
+        image.Metadata.Xmp = "<x:xmpmeta>tiff</x:xmpmeta>";
+
+        using var ms = new MemoryStream();
+        image.Save(ms, new TiffEncoder());
+        var loaded = Image.Load(ms.ToArray());
+
+        Assert.NotNull(loaded.Metadata.Exif);
+        Assert.Equal(1, ReadOrientation(loaded.Metadata.Exif!));
+        Assert.Equal(image.Metadata.Xmp, loaded.Metadata.Xmp);
+    }
+
+    [Fact]
+    public void Tiff_RoundTripsExifOrientationOne()
+    {
+        var image = Solid(4, 4, new Color(9, 8, 7, 255));
+        image.Metadata.Exif = TiffOrientation(1);
+
+        using var ms = new MemoryStream();
+        image.Save(ms, new TiffEncoder());
+        var loaded = Image.Load(ms.ToArray());
+
+        Assert.NotNull(loaded.Metadata.Exif);
+        Assert.Equal(1, ReadOrientation(loaded.Metadata.Exif!));
+        Assert.True(string.IsNullOrEmpty(loaded.Metadata.Xmp));
+    }
+
+    [Fact]
     public void Jpeg_LoadCapturesExistingExifApp1()
     {
         var image = Solid(8, 8, new Color(40, 50, 60, 255));
