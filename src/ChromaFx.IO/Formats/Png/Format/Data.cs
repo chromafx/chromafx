@@ -127,6 +127,13 @@ internal class Data
         if (header.ColorType is ColorType.Palette && palette is null)
             throw new ImageException("PNG palette color type requires a PLTE chunk.");
 
+        // Deflate expands at most ~1032:1; reject before allocating a huge canvas.
+        var scanlineBytes = CalculateScanlineLength(colorTypeInfo, header);
+        long rawBytes = (long)header.Height * (1L + scanlineBytes);
+        long maxFromIdat = (long)ImageData.Length * 1032L + 1024L;
+        if (ImageData.Length == 0 || rawBytes > maxFromIdat)
+            throw new ImageException("PNG IDAT is too small for the declared image size.");
+
         var image = new Image(header.Width, header.Height);
         var colorReader = colorTypeInfo.CreateColorReader(palette, alphaPalette);
         using var tempStream = new MemoryStream(ImageData);

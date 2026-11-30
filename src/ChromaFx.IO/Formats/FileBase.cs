@@ -26,6 +26,11 @@ namespace ChromaFx.IO.Formats;
 internal abstract class FileBase : IFile
 {
     /// <summary>
+    /// When true, animated formats may stop after the first image frame (still <see cref="Image.Load"/>).
+    /// </summary>
+    public bool StopAfterFirstFrame { get; init; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="FileBase"/> class.
     /// </summary>
     protected FileBase() { }

@@ -98,6 +98,22 @@ internal static class TgaCodec
             return DecodeUncompressed(data, offset, width, height, depth, descriptor);
 
         var pixelCount = width * height;
+        var bpp = BytesPerPixel(depth);
+        var remaining = data.Length - offset;
+        if (!rle)
+        {
+            long need = (long)pixelCount * bpp;
+            if (remaining < need)
+                throw new ImageException("Truncated TGA image.");
+        }
+        else
+        {
+            // Each RLE packet is at least 1+bpp bytes and covers at most 128 pixels.
+            long minBytes = ((pixelCount + 127L) / 128L) * (1L + bpp);
+            if (remaining < minBytes)
+                throw new ImageException("Truncated TGA image.");
+        }
+
         var tightBytes = pixelCount * 4;
         var tight = ArrayPool<byte>.Shared.Rent(tightBytes);
         try

@@ -98,7 +98,7 @@ internal abstract class DecoderBase<TFile> : IDecoder
         ArgumentNullException.ThrowIfNull(stream);
         return DecodeGuard.Run(
             typeof(TFile).Namespace?.Split('.').LastOrDefault() ?? "Image",
-            () => (Image)new TFile().Decode(stream)
+            () => (Image)new TFile { StopAfterFirstFrame = true }.Decode(stream)
         );
     }
 

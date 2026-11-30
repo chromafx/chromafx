@@ -144,6 +144,18 @@ public class HostileDecodeTests
     }
 
     [Fact]
+    public void PngHugeHeaderTinyIdat_ThrowsBeforeLargeAllocate()
+    {
+        // Declares 1024×1024 but only a tiny IDAT — must fail on the inflate/size check.
+        var parts = new List<byte>();
+        parts.AddRange([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        parts.AddRange(CraftChunk("IHDR", CraftIhdrPayload(1024, 1024)));
+        parts.AddRange(CraftChunk("IDAT", [0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01]));
+        parts.AddRange(CraftChunk("IEND", []));
+        Assert.Throws<ImageException>(() => Image.Load(parts.ToArray()));
+    }
+
+    [Fact]
     public void JpegWithoutHuffmanTables_ThrowsImageException()
     {
         // SOI + SOF0 (8×8 grey) + SOS without DHT/DQT + EOI

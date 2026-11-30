@@ -137,6 +137,8 @@ internal class File : FileBase
                         Frames
                     )
                 );
+                if (StopAfterFirstFrame)
+                    return this;
             }
             else if (flag == SectionTypes.ExtensionIntroducer)
             {
