@@ -66,7 +66,7 @@ internal sealed class ImageProcessingContext(Image image, Rectangle region)
 
     public IImageProcessingContext Gamma(float value) => Apply(new Gamma(value));
 
-    public IImageProcessingContext Greyscale() => Apply(new Greyscale709());
+    public IImageProcessingContext Grayscale() => Apply(new Greyscale709());
 
     public IImageProcessingContext GaussianBlur(float radius)
     {

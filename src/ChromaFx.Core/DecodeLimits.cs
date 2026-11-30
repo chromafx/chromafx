@@ -104,9 +104,10 @@ public sealed class DecodeLimits
     }
 
     /// <summary>
-    /// Throws <see cref="ImageException"/> when dimensions exceed the current limits.
+    /// Codec / host enforcement: throws <see cref="ImageException"/> when dimensions exceed these limits.
+    /// Typical apps use <see cref="Push"/> or <c>Load(..., limits)</c> instead of calling this directly.
     /// </summary>
-    public void EnsureDimensions(int width, int height, string formatName = "Image")
+    internal void EnsureDimensions(int width, int height, string formatName = "Image")
     {
         if (width <= 0 || height <= 0)
             throw new ImageException($"{formatName} dimensions must be positive.");
@@ -121,27 +122,27 @@ public sealed class DecodeLimits
     }
 
     /// <summary>
-    /// Throws when <paramref name="byteCount"/> exceeds <see cref="MaxChunkBytes"/>.
+    /// Codec / host enforcement: throws when <paramref name="byteCount"/> exceeds <see cref="MaxChunkBytes"/>.
     /// </summary>
-    public void EnsureChunkBytes(long byteCount, string what = "Chunk")
+    internal void EnsureChunkBytes(long byteCount, string what = "Chunk")
     {
         if (byteCount < 0 || byteCount > MaxChunkBytes)
             throw new ImageException($"{what} size {byteCount} exceeds MaxChunkBytes {MaxChunkBytes}.");
     }
 
     /// <summary>
-    /// Throws when <paramref name="byteCount"/> exceeds <see cref="MaxInputBytes"/>.
+    /// Codec / host enforcement: throws when <paramref name="byteCount"/> exceeds <see cref="MaxInputBytes"/>.
     /// </summary>
-    public void EnsureInputBytes(long byteCount, string what = "Input")
+    internal void EnsureInputBytes(long byteCount, string what = "Input")
     {
         if (byteCount < 0 || byteCount > MaxInputBytes)
             throw new ImageException($"{what} size {byteCount} exceeds MaxInputBytes {MaxInputBytes}.");
     }
 
     /// <summary>
-    /// Throws when <paramref name="frameCount"/> exceeds <see cref="MaxFrames"/>.
+    /// Codec / host enforcement: throws when <paramref name="frameCount"/> exceeds <see cref="MaxFrames"/>.
     /// </summary>
-    public void EnsureFrameCount(int frameCount, string formatName = "Animation")
+    internal void EnsureFrameCount(int frameCount, string formatName = "Animation")
     {
         if (frameCount < 0 || frameCount > MaxFrames)
             throw new ImageException(
@@ -150,9 +151,9 @@ public sealed class DecodeLimits
     }
 
     /// <summary>
-    /// Throws when canvas×frames exceeds <see cref="MaxTotalPixels"/>.
+    /// Codec / host enforcement: throws when canvas×frames exceeds <see cref="MaxTotalPixels"/>.
     /// </summary>
-    public void EnsureAnimationBudget(int width, int height, int frameCount, string formatName = "Animation")
+    internal void EnsureAnimationBudget(int width, int height, int frameCount, string formatName = "Animation")
     {
         EnsureDimensions(width, height, formatName);
         EnsureFrameCount(frameCount, formatName);

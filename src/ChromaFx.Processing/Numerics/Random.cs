@@ -1,10 +1,10 @@
 ﻿namespace ChromaFx.Processing.Numerics;
 
 /// <summary>
-/// Random class
+/// Thread-local RNG helpers for Noise / Jitter / FilmGrain (not part of the public API).
 /// </summary>
 /// <seealso cref="System.Random"/>
-public class Random : System.Random
+internal class Random : System.Random
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Random"/> class.

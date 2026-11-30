@@ -95,11 +95,11 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 - Prefer the `ChromaFx` meta-package (`ChromaFx.Core` + `.IO` + `.Processing`). Add PixelArt / Retro / Native packs separately (see Packages).
 - **Decode limits:** untrusted bytes use `DecodeLimits.Default` (32M pixels, 256 MiB input, 16 MiB chunks, 10k frames). Override per call (`Image.Load(stream, limits)`) or `using (DecodeLimits.Push(limits))`. Hostile decode failures throw `ImageException`.
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
-- Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Grayscale`, …); escape hatch `Apply(IFilter)`.
+- Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Greyscale` alias, …); primary greyscale op is `Grayscale()`; escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.
 - JPEG and PNG decode apply EXIF orientation (tag 274) and preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1**. Still TIFF/WebP/AVIF/JPEG XL bags (+ AVIF orientation bake) are Unreleased — see [CHANGELOG.md](CHANGELOG.md).
 - Format ids are `ImageFormatKey` values (the name, compared ordinal-ignore-case). `ManagedFormats` names the managed codecs. `NativeFormats` in `ChromaFx.Native` names WebP, AVIF, and JPEG XL. `Save(stream, key)` uses the last registered format's encoder. A missing key throws.
-- `Animation` supports per-frame delays (`GetFrameDelay` / `SetFrameDelay` / `FrameDelays`); `Delay` sets all frames.
+- `Animation` delays are GIF centiseconds (`GetFrameDelayCs` / `SetFrameDelayCs` / `FrameDelaysCs` / `DelayCs`); `GetFrameDelay`/`SetFrameDelay` use `TimeSpan`.
 - Path `Save` / `SaveAsync` use the last registered format that accepts the extension (plugins can override built-ins). `ImageFormats.TryGetFormat` looks up by id and returns the first match.
 - Meta-package injects common usings via `buildTransitive/ChromaFx.props`.
 - Pack with `dotnet pack` (not on every local build).

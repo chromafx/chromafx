@@ -169,7 +169,7 @@ public class ApiSurfaceTests
         using var stream = new MemoryStream(bytes);
         var loaded = Animation.Load(stream);
         Assert.Single(loaded);
-        Assert.Equal(20, loaded.GetFrameDelay(0));
+        Assert.Equal(20, loaded.GetFrameDelayCs(0));
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class ApiSurfaceTests
         Assert.True(animation.Count >= 1);
         Assert.True(animation[0].Width > 0);
         Assert.True(animation[0].Height > 0);
-        Assert.Equal(animation.Count, animation.FrameDelays.Count);
+        Assert.Equal(animation.Count, animation.FrameDelaysCs.Count);
     }
 
     [Fact]
@@ -245,8 +245,8 @@ public class ApiSurfaceTests
 
         var loaded = Animation.Load(stream);
         Assert.Equal(2, loaded.Count);
-        Assert.Equal(10, loaded.GetFrameDelay(0));
-        Assert.Equal(40, loaded.GetFrameDelay(1));
+        Assert.Equal(10, loaded.GetFrameDelayCs(0));
+        Assert.Equal(40, loaded.GetFrameDelayCs(1));
         Assert.Equal((ushort)3, loaded.RepeatCount);
     }
 

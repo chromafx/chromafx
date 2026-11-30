@@ -1,6 +1,6 @@
-﻿/*
+/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,16 +22,17 @@ using ChromaFx.Processing.Numerics;
 namespace ChromaFx.Processing.Filters.Resampling;
 
 /// <summary>
-/// Scales an image to the specified width/height
+/// Affine scale to a target width/height (default nearest-neighbor). Prefer fluent
+/// <see cref="IImageProcessingContext.Resize"/> for general resampling.
 /// </summary>
 /// <seealso cref="AffineTransformBase"/>
 /// <remarks>
-/// Initializes a new instance of the <see cref="Scale"/> class.
+/// Initializes a new instance of the <see cref="AffineScale"/> class.
 /// </remarks>
 /// <param name="width">The width.</param>
 /// <param name="height">The height.</param>
 /// <param name="filter">The filter to use (defaults to nearest neighbor).</param>
-public class Scale(
+public class AffineScale(
     int width,
     int height,
     ResamplingFilter filter = ResamplingFilter.NearestNeighbor

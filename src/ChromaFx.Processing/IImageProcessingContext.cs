@@ -82,9 +82,9 @@ public interface IImageProcessingContext
     IImageProcessingContext Gamma(float value);
 
     /// <summary>
-    /// Converts to greyscale (BT.709).
+    /// Converts to grayscale (BT.709).
     /// </summary>
-    IImageProcessingContext Greyscale();
+    IImageProcessingContext Grayscale();
 
     /// <summary>
     /// Box-based Gaussian blur approximation.

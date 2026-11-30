@@ -216,7 +216,7 @@ internal static class NativePixels
             var rowBytes = width * 4;
             for (var y = 0; y < height; y++)
                 MemoryMarshal.AsBytes(frame.GetRowSpan(y)).CopyTo(dest[(y * rowBytes)..]);
-            delaysCs[i] = animation.GetFrameDelay(i);
+            delaysCs[i] = animation.GetFrameDelayCs(i);
         }
 
         return buffer;

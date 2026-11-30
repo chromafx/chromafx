@@ -264,7 +264,7 @@ internal class File : FileBase
 
         Header = new FileHeader();
         ScreenDescriptor = new LogicalScreenDescriptor(tempImage, transparencyIndex, BitDepth);
-        Frames.Add(new Frame(tempImage, quantizedImage, BitDepth, animation.GetFrameDelay(0)));
+        Frames.Add(new Frame(tempImage, quantizedImage, BitDepth, animation.GetFrameDelayCs(0)));
         if (animation.Count > 1)
         {
             AppExtension = new ApplicationExtension(animation.RepeatCount, animation.Count);
@@ -273,7 +273,7 @@ internal class File : FileBase
                 quantizedImage = Quantizer.Quantize(animation[x], Quality);
                 tempImage = animation[x];
                 Frames.Add(
-                    new Frame(tempImage, quantizedImage, BitDepth, animation.GetFrameDelay(x))
+                    new Frame(tempImage, quantizedImage, BitDepth, animation.GetFrameDelayCs(x))
                 );
             }
         }

@@ -12,7 +12,7 @@ public class ResamplingFilters : FilterTestBaseClass
 
     public static readonly TheoryData<string, IFilter, Rectangle> Filters = new()
     {
-        { "Scale", new Scale(2000, 2000, ResamplingFilter.Hermite), default },
+        { "Scale", new AffineScale(2000, 2000, ResamplingFilter.Hermite), default },
         { "Translate", new Translate(50, 50), default },
         { "Crop", new Crop(), new Rectangle(100, 100, 500, 500) },
         { "Flip-Vertical", new Flip(FlipDirection.Vertical), default },
@@ -32,7 +32,7 @@ public class ResamplingFilters : FilterTestBaseClass
             new ResizeCanvas(2000, 2000, ResizeOptions.Center),
             default
         },
-        { "Scale-Partial", new Scale(2000, 2000), new Rectangle(100, 100, 500, 500) },
+        { "Scale-Partial", new AffineScale(2000, 2000), new Rectangle(100, 100, 500, 500) },
         { "Translate-Partial", new Translate(50, 50), new Rectangle(150, 150, 500, 500) },
         {
             "Flip-Vertical-Partial",

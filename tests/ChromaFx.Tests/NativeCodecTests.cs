@@ -249,8 +249,8 @@ public class NativeCodecTests
 
         Assert.Equal(2, loaded.Count);
         Assert.Equal(repeatCount, loaded.RepeatCount);
-        Assert.Equal(delayCs, loaded.GetFrameDelay(0));
-        Assert.Equal(delayCs, loaded.GetFrameDelay(1));
+        Assert.Equal(delayCs, loaded.GetFrameDelayCs(0));
+        Assert.Equal(delayCs, loaded.GetFrameDelayCs(1));
         AssertPixels(frame0, loaded[0], maxChannelDelta: 0);
         AssertPixels(frame1, loaded[1], maxChannelDelta: 0);
     }
@@ -269,8 +269,8 @@ public class NativeCodecTests
             Assert.Equal(2, anim[0].Width);
             Assert.Equal(2, anim[0].Height);
             Assert.Equal(expectedRepeat, anim.RepeatCount);
-            Assert.True(anim.GetFrameDelay(0) >= 0);
-            Assert.True(anim.GetFrameDelay(1) >= 0);
+            Assert.True(anim.GetFrameDelayCs(0) >= 0);
+            Assert.True(anim.GetFrameDelayCs(1) >= 0);
             // Solid red then solid blue (fixtures from gen_anim_fixtures).
             Assert.Equal(255, anim[0][0, 0].Red);
             Assert.Equal(0, anim[0][0, 0].Blue);
