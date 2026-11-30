@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,7 +15,10 @@
  * limitations under the License.
  */
 
+#nullable enable
+
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
 namespace ChromaFx.IO.Formats.Bmp.Format;
@@ -23,17 +26,30 @@ namespace ChromaFx.IO.Formats.Bmp.Format;
 /// <summary>
 /// BMP body
 /// </summary>
-/// <remarks>
-/// Initializes a new instance of the <see cref="Body"/> class.
-/// </remarks>
-/// <param name="data">The data.</param>
-internal class Body(byte[] data)
+internal class Body
 {
+    /// <summary>
+    /// Initializes a body that owns decoded pixels (decode path).
+    /// </summary>
+    public Body(Image image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        Decoded = image;
+        Data = [];
+    }
+
+    /// <summary>
+    /// Initializes a body from encoded BMP pixel bytes (encode path).
+    /// </summary>
+    public Body(byte[] data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        Data = data;
+    }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="Body" /> class.
     /// </summary>
-    /// <param name="image">The image.</param>
-    /// <param name="header">The header.</param>
     public Body(Image image, Header header)
         : this(EncodeImage(image, header)) { }
 
@@ -41,14 +57,15 @@ internal class Body(byte[] data)
         new Rgb24Bit().Encode(header, image);
 
     /// <summary>
-    /// Gets or sets the data.
+    /// Encoded BMP pixel bytes (write path). Empty when <see cref="Decoded"/> is set.
     /// </summary>
-    /// <value>The data.</value>
-    public byte[] Data { get; set; } = data;
+    public byte[] Data { get; set; }
 
     /// <summary>
-    /// The pixel formats
+    /// Decoded image owned by this body (read path).
     /// </summary>
+    public Image? Decoded { get; }
+
     private static readonly Dictionary<int, IPixelFormat> PixelFormats = new()
     {
         [32] = new Rgb32Bit(),
@@ -62,21 +79,26 @@ internal class Body(byte[] data)
     /// <summary>
     /// Reads the specified stream.
     /// </summary>
-    /// <param name="header">The header.</param>
-    /// <param name="palette">The palette.</param>
-    /// <param name="stream">The stream.</param>
-    /// <returns>The resulting Body information</returns>
     public static Body Read(Header header, Palette palette, Stream stream)
     {
-        var data = PixelFormats[header.Bpp].Read(header, stream);
-        var data2 = PixelFormats[header.Bpp].Decode(header, data, palette);
-        return new Body(data2);
+        if (!PixelFormats.TryGetValue(header.Bpp, out var format))
+            throw new ImageException($"BMP bit depth {header.Bpp} is not supported.");
+        try
+        {
+            var data = format.Read(header, stream);
+            var image = new Image(header.Width, header.Height);
+            format.DecodeInto(header, data, palette, image);
+            return new Body(image);
+        }
+        catch (AggregateException ex)
+        {
+            throw new ImageException("BMP pixel decode failed.", ex.Flatten().InnerException ?? ex);
+        }
     }
 
     /// <summary>
     /// Writes to the specified writer.
     /// </summary>
-    /// <param name="writer">The writer.</param>
     public void Write(BinaryWriter writer)
     {
         var amount = Data.Length * 3 % 4;

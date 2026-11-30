@@ -697,16 +697,6 @@ public class BevelSyntheticTests
         Assert.Equal(new Color(1, 2, 3, 4), image.GetRowSpan(1)[1]);
     }
 
-    [Fact]
-    public void PreservesAlpha()
-    {
-        var image = new Image(4, 4);
-        for (var y = 0; y < 4; y++)
-            image.GetRowSpan(y).Fill(new Color(80, 80, 80, 200));
-
-        image.Mutate(ctx => ctx.Bevel(1, expandCanvas: false, strength: 0.5f));
-        Assert.Equal(200, image.GetRowSpan(0)[0].Alpha);
-    }
 }
 
 public class RetroModeSyntheticTests
@@ -750,25 +740,7 @@ public class HalftoneSyntheticTests
         Assert.True(image.GetRowSpan(6)[9].Red > 215);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(4, 4);
-        image.GetRowSpan(0)[0] = new Color(10, 20, 30, 40);
-        image.Mutate(ctx => ctx.Halftone(strength: 0f));
-        Assert.Equal(new Color(10, 20, 30, 40), image.GetRowSpan(0)[0]);
-    }
 
-    [Fact]
-    public void PreservesAlpha()
-    {
-        var image = new Image(8, 8);
-        for (var y = 0; y < 8; y++)
-            image.GetRowSpan(y).Fill(new Color(128, 128, 128, 180));
-
-        image.Mutate(ctx => ctx.Halftone(4));
-        Assert.Equal(180, image.GetRowSpan(3)[3].Alpha);
-    }
 }
 
 public class ChromaticAberrationSyntheticTests
@@ -806,14 +778,6 @@ public class ChromaticAberrationSyntheticTests
         Assert.True(corner.Red != corner.Blue || corner.Red != 200);
     }
 
-    [Fact]
-    public void ZeroAmount_IsNoOp()
-    {
-        var image = new Image(3, 3);
-        image.GetRowSpan(0)[0] = new Color(1, 2, 3, 4);
-        image.Mutate(ctx => ctx.ChromaticAberration(0f));
-        Assert.Equal(new Color(1, 2, 3, 4), image.GetRowSpan(0)[0]);
-    }
 }
 
 public class CcdBloomSyntheticTests
@@ -833,25 +797,7 @@ public class CcdBloomSyntheticTests
         Assert.True(image.GetRowSpan(5)[10].Red > 20);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(4, 4);
-        image.GetRowSpan(0)[0] = Color.White;
-        image.Mutate(ctx => ctx.CcdBloom(strength: 0f));
-        Assert.Equal(Color.White, image.GetRowSpan(0)[0]);
-    }
 
-    [Fact]
-    public void PreservesAlpha()
-    {
-        var image = new Image(5, 5);
-        for (var y = 0; y < 5; y++)
-            image.GetRowSpan(y).Fill(new Color(250, 250, 250, 90));
-
-        image.Mutate(ctx => ctx.CcdBloom(0.5f, 2, 1f));
-        Assert.Equal(90, image.GetRowSpan(2)[2].Alpha);
-    }
 }
 
 public class LensFlareSyntheticTests
@@ -867,24 +813,7 @@ public class LensFlareSyntheticTests
         Assert.True(image.GetRowSpan(32)[32].Red > 40);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(4, 4);
-        image.GetRowSpan(0)[0] = new Color(1, 2, 3, 4);
-        image.Mutate(ctx => ctx.LensFlare(strength: 0f));
-        Assert.Equal(new Color(1, 2, 3, 4), image.GetRowSpan(0)[0]);
-    }
 
-    [Fact]
-    public void PreservesAlpha()
-    {
-        var image = new Image(16, 16);
-        for (var y = 0; y < 16; y++)
-            image.GetRowSpan(y).Fill(new Color(20, 20, 20, 77));
-        image.Mutate(ctx => ctx.LensFlare(0.5f, 0.5f, 1f));
-        Assert.Equal(77, image.GetRowSpan(8)[8].Alpha);
-    }
 }
 
 public class LiquidChromeSyntheticTests
@@ -899,14 +828,6 @@ public class LiquidChromeSyntheticTests
         Assert.True(image.GetRowSpan(4)[4].Red > 200);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(3, 3);
-        image.GetRowSpan(0)[0] = new Color(9, 8, 7, 6);
-        image.Mutate(ctx => ctx.LiquidChrome(0f));
-        Assert.Equal(new Color(9, 8, 7, 6), image.GetRowSpan(0)[0]);
-    }
 }
 
 public class PlasticWrapSyntheticTests
@@ -926,14 +847,6 @@ public class PlasticWrapSyntheticTests
         Assert.True(image.GetRowSpan(4)[8].Red > image.GetRowSpan(0)[0].Red);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(4, 4);
-        image.GetRowSpan(0)[0] = new Color(5, 6, 7, 8);
-        image.Mutate(ctx => ctx.PlasticWrap(0f));
-        Assert.Equal(new Color(5, 6, 7, 8), image.GetRowSpan(0)[0]);
-    }
 }
 
 public class JpegBlocksSyntheticTests
@@ -956,24 +869,7 @@ public class JpegBlocksSyntheticTests
         Assert.True(Math.Abs(a - b) < 40);
     }
 
-    [Fact]
-    public void ZeroStrength_IsNoOp()
-    {
-        var image = new Image(8, 8);
-        image.GetRowSpan(0)[0] = new Color(11, 22, 33, 44);
-        image.Mutate(ctx => ctx.JpegBlocks(strength: 0f));
-        Assert.Equal(new Color(11, 22, 33, 44), image.GetRowSpan(0)[0]);
-    }
 
-    [Fact]
-    public void PreservesAlpha()
-    {
-        var image = new Image(8, 8);
-        for (var y = 0; y < 8; y++)
-            image.GetRowSpan(y).Fill(new Color(100, 50, 25, 120));
-        image.Mutate(ctx => ctx.JpegBlocks(8, 1f));
-        Assert.Equal(120, image.GetRowSpan(3)[3].Alpha);
-    }
 }
 
 public class WarpSyntheticTests
@@ -1001,14 +897,6 @@ public class WarpSyntheticTests
 
 public class PageCurlSyntheticTests
 {
-    [Fact]
-    public void ZeroAmount_IsNoOp()
-    {
-        var image = new Image(8, 8);
-        image.GetRowSpan(0)[0] = new Color(9, 8, 7, 6);
-        image.Mutate(ctx => ctx.PageCurl(0f));
-        Assert.Equal(new Color(9, 8, 7, 6), image.GetRowSpan(0)[0]);
-    }
 
     [Fact]
     public void FullCurl_ChangesCorner()
@@ -1018,6 +906,57 @@ public class PageCurlSyntheticTests
             image.GetRowSpan(y).Fill(new Color(40, 80, 120));
         image.Mutate(ctx => ctx.PageCurl(1f, fromRight: true));
         Assert.NotEqual(new Color(40, 80, 120), image.GetRowSpan(31)[31]);
+    }
+}
+
+
+public class MillenniumParamSyntheticTests
+{
+    public static TheoryData<string, Action<Image>> ZeroParamCases =>
+        new()
+        {
+            { "Halftone", img => img.Mutate(ctx => ctx.Halftone(strength: 0f)) },
+            { "CcdBloom", img => img.Mutate(ctx => ctx.CcdBloom(strength: 0f)) },
+            { "LensFlare", img => img.Mutate(ctx => ctx.LensFlare(strength: 0f)) },
+            { "LiquidChrome", img => img.Mutate(ctx => ctx.LiquidChrome(0f)) },
+            { "PlasticWrap", img => img.Mutate(ctx => ctx.PlasticWrap(0f)) },
+            { "JpegBlocks", img => img.Mutate(ctx => ctx.JpegBlocks(strength: 0f)) },
+            { "ChromaticAberration", img => img.Mutate(ctx => ctx.ChromaticAberration(0f)) },
+            { "PageCurl", img => img.Mutate(ctx => ctx.PageCurl(0f)) },
+        };
+
+    [Theory]
+    [MemberData(nameof(ZeroParamCases))]
+    public void ZeroParam_IsNoOp(string name, Action<Image> apply)
+    {
+        _ = name;
+        var image = new Image(4, 4);
+        var seed = new Color(10, 20, 30, 40);
+        image.GetRowSpan(0)[0] = seed;
+        apply(image);
+        Assert.Equal(seed, image.GetRowSpan(0)[0]);
+    }
+
+    public static TheoryData<string, Action<Image>, byte> PreservesAlphaCases =>
+        new()
+        {
+            { "Bevel", img => img.Mutate(ctx => ctx.Bevel(1, expandCanvas: false, strength: 0.5f)), 200 },
+            { "Halftone", img => img.Mutate(ctx => ctx.Halftone(4)), 180 },
+            { "CcdBloom", img => img.Mutate(ctx => ctx.CcdBloom(0.5f, 2, 1f)), 90 },
+            { "LensFlare", img => img.Mutate(ctx => ctx.LensFlare(0.5f, 0.5f, 1f)), 77 },
+            { "JpegBlocks", img => img.Mutate(ctx => ctx.JpegBlocks(8, 1f)), 120 },
+        };
+
+    [Theory]
+    [MemberData(nameof(PreservesAlphaCases))]
+    public void PreservesAlpha(string name, Action<Image> apply, byte alpha)
+    {
+        _ = name;
+        var image = new Image(8, 8);
+        for (var y = 0; y < 8; y++)
+            image.GetRowSpan(y).Fill(new Color(80, 80, 80, alpha));
+        apply(image);
+        Assert.Equal(alpha, image.GetRowSpan(3)[3].Alpha);
     }
 }
 

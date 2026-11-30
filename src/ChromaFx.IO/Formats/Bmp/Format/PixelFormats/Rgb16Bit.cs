@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+
 namespace ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
 /// <summary>
@@ -38,6 +40,9 @@ internal class Rgb16Bit : PixelFormatBase
     /// <returns>The decoded data</returns>
     public override byte[] Decode(Header header, byte[] data, Palette palette) =>
         DecodeMasked(header, data, 16, 0x7C00, 0x03E0, 0x001F);
+
+    public override void DecodeInto(Header header, byte[] data, Palette palette, Image destination) =>
+        DecodeMaskedInto(header, data, 16, 0x7C00, 0x03E0, 0x001F, destination);
 
     /// <summary>
     /// Encodes the specified data.

@@ -35,7 +35,7 @@ public class SuperEagle : IFilter
             return image;
 
         var output = Upscale(image);
-        image.ReCreate(image.Width * 2, image.Height * 2, output);
+        image.ReCreate(checked(image.Width * 2), checked(image.Height * 2), output);
         return image;
     }
 
@@ -46,8 +46,8 @@ public class SuperEagle : IFilter
     {
         var srcW = image.Width;
         var srcH = image.Height;
-        var dstW = srcW * 2;
-        var output = new Color[dstW * srcH * 2];
+        var dstW = checked(srcW * 2);
+        var output = new Color[checked(dstW * srcH * 2)];
 
         for (var y = 0; y < srcH; ++y)
         {

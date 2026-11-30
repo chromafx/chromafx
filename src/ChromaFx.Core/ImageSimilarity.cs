@@ -96,20 +96,7 @@ public static class ImageSimilarity
             var c1 = (SsimK1 * Peak) * (SsimK1 * Peak);
             var c2 = (SsimK2 * Peak) * (SsimK2 * Peak);
 
-            double sum = 0;
-            var windows = 0;
-            var maxY = h - win;
-            var maxX = w - win;
-            for (var y = 0; y <= maxY; y++)
-            {
-                for (var x = 0; x <= maxX; x++)
-                {
-                    sum += WindowSsim(lumaA, lumaB, w, x, y, win, c1, c2);
-                    windows++;
-                }
-            }
-
-            return windows == 0 ? 1.0 : sum / windows;
+            return MeanSsimSliding(lumaA, lumaB, w, h, win, c1, c2);
         }
         finally
         {
@@ -292,33 +279,111 @@ public static class ImageSimilarity
         }
     }
 
-    private static double WindowSsim(
+    /// <summary>
+    /// Sliding-window SSIM: O(w) column sums per row instead of O(win²) per pixel.
+    /// </summary>
+    private static double MeanSsimSliding(
         float[] a,
         float[] b,
         int width,
-        int originX,
-        int originY,
+        int height,
         int win,
         double c1,
-        double c2)
+        double c2
+    )
     {
-        var n = win * win;
-        double sumA = 0, sumB = 0, sumAA = 0, sumBB = 0, sumAB = 0;
+        var maxY = height - win;
+        var maxX = width - win;
+        if (maxY < 0 || maxX < 0)
+            return 1.0;
+
+        var n = (double)(win * win);
+        var colA = new double[width];
+        var colB = new double[width];
+        var colAA = new double[width];
+        var colBB = new double[width];
+        var colAB = new double[width];
+
         for (var dy = 0; dy < win; dy++)
         {
-            var row = (originY + dy) * width + originX;
-            for (var dx = 0; dx < win; dx++)
+            var row = dy * width;
+            for (var x = 0; x < width; x++)
             {
-                var va = a[row + dx];
-                var vb = b[row + dx];
-                sumA += va;
-                sumB += vb;
-                sumAA += va * va;
-                sumBB += vb * vb;
-                sumAB += va * vb;
+                var va = a[row + x];
+                var vb = b[row + x];
+                colA[x] += va;
+                colB[x] += vb;
+                colAA[x] += va * va;
+                colBB[x] += vb * vb;
+                colAB[x] += va * vb;
             }
         }
 
+        double sum = 0;
+        var windows = 0;
+        for (var y = 0; y <= maxY; y++)
+        {
+            double sumA = 0,
+                sumB = 0,
+                sumAA = 0,
+                sumBB = 0,
+                sumAB = 0;
+            for (var dx = 0; dx < win; dx++)
+            {
+                sumA += colA[dx];
+                sumB += colB[dx];
+                sumAA += colAA[dx];
+                sumBB += colBB[dx];
+                sumAB += colAB[dx];
+            }
+
+            for (var x = 0; x <= maxX; x++)
+            {
+                sum += SsimFromSums(sumA, sumB, sumAA, sumBB, sumAB, n, c1, c2);
+                windows++;
+                if (x == maxX)
+                    break;
+                var add = x + win;
+                sumA += colA[add] - colA[x];
+                sumB += colB[add] - colB[x];
+                sumAA += colAA[add] - colAA[x];
+                sumBB += colBB[add] - colBB[x];
+                sumAB += colAB[add] - colAB[x];
+            }
+
+            if (y == maxY)
+                break;
+
+            var remove = y * width;
+            var addRow = (y + win) * width;
+            for (var x = 0; x < width; x++)
+            {
+                var vaOut = a[remove + x];
+                var vbOut = b[remove + x];
+                var vaIn = a[addRow + x];
+                var vbIn = b[addRow + x];
+                colA[x] += vaIn - vaOut;
+                colB[x] += vbIn - vbOut;
+                colAA[x] += vaIn * vaIn - vaOut * vaOut;
+                colBB[x] += vbIn * vbIn - vbOut * vbOut;
+                colAB[x] += vaIn * vbIn - vaOut * vbOut;
+            }
+        }
+
+        return windows == 0 ? 1.0 : sum / windows;
+    }
+
+    private static double SsimFromSums(
+        double sumA,
+        double sumB,
+        double sumAA,
+        double sumBB,
+        double sumAB,
+        double n,
+        double c1,
+        double c2
+    )
+    {
         var meanA = sumA / n;
         var meanB = sumB / n;
         var varA = sumAA / n - meanA * meanA;

@@ -28,17 +28,19 @@ namespace ChromaFx.Processing.Filters.Convolution;
 public class BoxBlur : ConvolutionBase
 {
     /// <summary>
+    /// Separable path ignores <see cref="Matrix"/>; cap keeps Combine/Matrix callers safe.
+    /// </summary>
+    public const int MaxSize = 1024;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BoxBlur"/> class.
     /// </summary>
     /// <param name="size">The size.</param>
     public BoxBlur(int size)
     {
-        size = Math.Max(1, size);
+        size = Math.Clamp(size, 1, MaxSize);
         Height = size;
         Width = size;
-        _matrix = new float[size * size];
-        for (var x = 0; x < _matrix.Length; ++x)
-            _matrix[x] = 1;
     }
 
     /// <inheritdoc />
@@ -48,7 +50,19 @@ public class BoxBlur : ConvolutionBase
     public override int Height { get; }
 
     /// <inheritdoc />
-    public override float[] Matrix => _matrix;
+    public override float[] Matrix
+    {
+        get
+        {
+            if (_matrix is null)
+            {
+                _matrix = new float[Width * Height];
+                Array.Fill(_matrix, 1f);
+            }
+
+            return _matrix;
+        }
+    }
 
     /// <inheritdoc />
     public override float Offset => 0;
@@ -56,7 +70,7 @@ public class BoxBlur : ConvolutionBase
     /// <inheritdoc />
     public override int Width { get; }
 
-    private readonly float[] _matrix;
+    private float[] _matrix;
 
     /// <inheritdoc />
     public override Image Apply(Image image, Rectangle targetLocation = default)

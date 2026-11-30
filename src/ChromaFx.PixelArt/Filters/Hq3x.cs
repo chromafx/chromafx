@@ -40,7 +40,7 @@ public class Hq3x : IFilter
             return image;
 
         var output = Upscale(image);
-        image.ReCreate(image.Width * 3, image.Height * 3, output);
+        image.ReCreate(checked(image.Width * 3), checked(image.Height * 3), output);
         return image;
     }
 
@@ -49,8 +49,8 @@ public class Hq3x : IFilter
         var srcW = image.Width;
         var srcH = image.Height;
         var src = PixelArtSampler.CopyTight(image);
-        var dstW = srcW * 3;
-        var output = new Color[dstW * srcH * 3];
+        var dstW = checked(srcW * 3);
+        var output = new Color[checked(dstW * srcH * 3)];
         Span<Color> n = stackalloc Color[9];
         Span<uint> yuv = stackalloc uint[9];
 

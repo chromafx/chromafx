@@ -18,6 +18,7 @@
 using System.Numerics;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Resampling;
@@ -60,7 +61,18 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
     /// <returns>The image</returns>
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
-        var pixelCount = Width * Height;
+        if (Width <= 0 || Height <= 0)
+            throw new ImageException("Resize dimensions must be positive.");
+        int pixelCount;
+        try
+        {
+            pixelCount = checked(Width * Height);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Resize dimensions are too large.", ex);
+        }
+
         var output = FilterBufferPool.RentColor(pixelCount);
         try
         {
@@ -74,6 +86,37 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
         }
 
         return image;
+    }
+
+    /// <summary>
+    /// Returns a new image resized from <paramref name="source"/> (source is not mutated).
+    /// </summary>
+    public Image CreateFrom(Image source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (Width <= 0 || Height <= 0)
+            throw new ImageException("Resize dimensions must be positive.");
+        int pixelCount;
+        try
+        {
+            pixelCount = checked(Width * Height);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Resize dimensions are too large.", ex);
+        }
+
+        var output = FilterBufferPool.RentColor(pixelCount);
+        try
+        {
+            output.AsSpan(0, pixelCount).Clear();
+            Sample(source, output);
+            return new Image(Width, Height, output.AsSpan(0, pixelCount));
+        }
+        finally
+        {
+            FilterBufferPool.Return(output);
+        }
     }
 
     /// <summary>

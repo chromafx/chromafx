@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+
 namespace ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
 /// <summary>
@@ -38,6 +40,9 @@ internal class Rgb8Bit : PixelFormatBase
     /// <returns>The decoded data</returns>
     public override byte[] Decode(Header header, byte[] data, Palette palette) =>
         DecodeIndexed(header, data, palette, 8);
+
+    public override void DecodeInto(Header header, byte[] data, Palette palette, Image destination) =>
+        DecodeIndexedInto(header, data, palette, 8, destination);
 
     /// <summary>
     /// Encodes the specified data.

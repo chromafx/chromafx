@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+
 namespace ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
 /// <summary>
@@ -32,6 +34,11 @@ internal interface IPixelFormat
     /// The decoded data
     /// </returns>
     byte[] Decode(Header header, byte[] data, Palette palette);
+
+    /// <summary>
+    /// Decodes into an existing image (same dimensions as the header).
+    /// </summary>
+    void DecodeInto(Header header, byte[] data, Palette palette, Image destination);
 
     /// <summary>
     /// Encodes the specified data.

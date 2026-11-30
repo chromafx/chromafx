@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Buffers;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 
@@ -53,19 +54,30 @@ public class FloodFill(Color color, int x, int y) : ShapeFilterBase(color)
         if (target == Color)
             return image;
 
-        var visited = new HashSet<(int X, int Y)>();
-        var queue = new Queue<(int X, int Y)>();
-        visited.Add((X, Y));
-        queue.Enqueue((X, Y));
-        Plot(image, X, Y, 1f, targetLocation);
-
-        while (queue.Count > 0)
+        var width = image.Width;
+        var height = image.Height;
+        var bitLen = (width * height + 7) >> 3;
+        var visited = ArrayPool<byte>.Shared.Rent(bitLen);
+        Array.Clear(visited, 0, bitLen);
+        var queue = new Queue<long>();
+        try
         {
-            var (cx, cy) = queue.Dequeue();
-            TryEnqueue(image, targetLocation, target, visited, queue, cx - 1, cy);
-            TryEnqueue(image, targetLocation, target, visited, queue, cx + 1, cy);
-            TryEnqueue(image, targetLocation, target, visited, queue, cx, cy - 1);
-            TryEnqueue(image, targetLocation, target, visited, queue, cx, cy + 1);
+            Mark(visited, width, X, Y);
+            queue.Enqueue(Pack(X, Y));
+            Plot(image, X, Y, 1f, targetLocation);
+
+            while (queue.Count > 0)
+            {
+                Unpack(queue.Dequeue(), out var cx, out var cy);
+                TryEnqueue(image, targetLocation, target, visited, queue, width, height, cx - 1, cy);
+                TryEnqueue(image, targetLocation, target, visited, queue, width, height, cx + 1, cy);
+                TryEnqueue(image, targetLocation, target, visited, queue, width, height, cx, cy - 1);
+                TryEnqueue(image, targetLocation, target, visited, queue, width, height, cx, cy + 1);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(visited);
         }
 
         return image;
@@ -75,19 +87,44 @@ public class FloodFill(Color color, int x, int y) : ShapeFilterBase(color)
         Image image,
         Numerics.Rectangle targetLocation,
         Color target,
-        HashSet<(int X, int Y)> visited,
-        Queue<(int X, int Y)> queue,
+        byte[] visited,
+        Queue<long> queue,
+        int width,
+        int height,
         int x,
         int y
     )
     {
+        if ((uint)x >= (uint)width || (uint)y >= (uint)height)
+            return;
         if (!targetLocation.Contains(x, y))
+            return;
+        if (IsMarked(visited, width, x, y))
             return;
         if (image.GetRowSpan(y)[x] != target)
             return;
-        if (!visited.Add((x, y)))
-            return;
+        Mark(visited, width, x, y);
         Plot(image, x, y, 1f, targetLocation);
-        queue.Enqueue((x, y));
+        queue.Enqueue(Pack(x, y));
+    }
+
+    private static long Pack(int x, int y) => ((long)y << 32) | (uint)x;
+
+    private static void Unpack(long packed, out int x, out int y)
+    {
+        x = (int)packed;
+        y = (int)(packed >>> 32);
+    }
+
+    private static bool IsMarked(byte[] visited, int width, int x, int y)
+    {
+        var i = y * width + x;
+        return (visited[i >> 3] & (1 << (i & 7))) != 0;
+    }
+
+    private static void Mark(byte[] visited, int width, int x, int y)
+    {
+        var i = y * width + x;
+        visited[i >> 3] |= (byte)(1 << (i & 7));
     }
 }

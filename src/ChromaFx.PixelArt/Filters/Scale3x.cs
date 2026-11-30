@@ -40,7 +40,7 @@ public class Scale3x : IFilter
             return image;
 
         var output = Upscale(image);
-        image.ReCreate(image.Width * 3, image.Height * 3, output);
+        image.ReCreate(checked(image.Width * 3), checked(image.Height * 3), output);
         return image;
     }
 
@@ -51,8 +51,8 @@ public class Scale3x : IFilter
     {
         var srcW = image.Width;
         var srcH = image.Height;
-        var dstW = srcW * 3;
-        var output = new Color[dstW * srcH * 3];
+        var dstW = checked(srcW * 3);
+        var output = new Color[checked(dstW * srcH * 3)];
 
         for (var y = 0; y < srcH; ++y)
         {

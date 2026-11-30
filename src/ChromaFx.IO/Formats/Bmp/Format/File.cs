@@ -58,6 +58,8 @@ internal class File : FileBase
     {
         FileHeader = FileHeader.Read(stream);
         Header = Header.Read(stream);
+        // Header.Height is already absolute; TopDown is tracked separately.
+        DecodeLimits.Current.EnsureDimensions(Header.Width, Header.Height, "BMP");
         Palette = Palette.Read(Header, stream);
         var consumed = 14 + Header.BytesRead + Palette.NumberOfColors * 4;
         var gap = FileHeader.Offset - consumed;
@@ -111,10 +113,8 @@ internal class File : FileBase
     /// Converts the file to an image.
     /// </summary>
     /// <returns>The image version of the file.</returns>
-    protected override Image ToImage()
-    {
-        return new Image(Header.Width, Header.Height, Body.Data);
-    }
+    protected override Image ToImage() =>
+        Body.Decoded ?? new Image(Header.Width, Header.Height, Body.Data);
 
     /// <summary>
     /// Loads the image.

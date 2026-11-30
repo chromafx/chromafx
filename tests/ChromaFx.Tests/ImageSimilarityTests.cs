@@ -80,6 +80,32 @@ public class ImageSimilarityTests
         Assert.True(ImageSimilarity.Ssim(a, b) < 0.1);
     }
 
+    [Fact]
+    public void Ssim_GradientPair_IsStableAndSymmetric()
+    {
+        var a = Gradient(24, 18);
+        var b = Gradient(24, 18, offset: 3);
+        var ab = ImageSimilarity.Ssim(a, b);
+        var ba = ImageSimilarity.Ssim(b, a);
+        Assert.InRange(ab, 0.0, 1.0);
+        Assert.Equal(ab, ba, 9);
+        Assert.True(ab < 1.0);
+        Assert.Equal(1.0, ImageSimilarity.Ssim(a, a), 9);
+    }
+
+    private static Image Gradient(int w, int h, int offset = 0)
+    {
+        var data = new Color[w * h];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var v = (byte)((x * 7 + y * 13 + offset) & 0xFF);
+            data[y * w + x] = new Color(v, v, v, 255);
+        }
+
+        return new Image(w, h, data);
+    }
+
     private static Image Solid(int w, int h, Color color)
     {
         var data = new Color[w * h];

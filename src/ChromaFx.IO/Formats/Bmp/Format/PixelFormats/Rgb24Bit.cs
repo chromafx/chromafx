@@ -43,9 +43,16 @@ internal class Rgb24Bit : PixelFormatBase
     /// <returns>The decoded data</returns>
     public override byte[] Decode(Header header, byte[] data, Palette palette)
     {
+        var image = new Image(header.Width, header.Height);
+        DecodeInto(header, data, palette, image);
+        return ImageToRgbaBytes(image);
+    }
+
+    public override void DecodeInto(Header header, byte[] data, Palette palette, Image destination)
+    {
+        EnsureDestination(header, destination);
         var width = header.Width;
         var height = header.Height;
-        var returnValue = new byte[width * height * 4];
         var rowBytes = Stride(width, 24);
 
         Parallel.For(
@@ -53,18 +60,11 @@ internal class Rgb24Bit : PixelFormatBase
             height,
             y =>
             {
-                var sourceY = SourceRow(header, y);
-
-                var sourceRowOffset = sourceY * rowBytes;
-                var destinationRowOffset = y * width * 4;
-                var dest = MemoryMarshal.Cast<byte, uint>(
-                    returnValue.AsSpan(destinationRowOffset, width * 4)
-                );
+                var sourceRowOffset = SourceRow(header, y) * rowBytes;
+                var dest = MemoryMarshal.Cast<Color, uint>(destination.GetRowSpan(y));
                 ByteSimd.PackBgr8ToRgba(data.AsSpan(sourceRowOffset, width * 3), dest);
             }
         );
-
-        return returnValue;
     }
 
     /// <summary>

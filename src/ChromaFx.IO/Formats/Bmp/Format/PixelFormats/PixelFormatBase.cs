@@ -18,6 +18,10 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using ChromaFx.Core;
+using ChromaFx.Core.Colors;
+using ChromaFx.Core.Exceptions;
+using ChromaFx.IO;
 
 namespace ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
@@ -42,6 +46,9 @@ internal abstract class PixelFormatBase : IPixelFormat
     /// <returns>The decoded data</returns>
     public abstract byte[] Decode(Header header, byte[] data, Palette palette);
 
+    /// <inheritdoc />
+    public abstract void DecodeInto(Header header, byte[] data, Palette palette, Image destination);
+
     /// <summary>
     /// Encodes the specified data.
     /// </summary>
@@ -61,12 +68,23 @@ internal abstract class PixelFormatBase : IPixelFormat
     {
         var bits = BitsPerPixel;
         var stride = Stride(header.Width, bits);
+        var height = Math.Abs(header.Height);
+        DecodeLimits.Current.EnsureDimensions(header.Width, height, "BMP");
         switch (header.Compression)
         {
             case Compression.Rgb or Compression.Bitfields:
             {
                 // biSizeImage is often 0 or wrong, so size the read from the row stride.
-                var data = new byte[stride * header.Height];
+                long bytes = (long)stride * height;
+                DecodeLimits.Current.EnsureInputBytes(bytes, "BMP pixel data");
+                if (stream.CanSeek)
+                {
+                    var remaining = stream.Length - stream.Position;
+                    if (remaining < bytes)
+                        throw new ImageException("BMP pixel data exceeds remaining stream length.");
+                }
+
+                var data = new byte[bytes];
                 stream.ReadExactly(data);
                 return data;
             }
@@ -76,7 +94,7 @@ internal abstract class PixelFormatBase : IPixelFormat
                 return ReadRle(header, stream, stride, true);
         }
 
-        return [];
+        throw new ImageException($"BMP compression {(int)header.Compression} is not supported for {bits}-bit.");
     }
 
     protected int BitsPerPixel => (int)Math.Round(Bpp * 8);
@@ -89,8 +107,15 @@ internal abstract class PixelFormatBase : IPixelFormat
     /// <summary>
     /// Decodes 1/4/8-bit palette indices. Palette entries are BGR plus a reserved byte, so pixels are opaque.
     /// </summary>
-    protected static byte[] DecodeIndexed(Header header, byte[] data, Palette palette, int bits)
+    protected static void DecodeIndexedInto(
+        Header header,
+        byte[] data,
+        Palette palette,
+        int bits,
+        Image destination
+    )
     {
+        EnsureDestination(header, destination);
         var width = header.Width;
         var height = header.Height;
         var stride = Stride(width, bits);
@@ -107,7 +132,6 @@ internal abstract class PixelFormatBase : IPixelFormat
                 | 0xFF00_0000u;
         }
 
-        var result = new byte[width * height * 4];
         var mask = (1 << bits) - 1;
         var perByte = 8 / bits;
         Parallel.For(
@@ -119,7 +143,7 @@ internal abstract class PixelFormatBase : IPixelFormat
                 if (sourceOffset + stride > data.Length)
                     return;
                 var source = data.AsSpan(sourceOffset, stride);
-                var dest = MemoryMarshal.Cast<byte, uint>(result.AsSpan(y * width * 4, width * 4));
+                var dest = MemoryMarshal.Cast<Color, uint>(destination.GetRowSpan(y));
                 if (bits == 8)
                 {
                     for (var x = 0; x < width; x++)
@@ -134,21 +158,29 @@ internal abstract class PixelFormatBase : IPixelFormat
                 }
             }
         );
-        return result;
+    }
+
+    protected static byte[] DecodeIndexed(Header header, byte[] data, Palette palette, int bits)
+    {
+        var image = new Image(header.Width, header.Height);
+        DecodeIndexedInto(header, data, palette, bits, image);
+        return ImageToRgbaBytes(image);
     }
 
     /// <summary>
     /// Decodes 16/32-bit pixels using the header bitfield masks, or the BI_RGB defaults when absent.
     /// </summary>
-    protected static byte[] DecodeMasked(
+    protected static void DecodeMaskedInto(
         Header header,
         byte[] data,
         int bits,
         uint defaultRed,
         uint defaultGreen,
-        uint defaultBlue
+        uint defaultBlue,
+        Image destination
     )
     {
+        EnsureDestination(header, destination);
         var useMasks =
             header.Compression == Compression.Bitfields
             && (header.RedMask | header.GreenMask | header.BlueMask) != 0;
@@ -159,7 +191,6 @@ internal abstract class PixelFormatBase : IPixelFormat
         var width = header.Width;
         var height = header.Height;
         var stride = Stride(width, bits);
-        var result = new byte[width * height * 4];
         Parallel.For(
             0,
             height,
@@ -169,7 +200,7 @@ internal abstract class PixelFormatBase : IPixelFormat
                 if (sourceOffset + stride > data.Length)
                     return;
                 var source = data.AsSpan(sourceOffset, stride);
-                var dest = MemoryMarshal.Cast<byte, uint>(result.AsSpan(y * width * 4, width * 4));
+                var dest = MemoryMarshal.Cast<Color, uint>(destination.GetRowSpan(y));
                 for (var x = 0; x < width; x++)
                 {
                     var pixel =
@@ -185,6 +216,35 @@ internal abstract class PixelFormatBase : IPixelFormat
                 }
             }
         );
+    }
+
+    protected static byte[] DecodeMasked(
+        Header header,
+        byte[] data,
+        int bits,
+        uint defaultRed,
+        uint defaultGreen,
+        uint defaultBlue
+    )
+    {
+        var image = new Image(header.Width, header.Height);
+        DecodeMaskedInto(header, data, bits, defaultRed, defaultGreen, defaultBlue, image);
+        return ImageToRgbaBytes(image);
+    }
+
+    protected static void EnsureDestination(Header header, Image destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (destination.Width != header.Width || destination.Height != header.Height)
+            throw new ImageException("BMP decode destination size does not match the header.");
+    }
+
+    protected static byte[] ImageToRgbaBytes(Image image)
+    {
+        var rowBytes = image.Width * 4;
+        var result = new byte[rowBytes * image.Height];
+        for (var y = 0; y < image.Height; y++)
+            MemoryMarshal.AsBytes(image.GetRowSpan(y)).CopyTo(result.AsSpan(y * rowBytes, rowBytes));
         return result;
     }
 
@@ -216,13 +276,14 @@ internal abstract class PixelFormatBase : IPixelFormat
 
     private static byte[] ReadRle(Header header, Stream stream, int stride, bool rle4)
     {
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        var src = buffer.GetBuffer();
-        var length = (int)buffer.Length;
+        var rleBytes = StreamInput.ReadAll(stream, "BMP RLE");
+        var src = rleBytes;
+        var length = rleBytes.Length;
         var width = header.Width;
         var height = header.Height;
-        var output = new byte[stride * height];
+        long outputBytes = (long)stride * height;
+        DecodeLimits.Current.EnsureInputBytes(outputBytes, "BMP RLE output");
+        var output = new byte[outputBytes];
         int x = 0, y = 0, i = 0;
 
         void Put(int index)

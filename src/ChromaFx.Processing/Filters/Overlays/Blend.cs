@@ -17,7 +17,6 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
-using ChromaFx.Processing.Filters.ColorMatrix;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Overlays;
@@ -45,12 +44,34 @@ public class Blend : IFilter
     /// <param name="mode">Blend mode.</param>
     /// <param name="sourceLocation">Region of the overlay to sample.</param>
     public Blend(Image image, float alpha, BlendMode mode, Rectangle sourceLocation = default)
+        : this(image, alpha, mode, sourceLocation, cloneOverlay: true) { }
+
+    /// <summary>
+    /// Creates a blend that reads <paramref name="image"/> in place (no clone). The overlay
+    /// must not be mutated while this filter is used. Prefer the public constructors when the
+    /// overlay may be shared or reused.
+    /// </summary>
+    public static Blend SharingOverlay(
+        Image image,
+        float alpha,
+        BlendMode mode,
+        Rectangle sourceLocation = default
+    ) => new(image, alpha, mode, sourceLocation, cloneOverlay: false);
+
+    private Blend(
+        Image image,
+        float alpha,
+        BlendMode mode,
+        Rectangle sourceLocation,
+        bool cloneOverlay
+    )
     {
+        ArgumentNullException.ThrowIfNull(image);
         Alpha = alpha;
         Mode = mode;
-        image = image.Clone();
-        if (mode == BlendMode.Normal)
-            new Alpha(alpha).Apply(image);
+        if (cloneOverlay)
+            image = image.Clone();
+
         Image = image;
         SourceLocation = sourceLocation;
         SourceLocation =
@@ -85,46 +106,74 @@ public class Blend : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
+        var height = Math.Min(
+            targetLocation.Top - targetLocation.Bottom,
+            SourceLocation.Top - SourceLocation.Bottom
+        );
+        if (height <= 0)
+            return image;
 
-        for (
-            int y1 = targetLocation.Bottom, y2 = SourceLocation.Bottom;
-            y1 < targetLocation.Top && y2 < SourceLocation.Top;
-            ++y1, ++y2
-        )
-        {
-            var targetRow = image.GetRowSpan(y1).Slice(targetLocation.Left, targetLocation.Width);
-            var sourceRow = Image.GetRowSpan(y2).Slice(SourceLocation.Left, SourceLocation.Width);
+        var width = Math.Min(targetLocation.Width, SourceLocation.Width);
+        var mode = Mode;
+        var opacity = Math.Clamp(Alpha, 0f, 1f);
+        var targetLeft = targetLocation.Left;
+        var sourceLeft = SourceLocation.Left;
+        var targetBottom = targetLocation.Bottom;
+        var sourceBottom = SourceLocation.Bottom;
+        var overlay = Image;
 
-            var width = Math.Min(targetLocation.Width, SourceLocation.Width);
-            if (Mode == BlendMode.Normal)
+        FilterParallelism.ForRows(
+            new Rectangle(targetLeft, targetBottom, width, height),
+            y1 =>
             {
-                for (var x = 0; x < width; ++x)
+                var y2 = sourceBottom + (y1 - targetBottom);
+                var targetRow = image.GetRowSpan(y1).Slice(targetLeft, width);
+                var sourceRow = overlay.GetRowSpan(y2).Slice(sourceLeft, width);
+
+                if (mode == BlendMode.Normal)
                 {
-                    var tempAlpha = sourceRow[x].Alpha / 255f;
-                    targetRow[x] = targetRow[x] * (1f - tempAlpha) + sourceRow[x] * tempAlpha;
+                    for (var x = 0; x < width; ++x)
+                    {
+                        var src = sourceRow[x];
+                        // Match prior Alpha-matrix bake: (byte)(src.Alpha * opacity), then blend.
+                        var scaledA =
+                            opacity >= 1f
+                                ? src.Alpha
+                                : (byte)Math.Clamp(src.Alpha * opacity, 0f, 255f);
+                        if (scaledA == 0)
+                            continue;
+                        if (scaledA == 255)
+                        {
+                            targetRow[x] = src;
+                            continue;
+                        }
+
+                        var blended = new Color(src.Red, src.Green, src.Blue, scaledA);
+                        var tempAlpha = scaledA / 255f;
+                        targetRow[x] = targetRow[x] * (1f - tempAlpha) + blended * tempAlpha;
+                    }
+                }
+                else
+                {
+                    for (var x = 0; x < width; ++x)
+                    {
+                        var dst = targetRow[x];
+                        var src = sourceRow[x];
+                        var factor = opacity * (src.Alpha / 255f);
+                        if (factor <= 0f)
+                            continue;
+
+                        var blended = BlendChannels(dst, src, mode);
+                        targetRow[x] = new Color(
+                            Lerp(dst.Red, blended.Red, factor),
+                            Lerp(dst.Green, blended.Green, factor),
+                            Lerp(dst.Blue, blended.Blue, factor),
+                            dst.Alpha
+                        );
+                    }
                 }
             }
-            else
-            {
-                var opacity = Math.Clamp(Alpha, 0f, 1f);
-                for (var x = 0; x < width; ++x)
-                {
-                    var dst = targetRow[x];
-                    var src = sourceRow[x];
-                    var factor = opacity * (src.Alpha / 255f);
-                    if (factor <= 0f)
-                        continue;
-
-                    var blended = BlendChannels(dst, src, Mode);
-                    targetRow[x] = new Color(
-                        Lerp(dst.Red, blended.Red, factor),
-                        Lerp(dst.Green, blended.Green, factor),
-                        Lerp(dst.Blue, blended.Blue, factor),
-                        dst.Alpha
-                    );
-                }
-            }
-        }
+        );
 
         return image;
     }

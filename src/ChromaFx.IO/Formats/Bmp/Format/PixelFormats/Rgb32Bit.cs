@@ -16,6 +16,7 @@
  */
 
 using System.Runtime.InteropServices;
+using ChromaFx.Core;
 
 namespace ChromaFx.IO.Formats.Bmp.Format.PixelFormats;
 
@@ -40,6 +41,9 @@ internal class Rgb32Bit : PixelFormatBase
     /// <returns>The decoded data</returns>
     public override byte[] Decode(Header header, byte[] data, Palette palette) =>
         DecodeMasked(header, data, 32, 0x00FF_0000, 0x0000_FF00, 0x0000_00FF);
+
+    public override void DecodeInto(Header header, byte[] data, Palette palette, Image destination) =>
+        DecodeMaskedInto(header, data, 32, 0x00FF_0000, 0x0000_FF00, 0x0000_00FF, destination);
 
     /// <summary>
     /// Encodes the specified data.
