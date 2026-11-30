@@ -16,6 +16,7 @@
  */
 
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Formats.Png.Format.Helpers;
 
 namespace ChromaFx.IO.Formats.Png.Format;
@@ -26,6 +27,9 @@ namespace ChromaFx.IO.Formats.Png.Format;
 /// <seealso cref="FileBase" />
 internal class File : FileBase
 {
+    private readonly List<byte[]> _idatParts = [];
+    private long _idatTotalBytes;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="File" /> class.
     /// </summary>
@@ -119,10 +123,14 @@ internal class File : FileBase
     /// </returns>
     public override FileBase Decode(Stream stream)
     {
+        _idatParts.Clear();
+        _idatTotalBytes = 0;
+        Data = null;
         _metadata = ImageMetadataIO.ReadPng(stream, out _orientation);
         FileHeader = FileHeader.Read(stream);
         var chunks = ReadChunks(stream);
         ParseChunks(chunks);
+        FinalizeIdat();
         return this;
     }
 
@@ -239,6 +247,8 @@ internal class File : FileBase
             if (tempChunk == null)
                 break;
             results.Add(tempChunk);
+            if (tempChunk.Type == ChunkTypes.End)
+                break;
         }
         return results;
     }
@@ -249,10 +259,34 @@ internal class File : FileBase
     /// <param name="obj">The object.</param>
     private void ReadData(Chunk obj)
     {
-        if (Data != null)
-            Data += obj;
-        else
-            Data = obj;
+        var limits = DecodeLimits.Current;
+        var next = _idatTotalBytes + obj.Data.Length;
+        // Cap compressed IDAT by MaxInputBytes (or MaxChunkBytes * 4 as a soft ceiling).
+        var maxIdat = Math.Min(limits.MaxInputBytes, (long)limits.MaxChunkBytes * 4);
+        if (next > maxIdat)
+            throw new ImageException($"PNG IDAT size {next} exceeds limit {maxIdat}.");
+        _idatParts.Add(obj.Data);
+        _idatTotalBytes = next;
+    }
+
+    private void FinalizeIdat()
+    {
+        if (_idatParts.Count == 0)
+            throw new ImageException("PNG is missing IDAT data.");
+        if (_idatParts.Count == 1)
+        {
+            Data = new Data(_idatParts[0]);
+            return;
+        }
+
+        var combined = new byte[_idatTotalBytes];
+        var offset = 0;
+        foreach (var part in _idatParts)
+        {
+            Buffer.BlockCopy(part, 0, combined, offset, part.Length);
+            offset += part.Length;
+        }
+        Data = new Data(combined);
     }
 
     /// <summary>
@@ -261,7 +295,14 @@ internal class File : FileBase
     /// <param name="obj">The object.</param>
     private void ReadHeader(Chunk obj)
     {
+        if (obj.Data is not { Length: >= 13 })
+            throw new ImageException("PNG IHDR is truncated.");
         Header = obj;
+        DecodeLimits.Current.EnsureDimensions(Header.Width, Header.Height, "PNG");
+        if (Header.InterlaceMethod != 0)
+            throw new ImageException("PNG interlacing is not supported.");
+        if (Header.CompressionMethod != 0 || Header.FilterMethod != 0)
+            throw new ImageException("PNG compression/filter method is not supported.");
     }
 
     /// <summary>

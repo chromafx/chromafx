@@ -24,6 +24,15 @@ internal static unsafe partial class AvifLib
 
     internal const int Ok = 0;
 
+    [LibraryImport(Lib, EntryPoint = "chroma_avif_info")]
+    internal static partial int Info(
+        byte* data,
+        nuint size,
+        int* width,
+        int* height,
+        int* frameCount
+    );
+
     [LibraryImport(Lib, EntryPoint = "chroma_avif_decode")]
     internal static partial int Decode(
         byte* data,

@@ -36,8 +36,66 @@
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
 #define CHROMA_MAX_FRAMES 10000
+#define CHROMA_MAX_PIXELS 32000000ull
+#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
 
 CHROMA_API void chroma_webp_free(void* ptr) { free(ptr); }
+
+/* Header-only probe: width/height and frame_count (1 for still). No pixel decode. */
+CHROMA_API int chroma_webp_info(
+    const uint8_t* data,
+    size_t size,
+    int* out_width,
+    int* out_height,
+    int* out_frame_count
+)
+{
+    WebPBitstreamFeatures features;
+    if (out_width == NULL || out_height == NULL || out_frame_count == NULL)
+        return CHROMA_ERR;
+    *out_width = 0;
+    *out_height = 0;
+    *out_frame_count = 0;
+    if (data == NULL || size == 0)
+        return CHROMA_ERR;
+    if (WebPGetFeatures(data, size, &features) != VP8_STATUS_OK)
+        return CHROMA_ERR;
+    if (features.width <= 0 || features.height <= 0)
+        return CHROMA_ERR;
+
+    if (features.has_animation)
+    {
+        WebPData webp_data;
+        WebPAnimDecoderOptions opts;
+        WebPAnimDecoder* decoder;
+        WebPAnimInfo info;
+
+        webp_data.bytes = data;
+        webp_data.size = size;
+        if (!WebPAnimDecoderOptionsInit(&opts))
+            return CHROMA_ERR;
+        opts.color_mode = MODE_RGBA;
+        opts.use_threads = 0;
+        decoder = WebPAnimDecoderNew(&webp_data, &opts);
+        if (decoder == NULL)
+            return CHROMA_ERR;
+        if (!WebPAnimDecoderGetInfo(decoder, &info) || info.canvas_width == 0 || info.canvas_height == 0)
+        {
+            WebPAnimDecoderDelete(decoder);
+            return CHROMA_ERR;
+        }
+        *out_width = (int)info.canvas_width;
+        *out_height = (int)info.canvas_height;
+        *out_frame_count = (int)info.frame_count;
+        WebPAnimDecoderDelete(decoder);
+        return CHROMA_OK;
+    }
+
+    *out_width = features.width;
+    *out_height = features.height;
+    *out_frame_count = 1;
+    return CHROMA_OK;
+}
 
 static int ms_to_centiseconds(int duration_ms)
 {
@@ -59,11 +117,11 @@ CHROMA_API int chroma_webp_decode(
 )
 {
     WebPBitstreamFeatures features;
-    uint8_t* decoded;
     int width;
     int height;
     size_t bytes;
     uint8_t* copy;
+    uint8_t* decoded;
 
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
@@ -74,6 +132,10 @@ CHROMA_API int chroma_webp_decode(
         return CHROMA_ERR;
 
     if (WebPGetFeatures(data, size, &features) != VP8_STATUS_OK)
+        return CHROMA_ERR;
+    if (features.width <= 0 || features.height <= 0)
+        return CHROMA_ERR;
+    if ((uint64_t)features.width * (uint64_t)features.height > CHROMA_MAX_PIXELS)
         return CHROMA_ERR;
 
     if (features.has_animation)
@@ -108,6 +170,11 @@ CHROMA_API int chroma_webp_decode(
 
         width = (int)info.canvas_width;
         height = (int)info.canvas_height;
+        if ((uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS)
+        {
+            WebPAnimDecoderDelete(decoder);
+            return CHROMA_ERR;
+        }
         bytes = (size_t)width * (size_t)height * 4u;
         copy = (uint8_t*)malloc(bytes);
         if (copy == NULL)
@@ -123,19 +190,19 @@ CHROMA_API int chroma_webp_decode(
         return CHROMA_OK;
     }
 
-    decoded = WebPDecodeRGBA(data, size, &width, &height);
-    if (decoded == NULL || width <= 0 || height <= 0)
-        return CHROMA_ERR;
-
+    /* Decode directly into a malloc buffer (chroma_webp_free uses free). */
+    width = features.width;
+    height = features.height;
     bytes = (size_t)width * (size_t)height * 4u;
     copy = (uint8_t*)malloc(bytes);
     if (copy == NULL)
-    {
-        WebPFree(decoded);
         return CHROMA_ERR_NOMEM;
+    decoded = WebPDecodeRGBAInto(data, size, copy, bytes, (int)((size_t)width * 4u));
+    if (decoded == NULL)
+    {
+        free(copy);
+        return CHROMA_ERR;
     }
-    memcpy(copy, decoded, bytes);
-    WebPFree(decoded);
     *out_rgba = copy;
     *out_width = width;
     *out_height = height;
@@ -225,6 +292,11 @@ CHROMA_API int chroma_webp_decode_anim(
         || info.canvas_height == 0
         || info.frame_count == 0
         || info.frame_count > CHROMA_MAX_FRAMES
+        || (uint64_t)info.canvas_width * (uint64_t)info.canvas_height > CHROMA_MAX_PIXELS
+        || (uint64_t)info.canvas_width
+                * (uint64_t)info.canvas_height
+                * (uint64_t)info.frame_count
+            > CHROMA_MAX_TOTAL_PIXELS
     )
     {
         WebPAnimDecoderDelete(decoder);
@@ -291,7 +363,13 @@ CHROMA_API int chroma_webp_encode(
         return CHROMA_ERR;
     *out_data = NULL;
     *out_size = 0;
-    if (rgba == NULL || width <= 0 || height <= 0 || stride < width * 4)
+    if (
+        rgba == NULL
+        || width <= 0
+        || height <= 0
+        || (size_t)stride < (size_t)width * 4u
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+    )
         return CHROMA_ERR;
 
     if (quality < 0)
@@ -440,6 +518,9 @@ CHROMA_API int chroma_webp_encode_anim(
         || height <= 0
         || frame_count <= 0
         || frame_count > CHROMA_MAX_FRAMES
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
+            > CHROMA_MAX_TOTAL_PIXELS
     )
         return CHROMA_ERR;
 
@@ -477,8 +558,8 @@ CHROMA_API int chroma_webp_encode_anim(
         config.quality = (float)q;
     }
 
-    stride = width * 4;
-    frame_bytes = (size_t)stride * (size_t)height;
+    stride = (int)((size_t)width * 4u);
+    frame_bytes = (size_t)width * (size_t)height * 4u;
     timestamp_ms = 0;
     for (i = 0; i < frame_count; i++)
     {

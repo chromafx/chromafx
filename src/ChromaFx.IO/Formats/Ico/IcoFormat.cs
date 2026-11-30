@@ -49,5 +49,6 @@ public sealed class IcoFormat : FormatBase
         FormatProbe.LooksLikeAtStart(stream, 22, IcoCodec.LooksLike);
 
     /// <inheritdoc />
-    public override Image Decode(Stream stream) => IcoCodec.Decode(stream);
+    public override Image Decode(Stream stream) =>
+        DecodeGuard.Run("ICO", () => IcoCodec.Decode(stream));
 }

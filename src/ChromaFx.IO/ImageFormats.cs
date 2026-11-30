@@ -47,6 +47,7 @@ public static class ImageFormats
     public static void Register(IImageFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
+        EnsureBuiltIns();
         lock (Gate)
         {
             Formats.Add(format);
@@ -59,6 +60,7 @@ public static class ImageFormats
     public static void Register(IAnimationFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
+        EnsureBuiltIns();
         lock (Gate)
         {
             AnimationFormats.Add(format);
@@ -154,22 +156,16 @@ public static class ImageFormats
         );
     }
 
-    private static MemoryStream BufferStream(Stream stream)
-    {
-        var buffered = new MemoryStream();
-        stream.CopyTo(buffered);
-        buffered.Position = 0;
-        return buffered;
-    }
+    private static MemoryStream BufferStream(Stream stream) => StreamInput.BufferSeekable(stream);
 
     internal static void Encode(string fileName, Image image)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(image);
         var format = ResolveImageEncoder(fileName);
-        new FileInfo(fileName).Directory?.Create();
-        using var stream = File.Open(fileName, FileMode.Create, FileAccess.Write, FileShare.None);
-        Encode(stream, image, format);
+        using var buffer = new MemoryStream();
+        Encode(buffer, image, format);
+        WriteAtomically(fileName, buffer);
     }
 
     internal static void Encode(string fileName, Animation animation)
@@ -178,14 +174,9 @@ public static class ImageFormats
         ArgumentNullException.ThrowIfNull(animation);
         if (TryResolveAnimationEncoder(fileName, out var format))
         {
-            new FileInfo(fileName).Directory?.Create();
-            using var stream = File.Open(
-                fileName,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None
-            );
-            Encode(stream, animation, format);
+            using var buffer = new MemoryStream();
+            Encode(buffer, animation, format);
+            WriteAtomically(fileName, buffer);
             return;
         }
 
@@ -193,6 +184,34 @@ public static class ImageFormats
         if (animation.Count == 0)
             throw new ArgumentException("Animation contains no frames.", nameof(animation));
         Encode(fileName, animation[0]);
+    }
+
+    private static void WriteAtomically(string fileName, MemoryStream buffer)
+    {
+        new FileInfo(fileName).Directory?.Create();
+        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            if (buffer.TryGetBuffer(out var segment))
+                File.WriteAllBytes(tempPath, segment.AsSpan(0, (int)buffer.Length));
+            else
+                File.WriteAllBytes(tempPath, buffer.ToArray());
+            File.Move(tempPath, fileName, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                try
+                {
+                    File.Delete(tempPath);
+                }
+                catch
+                {
+                    // Best-effort cleanup.
+                }
+            }
+        }
     }
 
     /// <summary>

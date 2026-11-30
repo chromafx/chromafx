@@ -14,6 +14,7 @@ A lean, managed alternative for .NET apps that need image processing without nat
 - Explicit `Mutate` / `Clone` processing API with a pipeline-friendly fluent context
 - Typed encoders (`JpegEncoder`, `PngEncoder`, …) and a public `ImageFormats` registry for extensions
 - `Load` / `LoadAsync` from path, stream, `byte[]`, memory, or span; matching `Save` / `SaveAsync`
+- `DecodeLimits` for untrusted input (default 32M pixels / 256 MiB) — tighten per call or via `DecodeLimits.Default`
 - Terminal rendering (`ChromaFx.Processing.Terminal`) — ASCII/ANSI art plus Kitty, iTerm2, and Sixel inline images; HTML art in `ChromaFx.Processing.HtmlArt`
 - Adaptive `Quantize` in Processing (`DitherMethod`, shared Core octree with GIF encode)
 - Opt-in packs: [`PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/), [`Retro`](https://www.nuget.org/packages/ChromaFx.Retro/), [`Native`](https://www.nuget.org/packages/ChromaFx.Native/) (WebP / AVIF / JPEG XL) — see Packages below
@@ -92,6 +93,7 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 ### API notes
 
 - Prefer the `ChromaFx` meta-package (`ChromaFx.Core` + `.IO` + `.Processing`). Add PixelArt / Retro / Native packs separately (see Packages).
+- **Decode limits:** untrusted bytes use `DecodeLimits.Default` (32M pixels, 256 MiB input, 16 MiB chunks, 10k frames). Override per call (`Image.Load(stream, limits)`) or `using (DecodeLimits.Push(limits))`. Hostile decode failures throw `ImageException`.
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
 - Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Grayscale`, …); escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.

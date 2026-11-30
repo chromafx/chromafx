@@ -15,8 +15,6 @@
  * limitations under the License.
  */
 
-using System.Text;
-
 namespace ChromaFx.IO.Formats.Gif.Format;
 
 /// <summary>
@@ -44,17 +42,9 @@ internal class Comment(string data) : SectionBase
     /// <returns>The resulting comment</returns>
     public static Comment Read(Stream stream)
     {
-        var size = stream.ReadByte();
-        var builder = new StringBuilder();
-
-        while (size != 0)
-        {
-            var tempBuffer = new byte[size];
-            stream.ReadExactly(tempBuffer);
-            size = stream.ReadByte();
-            builder.Append(BitConverter.ToString(tempBuffer));
-        }
-        return new Comment(builder.ToString());
+        // Comments are unused by the decoder; skip sub-blocks without amplifying memory.
+        SectionBase.SkipSubBlocks(stream);
+        return new Comment(string.Empty);
     }
 
     /// <summary>

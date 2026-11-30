@@ -36,8 +36,129 @@
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
 #define CHROMA_MAX_FRAMES 10000
+#define CHROMA_MAX_PIXELS 32000000ull
+#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
 
 CHROMA_API void chroma_jxl_free(void* ptr) { free(ptr); }
+
+/* Header probe: dimensions + frame count (skips pixel decode for animation). */
+CHROMA_API int chroma_jxl_info(
+    const uint8_t* data,
+    size_t size,
+    int* out_width,
+    int* out_height,
+    int* out_frame_count
+)
+{
+    JxlDecoder* decoder;
+    JxlBasicInfo info;
+    JxlDecoderStatus status;
+    int width = 0;
+    int height = 0;
+    int frames = 0;
+    int have_animation = 0;
+
+    if (out_width == NULL || out_height == NULL || out_frame_count == NULL)
+        return CHROMA_ERR;
+    *out_width = 0;
+    *out_height = 0;
+    *out_frame_count = 0;
+    if (data == NULL || size == 0)
+        return CHROMA_ERR;
+
+    decoder = JxlDecoderCreate(NULL);
+    if (decoder == NULL)
+        return CHROMA_ERR_NOMEM;
+    if (
+        JxlDecoderSubscribeEvents(
+            decoder, JXL_DEC_BASIC_INFO | JXL_DEC_FRAME | JXL_DEC_FULL_IMAGE
+        ) != JXL_DEC_SUCCESS
+        || JxlDecoderSetInput(decoder, data, size) != JXL_DEC_SUCCESS
+    )
+    {
+        JxlDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+    JxlDecoderCloseInput(decoder);
+
+    for (;;)
+    {
+        status = JxlDecoderProcessInput(decoder);
+        if (status == JXL_DEC_ERROR || status == JXL_DEC_NEED_MORE_INPUT)
+        {
+            JxlDecoderDestroy(decoder);
+            return CHROMA_ERR;
+        }
+        if (status == JXL_DEC_BASIC_INFO)
+        {
+            memset(&info, 0, sizeof(info));
+            if (JxlDecoderGetBasicInfo(decoder, &info) != JXL_DEC_SUCCESS)
+            {
+                JxlDecoderDestroy(decoder);
+                return CHROMA_ERR;
+            }
+            if (
+                info.xsize == 0
+                || info.ysize == 0
+                || info.xsize > 65535u
+                || info.ysize > 65535u
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+            )
+            {
+                JxlDecoderDestroy(decoder);
+                return CHROMA_ERR;
+            }
+            width = (int)info.xsize;
+            height = (int)info.ysize;
+            have_animation = info.have_animation ? 1 : 0;
+            if (!have_animation)
+            {
+                *out_width = width;
+                *out_height = height;
+                *out_frame_count = 1;
+                JxlDecoderDestroy(decoder);
+                return CHROMA_OK;
+            }
+            continue;
+        }
+        if (status == JXL_DEC_NEED_IMAGE_OUT_BUFFER)
+        {
+            if (JxlDecoderSkipCurrentFrame(decoder) != JXL_DEC_SUCCESS)
+            {
+                JxlDecoderDestroy(decoder);
+                return CHROMA_ERR;
+            }
+            continue;
+        }
+        if (status == JXL_DEC_FRAME)
+        {
+            frames++;
+            if (
+                frames > CHROMA_MAX_FRAMES
+                || (uint64_t)width * (uint64_t)height * (uint64_t)frames
+                    > CHROMA_MAX_TOTAL_PIXELS
+            )
+            {
+                JxlDecoderDestroy(decoder);
+                return CHROMA_ERR;
+            }
+            continue;
+        }
+        if (status == JXL_DEC_SUCCESS)
+            break;
+    }
+
+    if (width <= 0 || height <= 0 || frames <= 0)
+    {
+        JxlDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+    *out_width = width;
+    *out_height = height;
+    *out_frame_count = frames;
+    JxlDecoderDestroy(decoder);
+    return CHROMA_OK;
+}
 
 static int expand_rgba_into(
     const uint8_t* src,
@@ -262,7 +383,13 @@ CHROMA_API int chroma_jxl_decode(
             memset(&info, 0, sizeof(info));
             if (JxlDecoderGetBasicInfo(decoder, &info) != JXL_DEC_SUCCESS)
                 break;
-            if (info.xsize == 0 || info.ysize == 0 || info.xsize > 65535u || info.ysize > 65535u)
+            if (
+                info.xsize == 0
+                || info.ysize == 0
+                || info.xsize > 65535u
+                || info.ysize > 65535u
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+            )
                 break;
             if (info.num_color_channels != 1 && info.num_color_channels != 3)
                 break;
@@ -554,7 +681,13 @@ CHROMA_API int chroma_jxl_decode_anim(
             memset(&info, 0, sizeof(info));
             if (JxlDecoderGetBasicInfo(decoder, &info) != JXL_DEC_SUCCESS)
                 break;
-            if (info.xsize == 0 || info.ysize == 0 || info.xsize > 65535u || info.ysize > 65535u)
+            if (
+                info.xsize == 0
+                || info.ysize == 0
+                || info.xsize > 65535u
+                || info.ysize > 65535u
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+            )
                 break;
             if (info.num_color_channels != 1 && info.num_color_channels != 3)
                 break;
@@ -613,6 +746,11 @@ CHROMA_API int chroma_jxl_decode_anim(
             if (stride < (size_t)width * (size_t)channels)
                 break;
             if (frame_count >= CHROMA_MAX_FRAMES)
+                break;
+            if (
+                (uint64_t)width * (uint64_t)height * (uint64_t)(frame_count + 1)
+                > CHROMA_MAX_TOTAL_PIXELS
+            )
                 break;
 
             if ((size_t)(frame_count + 1) * frame_bytes > packed_cap)
@@ -717,7 +855,13 @@ CHROMA_API int chroma_jxl_encode(
         return CHROMA_ERR;
     *out_bytes = NULL;
     *out_size = 0;
-    if (rgba == NULL || width <= 0 || height <= 0 || stride < width * 4)
+    if (
+        rgba == NULL
+        || width <= 0
+        || height <= 0
+        || (size_t)stride < (size_t)width * 4u
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+    )
         return CHROMA_ERR;
     if (quality < 0)
         quality = 0;
@@ -933,6 +1077,9 @@ CHROMA_API int chroma_jxl_encode_anim(
         || height <= 0
         || frame_count <= 0
         || frame_count > CHROMA_MAX_FRAMES
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
+            > CHROMA_MAX_TOTAL_PIXELS
     )
         return CHROMA_ERR;
     if (quality < 0)

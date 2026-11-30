@@ -33,10 +33,55 @@
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
 
-#define CHROMA_MAX_DIM 1000000u
+#define CHROMA_MAX_DIM 65535u
+#define CHROMA_MAX_PIXELS 32000000ull
+#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
 #define CHROMA_MAX_FRAMES 10000
 
 CHROMA_API void chroma_avif_free(void* ptr) { free(ptr); }
+
+/* Parse-only probe: dimensions + frame count. No pixel conversion. */
+CHROMA_API int chroma_avif_info(
+    const uint8_t* data,
+    size_t size,
+    int* out_width,
+    int* out_height,
+    int* out_frame_count
+)
+{
+    avifDecoder* decoder;
+    avifResult result;
+
+    if (out_width == NULL || out_height == NULL || out_frame_count == NULL)
+        return CHROMA_ERR;
+    *out_width = 0;
+    *out_height = 0;
+    *out_frame_count = 0;
+    if (data == NULL || size == 0)
+        return CHROMA_ERR;
+
+    decoder = avifDecoderCreate();
+    if (decoder == NULL)
+        return CHROMA_ERR_NOMEM;
+    result = avifDecoderSetIOMemory(decoder, data, size);
+    if (result != AVIF_RESULT_OK)
+    {
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+    result = avifDecoderParse(decoder);
+    if (result != AVIF_RESULT_OK || decoder->image == NULL)
+    {
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+
+    *out_width = (int)decoder->image->width;
+    *out_height = (int)decoder->image->height;
+    *out_frame_count = decoder->imageCount > 0 ? decoder->imageCount : 1;
+    avifDecoderDestroy(decoder);
+    return CHROMA_OK;
+}
 
 static int duration_to_centiseconds(double duration_seconds)
 {
@@ -184,7 +229,21 @@ CHROMA_API int chroma_avif_decode(
     }
 
     result = avifDecoderParse(decoder);
-    if (result != AVIF_RESULT_OK)
+    if (result != AVIF_RESULT_OK || decoder->image == NULL)
+    {
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+
+    width = decoder->image->width;
+    height = decoder->image->height;
+    if (
+        width == 0
+        || height == 0
+        || width > CHROMA_MAX_DIM
+        || height > CHROMA_MAX_DIM
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+    )
     {
         avifDecoderDestroy(decoder);
         return CHROMA_ERR;
@@ -197,9 +256,8 @@ CHROMA_API int chroma_avif_decode(
         return CHROMA_ERR;
     }
 
-    width = decoder->image->width;
-    height = decoder->image->height;
-    if (width == 0 || height == 0 || width > CHROMA_MAX_DIM || height > CHROMA_MAX_DIM)
+    /* Decode may report different dims than Parse; refuse mismatch before copy. */
+    if (decoder->image->width != width || decoder->image->height != height)
     {
         avifDecoderDestroy(decoder);
         return CHROMA_ERR;
@@ -303,7 +361,7 @@ CHROMA_API int chroma_avif_decode_anim(
     }
 
     result = avifDecoderParse(decoder);
-    if (result != AVIF_RESULT_OK)
+    if (result != AVIF_RESULT_OK || decoder->image == NULL)
     {
         avifDecoderDestroy(decoder);
         return CHROMA_ERR;
@@ -314,6 +372,31 @@ CHROMA_API int chroma_avif_decode_anim(
     {
         avifDecoderDestroy(decoder);
         return CHROMA_ERR;
+    }
+
+    width = decoder->image->width;
+    height = decoder->image->height;
+    if (
+        width == 0
+        || height == 0
+        || width > CHROMA_MAX_DIM
+        || height > CHROMA_MAX_DIM
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count > CHROMA_MAX_TOTAL_PIXELS
+    )
+    {
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR;
+    }
+    frame_bytes = (size_t)width * (size_t)height * 4u;
+    pixels = (uint8_t*)malloc(frame_bytes * (size_t)frame_count);
+    delays = (int*)malloc(sizeof(int) * (size_t)frame_count);
+    if (pixels == NULL || delays == NULL)
+    {
+        free(pixels);
+        free(delays);
+        avifDecoderDestroy(decoder);
+        return CHROMA_ERR_NOMEM;
     }
 
     for (i = 0; i < frame_count; i++)
@@ -327,27 +410,7 @@ CHROMA_API int chroma_avif_decode_anim(
             return CHROMA_ERR;
         }
 
-        if (i == 0)
-        {
-            width = decoder->image->width;
-            height = decoder->image->height;
-            if (width == 0 || height == 0 || width > CHROMA_MAX_DIM || height > CHROMA_MAX_DIM)
-            {
-                avifDecoderDestroy(decoder);
-                return CHROMA_ERR;
-            }
-            frame_bytes = (size_t)width * (size_t)height * 4u;
-            pixels = (uint8_t*)malloc(frame_bytes * (size_t)frame_count);
-            delays = (int*)malloc(sizeof(int) * (size_t)frame_count);
-            if (pixels == NULL || delays == NULL)
-            {
-                free(pixels);
-                free(delays);
-                avifDecoderDestroy(decoder);
-                return CHROMA_ERR_NOMEM;
-            }
-        }
-        else if (decoder->image->width != width || decoder->image->height != height)
+        if (decoder->image->width != width || decoder->image->height != height)
         {
             free(pixels);
             free(delays);
@@ -402,7 +465,15 @@ CHROMA_API int chroma_avif_encode(
         return CHROMA_ERR;
     *out_data = NULL;
     *out_size = 0;
-    if (rgba == NULL || width <= 0 || height <= 0 || stride < width * 4)
+    if (
+        rgba == NULL
+        || width <= 0
+        || height <= 0
+        || (size_t)stride < (size_t)width * 4u
+        || (uint32_t)width > CHROMA_MAX_DIM
+        || (uint32_t)height > CHROMA_MAX_DIM
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+    )
         return CHROMA_ERR;
 
     if (quality < 0)
@@ -534,6 +605,11 @@ CHROMA_API int chroma_avif_encode_anim(
         || height <= 0
         || frame_count <= 0
         || frame_count > CHROMA_MAX_FRAMES
+        || (uint32_t)width > CHROMA_MAX_DIM
+        || (uint32_t)height > CHROMA_MAX_DIM
+        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
+            > CHROMA_MAX_TOTAL_PIXELS
     )
         return CHROMA_ERR;
 

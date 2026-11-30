@@ -96,10 +96,20 @@ internal abstract class SegmentBase(SegmentTypes type, ByteBuffer bytes)
             stream.Ignore(length);
             return null;
         }
-        var tempSegment = segmentsSeen.FirstOrDefault(x => x.Type == (SegmentTypes)segmentMarker);
+        var marker = (SegmentTypes)segmentMarker;
+        var tempSegment = segmentsSeen.FirstOrDefault(x => x.Type == marker);
         if (tempSegment != null)
+        {
+            // Re-running Setup on a repeated SOF can resize planes after allocation.
+            if (
+                marker == SegmentTypes.StartOfFrame0
+                || marker == SegmentTypes.StartOfFrame1
+                || marker == SegmentTypes.StartOfFrame2
+            )
+                throw new ImageException($"JPEG repeated {marker} segment is not supported.");
             return tempSegment;
-        return SegmentActions[(SegmentTypes)segmentMarker](stream);
+        }
+        return SegmentActions[marker](stream);
     }
 
     /// <summary>

@@ -86,7 +86,8 @@ public abstract class FormatBase : IImageFormat
     }
 
     /// <inheritdoc />
-    public virtual Image Decode(Stream stream) => Decoder.Decode(stream);
+    public virtual Image Decode(Stream stream) =>
+        DecodeGuard.Run(Format.ToString(), () => Decoder.Decode(stream));
 
     /// <inheritdoc />
     public virtual void Encode(BinaryWriter writer, Image image) => Encoder.Encode(writer, image);

@@ -49,5 +49,6 @@ public sealed class TgaFormat : FormatBase
         FormatProbe.LooksLikeAtStart(stream, 18, TgaCodec.LooksLike);
 
     /// <inheritdoc />
-    public override Image Decode(Stream stream) => TgaCodec.Decode(stream);
+    public override Image Decode(Stream stream) =>
+        DecodeGuard.Run("TGA", () => TgaCodec.Decode(stream));
 }

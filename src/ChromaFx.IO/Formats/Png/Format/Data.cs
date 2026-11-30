@@ -18,6 +18,7 @@
 using System.Buffers;
 using System.IO.Compression;
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.Core.Simd;
 using ChromaFx.IO.Formats.Png.Format.ColorFormats;
 using ChromaFx.IO.Formats.Png.Format.Enums;
@@ -116,12 +117,17 @@ internal class Data
     /// <returns>The resulting image</returns>
     public Image Parse(Header header, Palette palette, Palette alphaPalette)
     {
+        DecodeLimits.Current.EnsureDimensions(header.Width, header.Height, "PNG");
+        if (!ColorTypes.TryGetValue(header.ColorType, out var colorTypeInfo))
+            throw new ImageException($"PNG color type {(int)header.ColorType} is not supported.");
+        // Reject only bit depth 0 (divide-by-zero). Higher depths outside SupportedBitDepths
+        // still decode for compatibility (e.g. 16-bit grey truncated to 8-bit paths).
+        if (header.BitDepth == 0)
+            throw new ImageException("PNG bit depth 0 is invalid.");
+        if (header.ColorType is ColorType.Palette && palette is null)
+            throw new ImageException("PNG palette color type requires a PLTE chunk.");
+
         var image = new Image(header.Width, header.Height);
-        var colorTypeInfo = ColorTypes[header.ColorType];
-
-        if (colorTypeInfo == null)
-            return image;
-
         var colorReader = colorTypeInfo.CreateColorReader(palette, alphaPalette);
         using var tempStream = new MemoryStream(ImageData);
         ReadScanlines(tempStream, image, colorReader, colorTypeInfo, header);
@@ -140,15 +146,17 @@ internal class Data
         Header header
     )
     {
-        var scanLineLength = header.Width * header.BitDepth * colorTypeInformation.ScanlineFactor;
+        long scanLineLength =
+            (long)header.Width * header.BitDepth * colorTypeInformation.ScanlineFactor;
 
         var amount = scanLineLength % 8;
         if (amount != 0)
-        {
             scanLineLength += 8 - amount;
-        }
 
-        return scanLineLength / 8;
+        var bytes = scanLineLength / 8;
+        if (bytes > int.MaxValue)
+            throw new ImageException("PNG scanline is too large.");
+        return (int)bytes;
     }
 
     /// <summary>

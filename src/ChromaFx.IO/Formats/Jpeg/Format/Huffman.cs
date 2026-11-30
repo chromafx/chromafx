@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core.Exceptions;
+
 namespace ChromaFx.IO.Formats.Jpeg.Format;
 
 /// <summary>
@@ -88,13 +90,13 @@ internal class Huffman
     /// </summary>
     /// <param name="bytes">The bytes.</param>
     /// <returns></returns>
-    /// <exception cref="Exception">uninitialized Huffman table
+    /// <exception cref="ImageException">uninitialized Huffman table
     /// or
     /// bad Huffman code</exception>
     public byte DecodeHuffman(ByteBuffer bytes)
     {
         if (NumberOfCodes == 0)
-            throw new Exception("uninitialized Huffman table");
+            throw new ImageException("uninitialized Huffman table");
 
         var v = LookUpTable[bytes.PeekByte()];
         if (v != 0)
@@ -109,10 +111,15 @@ internal class Huffman
             if (bytes.DecodeBit())
                 code |= 1;
             if (code <= MaximumCode[i])
-                return DecodedValues[ValueIndices[i] + code - MinimumCode[i]];
+            {
+                var index = ValueIndices[i] + code - MinimumCode[i];
+                if ((uint)index >= (uint)NumberOfCodes)
+                    throw new ImageException("bad Huffman code");
+                return DecodedValues[index];
+            }
             code <<= 1;
         }
 
-        throw new Exception("bad Huffman code");
+        throw new ImageException("bad Huffman code");
     }
 }

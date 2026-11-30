@@ -16,6 +16,7 @@
  */
 
 using System.Text;
+using ChromaFx.Core;
 using ChromaFx.Core.Exceptions;
 
 namespace ChromaFx.IO.Formats.Png.Format.Helpers;
@@ -93,9 +94,14 @@ internal class Chunk
     /// <returns>The chunk information</returns>
     public static Chunk Read(Stream stream)
     {
-        var length = ReadLength(stream);
-        if (length == 0)
+        // EOF before a length field ends the chunk loop.
+        if (stream.CanSeek && stream.Position >= stream.Length)
             return null;
+
+        var length = ReadLength(stream);
+        if (length < 0)
+            throw new ImageException("PNG chunk length is invalid.");
+        DecodeLimits.Current.EnsureChunkBytes(length, "PNG chunk");
         var typeBuffer = new byte[4];
         var type = ReadType(stream, typeBuffer);
         var data = ReadData(stream, length);

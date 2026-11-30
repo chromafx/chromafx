@@ -18,6 +18,7 @@ using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Formats.Jpeg.Format.Enums;
 
 namespace ChromaFx.IO.Formats.Jpeg.Format.Segments;
@@ -439,6 +440,7 @@ internal class StartOfScan : SegmentBase
     private YCbCrImage _img3;
     private uint _nBits;
     private readonly Block[][] _progressiveCoefficients;
+    private long _progressiveBlockTotal;
 
     private readonly Block _baselineBlock = new();
     private readonly int[] _dc = new int[MaximumNumberComponents];
@@ -501,9 +503,11 @@ internal class StartOfScan : SegmentBase
             .OfType<DefineQuantizationTable>()
             .FirstOrDefault();
         if (startOfFrameSegment == null)
-        {
-            throw new Exception("missing SOF marker");
-        }
+            throw new ImageException("JPEG missing SOF marker.");
+        if (defineHuffmanTableSegment is null)
+            throw new ImageException("JPEG missing Huffman tables (DHT) before SOS.");
+        if (defineQuantizationTableSegment is null)
+            throw new ImageException("JPEG missing quantization tables (DQT) before SOS.");
 
         if (n < 6 || 4 + 2 * (int)startOfFrameSegment.TypeOfImage < n || n % 2 != 0)
         {
@@ -603,6 +607,12 @@ internal class StartOfScan : SegmentBase
         var mxx = (startOfFrameSegment.Width + 8 * h0 - 1) / (8 * h0);
         var myy = (startOfFrameSegment.Height + 8 * v0 - 1) / (8 * v0);
 
+        DecodeLimits.Current.EnsureDimensions(
+            startOfFrameSegment.Width,
+            startOfFrameSegment.Height,
+            "JPEG"
+        );
+
         if (Img1 == null && _img3 == null)
         {
             MakeImg(mxx, myy, startOfFrameSegment);
@@ -615,12 +625,21 @@ internal class StartOfScan : SegmentBase
                 int compIndex = scan[i].ComponentIndex;
                 if (_progressiveCoefficients[compIndex] == null)
                 {
-                    _progressiveCoefficients[compIndex] = new Block[
-                        mxx
-                            * myy
-                            * startOfFrameSegment.Components[compIndex].HorizontalSamplingFactor
-                            * startOfFrameSegment.Components[compIndex].VerticalSamplingFactor
-                    ];
+                    long blockCount =
+                        (long)mxx
+                        * myy
+                        * startOfFrameSegment.Components[compIndex].HorizontalSamplingFactor
+                        * startOfFrameSegment.Components[compIndex].VerticalSamplingFactor;
+                    // Cap total progressive blocks across components (not per-component).
+                    var maxBlocks = DecodeLimits.Current.MaxPixels / 64;
+                    if (
+                        blockCount < 0
+                        || blockCount > maxBlocks
+                        || _progressiveBlockTotal > maxBlocks - blockCount
+                    )
+                        throw new ImageException("JPEG progressive coefficient storage is too large.");
+                    _progressiveBlockTotal += blockCount;
+                    _progressiveCoefficients[compIndex] = new Block[blockCount];
 
                     for (var j = 0; j < _progressiveCoefficients[compIndex].Length; j++)
                     {

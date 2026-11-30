@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,6 +14,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 
 namespace ChromaFx.IO.Formats.Gif.Format;
 
@@ -36,7 +39,22 @@ internal abstract class SectionBase : ISection
     public abstract bool Write(EndianBinaryWriter writer);
 
     /// <summary>
-    /// Skips the specified number of bytes in the stream.
+    /// Skips GIF data sub-blocks until a zero-length block (or throws on EOF).
+    /// </summary>
+    internal static void SkipSubBlocks(Stream stream)
+    {
+        var flag = stream.ReadByte();
+        while (flag > 0)
+        {
+            stream.Seek(flag, SeekOrigin.Current);
+            flag = stream.ReadByte();
+        }
+        if (flag < 0)
+            throw new ImageException("GIF stream ended while skipping sub-blocks.");
+    }
+
+    /// <summary>
+    /// Skips the specified number of bytes in the stream, then remaining sub-blocks.
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="length">The length.</param>
@@ -44,12 +62,7 @@ internal abstract class SectionBase : ISection
     protected static Stream Skip(Stream stream, int length)
     {
         stream.Seek(length, SeekOrigin.Current);
-        var flag = stream.ReadByte();
-        while (flag != 0)
-        {
-            stream.Seek(flag, SeekOrigin.Current);
-            flag = stream.ReadByte();
-        }
+        SkipSubBlocks(stream);
         return stream;
     }
 }

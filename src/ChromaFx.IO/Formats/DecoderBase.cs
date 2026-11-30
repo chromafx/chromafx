@@ -17,6 +17,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Core.Exceptions;
 
 namespace ChromaFx.IO.Formats;
 
@@ -94,7 +95,11 @@ internal abstract class DecoderBase<TFile> : IDecoder
     /// <returns>The resulting image</returns>
     public Image Decode(Stream stream)
     {
-        return stream != null ? new TFile().Decode(stream) : new Image(1, 1, new Color[1]);
+        ArgumentNullException.ThrowIfNull(stream);
+        return DecodeGuard.Run(
+            typeof(TFile).Namespace?.Split('.').LastOrDefault() ?? "Image",
+            () => (Image)new TFile().Decode(stream)
+        );
     }
 
     /// <summary>
@@ -104,8 +109,10 @@ internal abstract class DecoderBase<TFile> : IDecoder
     /// <returns>The resulting animation</returns>
     public Animation DecodeAnimation(Stream stream)
     {
-        return stream != null
-            ? new TFile().Decode(stream)
-            : new Animation([new Image(1, 1, new Color[1])], 0);
+        ArgumentNullException.ThrowIfNull(stream);
+        return DecodeGuard.Run(
+            typeof(TFile).Namespace?.Split('.').LastOrDefault() ?? "Animation",
+            () => (Animation)new TFile().Decode(stream)
+        );
     }
 }

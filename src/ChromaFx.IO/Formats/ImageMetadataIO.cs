@@ -147,18 +147,30 @@ internal static class ImageMetadataIO
                 if (end)
                     break;
 
+                var isExif =
+                    type0 == (byte)'e'
+                    && type1 == (byte)'X'
+                    && type2 == (byte)'I'
+                    && type3 == (byte)'f';
+                var isItxt =
+                    type0 == (byte)'i'
+                    && type1 == (byte)'T'
+                    && type2 == (byte)'X'
+                    && type3 == (byte)'t';
+
+                // Skip IDAT and other payload chunks without allocating (CRC is 4 bytes after data).
+                if (!isExif && !isItxt)
+                {
+                    stream.Seek((long)length + 4, SeekOrigin.Current);
+                    continue;
+                }
+
                 var data = new byte[length];
                 if (length > 0)
                     stream.ReadExactly(data);
                 stream.Seek(4, SeekOrigin.Current);
 
-                if (
-                    type0 == (byte)'e'
-                    && type1 == (byte)'X'
-                    && type2 == (byte)'I'
-                    && type3 == (byte)'f'
-                    && length >= 8
-                )
+                if (isExif && length >= 8)
                 {
                     if (meta.Exif is null)
                         meta.Exif = data;
@@ -170,10 +182,7 @@ internal static class ImageMetadataIO
                     }
                 }
                 else if (
-                    type0 == (byte)'i'
-                    && type1 == (byte)'T'
-                    && type2 == (byte)'X'
-                    && type3 == (byte)'t'
+                    isItxt
                     && string.IsNullOrEmpty(meta.Xmp)
                     && TryParseItxtXmp(data, out var xmp)
                 )
@@ -296,24 +305,31 @@ internal static class ImageMetadataIO
         {
             var tiff = WithOrientationOne((byte[])meta.Exif.Clone());
             var payloadLen = 6 + tiff.Length;
-            writer.Write((byte)0xFF);
-            writer.Write((byte)0xE1);
-            writer.Write((byte)((payloadLen + 2) >> 8));
-            writer.Write((byte)((payloadLen + 2) & 0xFF));
-            writer.Write(ExifHeader);
-            writer.Write(tiff);
+            // APP1 length is uint16 including the 2 length bytes (max payload 65533).
+            if (payloadLen + 2 <= 0xFFFF)
+            {
+                writer.Write((byte)0xFF);
+                writer.Write((byte)0xE1);
+                writer.Write((byte)((payloadLen + 2) >> 8));
+                writer.Write((byte)((payloadLen + 2) & 0xFF));
+                writer.Write(ExifHeader);
+                writer.Write(tiff);
+            }
         }
 
         if (!string.IsNullOrEmpty(meta.Xmp))
         {
             var xmpBytes = Encoding.UTF8.GetBytes(meta.Xmp);
             var payloadLen = XmpJpegHeader.Length + xmpBytes.Length;
-            writer.Write((byte)0xFF);
-            writer.Write((byte)0xE1);
-            writer.Write((byte)((payloadLen + 2) >> 8));
-            writer.Write((byte)((payloadLen + 2) & 0xFF));
-            writer.Write(XmpJpegHeader);
-            writer.Write(xmpBytes);
+            if (payloadLen + 2 <= 0xFFFF)
+            {
+                writer.Write((byte)0xFF);
+                writer.Write((byte)0xE1);
+                writer.Write((byte)((payloadLen + 2) >> 8));
+                writer.Write((byte)((payloadLen + 2) & 0xFF));
+                writer.Write(XmpJpegHeader);
+                writer.Write(xmpBytes);
+            }
         }
     }
 

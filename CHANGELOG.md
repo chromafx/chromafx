@@ -9,14 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`DecodeLimits`** — process-wide `Default` / `SafeDefault` (32M pixels, 256 MiB input, 16 MiB chunks, 10k frames) plus `Push` / per-call `Image.Load`/`Animation.Load` overloads; managed codecs and Native wrappers honor the ambient limits.
 - **`ChromaFx.Processing.Terminal` Sixel** — `SixelGraphics.FromImage` / `AppendFromImage` (octree palette, DCS); `TerminalImageProtocol.Sixel` and `SupportsSixel` in capability detection (Kitty → iTerm2 → Sixel → ANSI → ASCII).
 - **`TerminalCellMetrics`** — probes cell pixel size (`CSI 16 t`, fallback `CSI 14 t`+`18 t`) so default ASCII/ANSI `CharacterAspect` matches the live terminal (falls back to 2). Auto ASCII also applies `AsciiGlyphAspectBias` (1.05) so ramp glyphs match half-block proportions.
 - **Still `Image.Metadata` EXIF·XMP** — TIFF (bag + tag 700), WebP (RIFF `EXIF`/`XMP `), AVIF (libavif), JPEG XL (`Exif`/`xml ` boxes); orientation forced to **1** on write (same model as JPEG/PNG). Native animations stay pixels-only.
 
 ### Changed
+- **Security:** Managed codecs and Native probes/encodes honor `DecodeLimits` (pixels, input bytes, animation frames, JPEG scans/blocks); GIF no longer hangs on truncated streams; PNG IDAT concat is linear with capped chunks and IEND termination; JPEG requires DHT/DQT before SOS, rejects oversubscribed Huffman tables, skips oversized APP1; GIF/JPEG encode reject dims &gt; 65535; BMP rejects `height == int.MinValue` and seeks remaining length before pixel allocate; AVIF still decode refuses Parse/NextImage size mismatch; `ByteSimd` Pack/Unpack guard lengths; `PixelBuffer`/`Resize`/pixel-art upscalers use checked sizes; `BoxBlur` caps kernel size and lazy-builds `Matrix`; path `Save`/`SaveAsync` encode then replace atomically; `ImageFormats.Register` ensures built-ins first; unseekable input uses `ArrayBufferWriter`. **ChromaLab:** layer add/duplicate enforce `MaxTotalLayerPixels` (128 M).
+- **Perf:** BMP decodes straight into `Image`; WebP still decode uses `WebPDecodeRGBAInto`; TIFF encode row-copies via `MemoryMarshal`, LZW bit accumulator, 8-bit RGB(A) blit; PNG metadata walk seeks past IDAT; path `Save` writes temp from buffer span; `Blend` applies Normal opacity in-loop (no overlay clone), parallelizes rows, adds `SharingOverlay`; `FloodFill` uses a bitset + packed queue; `Resize.CreateFrom` avoids full-res clone for thumbnails; `ImageSimilarity.Ssim` sliding window sums + vector RGB accumulate; `Solarize` integer distance-squared / XOR invert (bit-identical). **ChromaLab:** undo/redo ~1 GiB byte budget; layer-move clones on commit; paint/move preview ~60 Hz with single-layer dirty-row composite/preview updates.
 - **Drawing:** fills (`Rectangle` / `Polygon` / `FloodFill`) honor `Color` alpha via compositing; thick strokes use a soft circular brush; ellipse fill/outline edges are anti-aliased. Stroke width 1 stays Xiaolin Wu.
-- **Perf:** `Solarize` uses integer RGB(A) distance-squared vs black and XOR invert (bit-identical to prior RGB flips).
-- **Perf:** `ImageSimilarity` RGB accumulate uses vector horizontal sum/abs (alpha lane masked; same integer math).
 
 ### Removed
 - **Breaking:** `Scale2xHelpers` — use `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, passCount)` (Scale4x/Scale8x unchanged).

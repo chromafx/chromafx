@@ -161,6 +161,7 @@ internal class StartOfFrame : SegmentBase
 
         Height = (TempData[1] << 8) + TempData[2];
         Width = (TempData[3] << 8) + TempData[4];
+        DecodeLimits.Current.EnsureDimensions(Width, Height, "JPEG");
         if (TempData[5] != (int)TypeOfImage)
             throw new ImageException("SOF has wrong length");
 

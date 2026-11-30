@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core.Exceptions;
+
 namespace ChromaFx.IO.Formats.Jpeg.Format.Segments;
 
 /// <summary>
@@ -412,9 +414,9 @@ internal class DefineHuffmanTable : SegmentBase
     /// Setups the specified segments.
     /// </summary>
     /// <param name="segments">The segments.</param>
-    /// <exception cref="Exception">
+    /// <exception cref="ImageException">
     /// DHT has wrong length or bad Tc value or bad Th value or Huffman table has zero length or
-    /// Huffman table has excessive length or DHT has wrong length
+    /// Huffman table has excessive length or oversubscribed codes or DHT has wrong length
     /// </exception>
     public override void Setup(IEnumerable<SegmentBase> segments)
     {
@@ -424,16 +426,16 @@ internal class DefineHuffmanTable : SegmentBase
         while (n > 0)
         {
             if (n < 17)
-                throw new Exception("DHT has wrong length");
+                throw new ImageException("DHT has wrong length");
             Bytes.ReadFull(TempData, 0, 17);
 
             var tc = TempData[0] >> 4;
             if (tc > MaximumTc)
-                throw new Exception("bad Tc value");
+                throw new ImageException("bad Tc value");
 
             var th = TempData[0] & 0x0f;
             if (th > MaximumTh || (frame != null && !frame.Progressive && th > 1))
-                throw new Exception("bad Th value");
+                throw new ImageException("bad Th value");
 
             var h = HuffmanCodes[tc, th];
 
@@ -447,13 +449,22 @@ internal class DefineHuffmanTable : SegmentBase
             }
 
             if (h.NumberOfCodes == 0)
-                throw new Exception("Huffman table has zero length");
+                throw new ImageException("Huffman table has zero length");
             if (h.NumberOfCodes > MaximumNumberCodes)
-                throw new Exception("Huffman table has excessive length");
+                throw new ImageException("Huffman table has excessive length");
+
+            // Kraft inequality: reject oversubscribed code lengths before building LUTs.
+            var kraft = 0;
+            for (var i = 0; i < ncodes.Length; i++)
+            {
+                kraft = (kraft << 1) + ncodes[i];
+                if (kraft > (1 << (i + 1)))
+                    throw new ImageException("JPEG Huffman table is oversubscribed.");
+            }
 
             n -= h.NumberOfCodes + 17;
             if (n < 0)
-                throw new Exception("DHT has wrong length");
+                throw new ImageException("DHT has wrong length");
 
             Bytes.ReadFull(h.DecodedValues, 0, h.NumberOfCodes);
 

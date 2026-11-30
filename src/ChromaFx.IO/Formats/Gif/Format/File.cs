@@ -17,6 +17,7 @@
 
 using System.Text;
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Converters;
 using ChromaFx.IO.Formats.Gif.Quantizers;
 
@@ -107,6 +108,8 @@ internal class File : FileBase
     {
         Header = FileHeader.Read(stream);
         ScreenDescriptor = LogicalScreenDescriptor.Read(stream);
+        var limits = DecodeLimits.Current;
+        limits.EnsureDimensions(ScreenDescriptor.Width, ScreenDescriptor.Height, "GIF");
         if (ScreenDescriptor.GlobalColorTablePresent)
         {
             ColorTable = ColorTable.Read(stream, ScreenDescriptor.GlobalColorTableSize);
@@ -114,8 +117,17 @@ internal class File : FileBase
         var flag = stream.ReadByte();
         while (flag != SectionTypes.Terminator)
         {
+            if (flag < 0)
+                throw new ImageException("GIF stream ended before trailer.");
+
             if (flag == SectionTypes.ImageLabel)
             {
+                limits.EnsureAnimationBudget(
+                    ScreenDescriptor.Width,
+                    ScreenDescriptor.Height,
+                    Frames.Count + 1,
+                    "GIF"
+                );
                 Frames.Add(
                     Frame.Read(
                         stream,
@@ -128,7 +140,10 @@ internal class File : FileBase
             }
             else if (flag == SectionTypes.ExtensionIntroducer)
             {
-                var label = (SectionTypes)stream.ReadByte();
+                var labelByte = stream.ReadByte();
+                if (labelByte < 0)
+                    throw new ImageException("GIF stream ended inside extension.");
+                var label = (SectionTypes)labelByte;
                 if (label == SectionTypes.GraphicControlLabel)
                 {
                     GraphicsControlExtension = GraphicsControl.Read(stream);
@@ -148,10 +163,19 @@ internal class File : FileBase
                 {
                     PlainText.Read(stream);
                 }
+                else
+                {
+                    // Unknown extension: skip sub-blocks so the parser stays in sync.
+                    SectionBase.SkipSubBlocks(stream);
+                }
             }
             else if (flag == SectionTypes.EndIntroducer)
             {
                 break;
+            }
+            else
+            {
+                throw new ImageException($"GIF unexpected block marker 0x{flag:X2}.");
             }
 
             flag = stream.ReadByte();
@@ -167,6 +191,7 @@ internal class File : FileBase
     /// <returns>True if it writes successfully, false otherwise.</returns>
     public override void Write(BinaryWriter writer, Animation animation)
     {
+        EnsureGifDimensions(animation[0]);
         var quantized = Quantizer.Quantize(animation[0], Quality);
         LoadAnimation(animation, quantized);
         WriteToFile(writer);
@@ -179,9 +204,16 @@ internal class File : FileBase
     /// <param name="image">The image.</param>
     public override void Write(BinaryWriter stream, Image image)
     {
+        EnsureGifDimensions(image);
         var quantized = Quantizer.Quantize(image, Quality);
         LoadImage(image, quantized);
         WriteToFile(stream);
+    }
+
+    private static void EnsureGifDimensions(Image image)
+    {
+        if (image.Width is <= 0 or > ushort.MaxValue || image.Height is <= 0 or > ushort.MaxValue)
+            throw new ImageException("GIF dimensions must fit in 16 bits.");
     }
 
     /// <summary>

@@ -44,9 +44,37 @@ public static class AnimationIOExtensions
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(encoder);
+        using var buffer = new MemoryStream();
+        ImageFormats.Encode(buffer, animation, encoder);
+        WriteAtomically(fileName, buffer);
+    }
+
+    private static void WriteAtomically(string fileName, MemoryStream buffer)
+    {
         new FileInfo(fileName).Directory?.Create();
-        using var stream = File.Open(fileName, FileMode.Create, FileAccess.Write, FileShare.None);
-        ImageFormats.Encode(stream, animation, encoder);
+        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            if (buffer.TryGetBuffer(out var segment))
+                File.WriteAllBytes(tempPath, segment.AsSpan(0, (int)buffer.Length));
+            else
+                File.WriteAllBytes(tempPath, buffer.ToArray());
+            File.Move(tempPath, fileName, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                try
+                {
+                    File.Delete(tempPath);
+                }
+                catch
+                {
+                    // Best-effort cleanup.
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -153,19 +181,41 @@ public static class AnimationIOExtensions
         CancellationToken cancellationToken
     )
     {
-        if (buffer.TryGetBuffer(out var segment))
+        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            await File.WriteAllBytesAsync(
-                    fileName,
-                    segment.AsMemory(0, (int)buffer.Length),
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-            return;
-        }
+            if (buffer.TryGetBuffer(out var segment))
+            {
+                await File.WriteAllBytesAsync(
+                        tempPath,
+                        segment.AsMemory(0, (int)buffer.Length),
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await File.WriteAllBytesAsync(tempPath, buffer.ToArray(), cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-        await File.WriteAllBytesAsync(fileName, buffer.ToArray(), cancellationToken)
-            .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(tempPath, fileName, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                try
+                {
+                    File.Delete(tempPath);
+                }
+                catch
+                {
+                    // Best-effort cleanup.
+                }
+            }
+        }
     }
 
     /// <summary>

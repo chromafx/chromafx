@@ -28,10 +28,8 @@ namespace ChromaFx.IO.Formats;
 public abstract class AnimationFormatBase : FormatBase, IAnimationFormat
 {
     /// <inheritdoc />
-    public Animation DecodeAnimation(Stream stream)
-    {
-        return Decoder.DecodeAnimation(stream);
-    }
+    public Animation DecodeAnimation(Stream stream) =>
+        DecodeGuard.Run(Format.ToString(), () => Decoder.DecodeAnimation(stream));
 
     /// <inheritdoc />
     public void Encode(BinaryWriter writer, Animation image)

@@ -15,6 +15,9 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
+
 namespace ChromaFx.IO.Formats.Bmp.Format;
 
 /// <summary>
@@ -29,7 +32,7 @@ internal class Header
     public Header(byte[] data)
         : this(
             BitConverter.ToInt32(data, 4),
-            Math.Abs(BitConverter.ToInt32(data, 8)),
+            AbsoluteHeight(BitConverter.ToInt32(data, 8)),
             BitConverter.ToInt16(data, 14),
             BitConverter.ToInt32(data, 20),
             BitConverter.ToInt32(data, 24),
@@ -46,6 +49,14 @@ internal class Header
     {
         TopDown = BitConverter.ToInt32(data, 8) < 0;
         BytesRead = data.Length;
+    }
+
+    private static int AbsoluteHeight(int height)
+    {
+        // Math.Abs(int.MinValue) throws; reject that sentinel as invalid BMP height.
+        if (height == int.MinValue)
+            throw new ImageException("BMP height is invalid.");
+        return height < 0 ? -height : height;
     }
 
     /// <summary>
@@ -297,6 +308,9 @@ internal class Header
         var headerSize = new byte[4];
         stream.ReadExactly(headerSize);
         var size = BitConverter.ToInt32(headerSize, 0);
+        if (size is < 40 or > 256)
+            throw new ImageException($"BMP header size {size} is not supported.");
+        DecodeLimits.Current.EnsureChunkBytes(size, "BMP header");
         var data = new byte[size];
         stream.ReadExactly(data, 4, size - 4);
         if (size == 40)

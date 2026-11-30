@@ -19,13 +19,13 @@ using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO;
 using ChromaFx.IO.Formats.Png;
 
 namespace ChromaFx.IO.Formats.Ico;
 
 internal static class IcoCodec
 {
-    private const int MaxPixels = 32_000_000;
 
     internal static bool LooksLike(ReadOnlySpan<byte> header)
     {
@@ -49,16 +49,7 @@ internal static class IcoCodec
     internal static Image Decode(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        if (!stream.CanSeek)
-        {
-            using var copy = new MemoryStream();
-            stream.CopyTo(copy);
-            copy.Position = 0;
-            return Decode(copy);
-        }
-
-        var file = new byte[stream.Length - stream.Position];
-        stream.ReadExactly(file);
+        var file = StreamInput.ReadAll(stream, "ICO");
         if (!LooksLike(file))
             throw new ImageException("Not an ICO image.");
 
@@ -98,6 +89,7 @@ internal static class IcoCodec
             && payload[3] == 0x47
         )
         {
+            // Nested PNG inherits DecodeLimits.Current (including MaxPixels).
             using var png = new MemoryStream(payload.ToArray(), writable: false);
             return new PngFormat().Decode(png);
         }
@@ -171,8 +163,7 @@ internal static class IcoCodec
             throw new ImageException($"ICO bitmap format {bitCount}/{compression} is not supported.");
 
         var height = heightAndMask / 2;
-        if ((long)width * height > MaxPixels)
-            throw new ImageException("ICO image is too large.");
+        DecodeLimits.Current.EnsureDimensions(width, height, "ICO");
 
         var colors = 0;
         if (bitCount <= 8)

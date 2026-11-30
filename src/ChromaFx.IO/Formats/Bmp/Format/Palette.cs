@@ -15,6 +15,9 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
+
 namespace ChromaFx.IO.Formats.Bmp.Format;
 
 /// <summary>
@@ -61,7 +64,11 @@ internal class Palette
             header.ColorsUsed == 0 && header.Bpp < 16
                 ? (int)Math.Pow(2, header.Bpp)
                 : header.ColorsUsed;
-        var data = new byte[numberOfColors * 4];
+        if (numberOfColors < 0 || numberOfColors > 256)
+            throw new ImageException($"BMP palette color count {numberOfColors} is invalid.");
+        long paletteBytes = (long)numberOfColors * 4;
+        DecodeLimits.Current.EnsureChunkBytes(paletteBytes, "BMP palette");
+        var data = new byte[paletteBytes];
         if (numberOfColors > 0)
             stream.ReadExactly(data);
         return new Palette(numberOfColors, data);

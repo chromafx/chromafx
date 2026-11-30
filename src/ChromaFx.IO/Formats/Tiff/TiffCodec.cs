@@ -16,16 +16,18 @@
 
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.Core.Simd;
+using ChromaFx.IO;
 
 namespace ChromaFx.IO.Formats.Tiff;
 
 internal static class TiffCodec
 {
-    private const int MaxPixels = 32_000_000;
     private const int CompressionNone = 1;
     private const int CompressionLzw = 5;
     private const int CompressionDeflate = 8;
@@ -60,25 +62,14 @@ internal static class TiffCodec
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(image);
-        if (image.Width <= 0 || image.Height <= 0 || (long)image.Width * image.Height > MaxPixels)
-            throw new ImageException("TIFF image is too large.");
+        DecodeLimits.Current.EnsureDimensions(image.Width, image.Height, "TIFF");
         if (compression is not (TiffCompression.None or TiffCompression.Deflate))
             throw new ImageException($"TIFF compression {(int)compression} is not supported for encode.");
 
-        var raw = new byte[checked(image.Width * image.Height * 4)];
-        var o = 0;
+        var rowBytes = checked(image.Width * 4);
+        var raw = new byte[checked(rowBytes * image.Height)];
         for (var y = 0; y < image.Height; y++)
-        {
-            var row = image.GetRowSpan(y);
-            for (var x = 0; x < image.Width; x++)
-            {
-                var color = row[x];
-                raw[o++] = color.Red;
-                raw[o++] = color.Green;
-                raw[o++] = color.Blue;
-                raw[o++] = color.Alpha;
-            }
-        }
+            MemoryMarshal.AsBytes(image.GetRowSpan(y)).CopyTo(raw.AsSpan(y * rowBytes, rowBytes));
 
         byte[] strip = raw;
         ushort compressionTag = CompressionNone;
@@ -87,7 +78,9 @@ internal static class TiffCodec
             using var compressed = new MemoryStream();
             using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
                 zlib.Write(raw);
-            strip = compressed.ToArray();
+            strip = compressed.TryGetBuffer(out var segment)
+                ? segment.AsSpan(0, (int)compressed.Length).ToArray()
+                : compressed.ToArray();
             compressionTag = CompressionDeflate;
         }
 
@@ -173,22 +166,7 @@ internal static class TiffCodec
         writer.Write(offset);
     }
 
-    private static byte[] ReadAll(Stream stream)
-    {
-        if (stream.CanSeek)
-        {
-            stream.Position = 0;
-            if (stream.Length > int.MaxValue)
-                throw new ImageException("TIFF image is too large.");
-            var buffer = new byte[(int)stream.Length];
-            stream.ReadExactly(buffer);
-            return buffer;
-        }
-
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
+    private static byte[] ReadAll(Stream stream) => StreamInput.ReadAll(stream, "TIFF");
 
     private readonly struct Field(int type, int count, int valueAt)
     {
@@ -235,8 +213,7 @@ internal static class TiffCodec
 
             _width = ReadDimension(256);
             _height = ReadDimension(257);
-            if ((long)_width * _height > MaxPixels)
-                throw new ImageException("TIFF image is too large.");
+            DecodeLimits.Current.EnsureDimensions(_width, _height, "TIFF");
 
             _photometric = (int)Require(262);
             _samples = (int)Optional(277, 1);
@@ -338,8 +315,7 @@ internal static class TiffCodec
         {
             var tileWidth = ReadDimension(322);
             var tileHeight = ReadDimension(323);
-            if ((long)tileWidth * tileHeight > MaxPixels)
-                throw new ImageException("TIFF tile is too large.");
+            DecodeLimits.Current.EnsureDimensions(tileWidth, tileHeight, "TIFF tile");
             var across = (_width + tileWidth - 1) / tileWidth;
             var down = (_height + tileHeight - 1) / tileHeight;
             var offsets = ReadArray(324);
@@ -469,22 +445,27 @@ internal static class TiffCodec
             var codeSize = 9;
             var next = 258;
             var old = -1;
+            uint bitBuf = 0;
+            var bitCnt = 0;
             for (var i = 0; i < 256; i++)
                 suffix[i] = (byte)i;
 
             int ReadCode()
             {
-                var code = 0;
-                for (var i = 0; i < codeSize; i++)
+                while (bitCnt < codeSize)
                 {
                     var byteIndex = offset + (bitPos >> 3);
                     if (byteIndex >= end)
                         throw new ImageException("Truncated TIFF LZW data.");
-                    var bit = (data[byteIndex] >> (7 - (bitPos & 7))) & 1;
-                    code = (code << 1) | bit;
-                    bitPos++;
+                    // Consume whole bytes into an MSB-first accumulator.
+                    bitBuf = (bitBuf << 8) | data[byteIndex];
+                    bitCnt += 8;
+                    bitPos += 8;
                 }
 
+                var code = (int)((bitBuf >> (bitCnt - codeSize)) & ((1u << codeSize) - 1u));
+                bitCnt -= codeSize;
+                bitBuf &= bitCnt == 0 ? 0u : (1u << bitCnt) - 1u;
                 return code;
             }
 
@@ -577,6 +558,13 @@ internal static class TiffCodec
 
         private void Blit(Image image, byte[] raw, int rows, int rowBytes, int originX, int originY, int copyWidth)
         {
+            // Fast path: tightly packed 8-bit RGB(A).
+            if (_bits == 8 && _photometric == 2 && _samples is 3 or 4)
+            {
+                BlitRgb8(image, raw, rows, rowBytes, originX, originY, copyWidth);
+                return;
+            }
+
             for (var row = 0; row < rows; row++)
             {
                 var y = originY + row;
@@ -590,6 +578,45 @@ internal static class TiffCodec
                     if ((uint)dx >= (uint)_width)
                         continue;
                     dest[dx] = ReadColor(src, x);
+                }
+            }
+        }
+
+        private void BlitRgb8(
+            Image image,
+            byte[] raw,
+            int rows,
+            int rowBytes,
+            int originX,
+            int originY,
+            int copyWidth
+        )
+        {
+            var samples = _samples;
+            var maxCopy = Math.Min(copyWidth, _width - originX);
+            if (maxCopy <= 0)
+                return;
+
+            for (var row = 0; row < rows; row++)
+            {
+                var y = originY + row;
+                if ((uint)y >= (uint)_height)
+                    continue;
+                var src = raw.AsSpan(row * rowBytes, rowBytes);
+                var dest = image.GetRowSpan(y).Slice(originX, maxCopy);
+                if (samples == 4)
+                {
+                    var needed = maxCopy * 4;
+                    if (src.Length < needed)
+                        throw new ImageException("Truncated TIFF pixel data.");
+                    MemoryMarshal.Cast<byte, Color>(src[..needed]).CopyTo(dest);
+                }
+                else
+                {
+                    var needed = maxCopy * 3;
+                    if (src.Length < needed)
+                        throw new ImageException("Truncated TIFF pixel data.");
+                    ByteSimd.PackRgb8ToRgba(src[..needed], MemoryMarshal.Cast<Color, uint>(dest));
                 }
             }
         }

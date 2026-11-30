@@ -26,25 +26,47 @@ internal static class NativePixels
 {
     internal static byte[] ReadStream(Stream stream)
     {
+        var limits = DecodeLimits.Current;
         if (stream.CanSeek)
         {
             var remaining = stream.Length - stream.Position;
-            if (remaining < 0 || remaining > int.MaxValue)
+            if (remaining < 0)
+                throw new ImageException("Image stream position is invalid.");
+            limits.EnsureInputBytes(remaining);
+            if (remaining > int.MaxValue)
                 throw new ImageException("Image is too large to decode.");
             var buffer = new byte[(int)remaining];
             stream.ReadExactly(buffer);
             return buffer;
         }
 
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
+        var writer = new ArrayBufferWriter<byte>(81920);
+        while (true)
+        {
+            var span = writer.GetSpan(81920);
+            var read = stream.Read(span);
+            if (read == 0)
+                break;
+            writer.Advance(read);
+            limits.EnsureInputBytes(writer.WrittenCount);
+        }
+
+        return writer.WrittenSpan.ToArray();
     }
 
     internal static byte[] RentTight(Image image, out int length)
     {
         ArgumentNullException.ThrowIfNull(image);
-        length = checked(image.Width * image.Height * 4);
+        DecodeLimits.Current.EnsureDimensions(image.Width, image.Height);
+        try
+        {
+            length = checked(image.Width * image.Height * 4);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Image is too large to encode.", ex);
+        }
+
         var buffer = ArrayPool<byte>.Shared.Rent(length);
         var dest = buffer.AsSpan(0, length);
         var rowBytes = image.Width * 4;
@@ -58,10 +80,24 @@ internal static class NativePixels
 
     internal static Image ImageFromTight(ReadOnlySpan<byte> rgba, int width, int height)
     {
-        if (width <= 0 || height <= 0)
-            throw new ImageException("Decoded image has invalid dimensions.");
+        try
+        {
+            DecodeLimits.Current.EnsureDimensions(width, height);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Decoded image dimensions overflow.", ex);
+        }
 
-        var expected = checked(width * height * 4);
+        int expected;
+        try
+        {
+            expected = checked(width * height * 4);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Decoded image is too large.", ex);
+        }
         if (rgba.Length < expected)
             throw new ImageException("Decoded image is shorter than its dimensions.");
 
@@ -88,13 +124,21 @@ internal static class NativePixels
         ushort repeatCount
     )
     {
-        if (width <= 0 || height <= 0 || frameCount <= 0)
-            throw new ImageException("Decoded animation has invalid dimensions.");
+        DecodeLimits.Current.EnsureAnimationBudget(width, height, frameCount);
         if (delaysCs.Length < frameCount)
             throw new ImageException("Decoded animation is missing frame delays.");
 
-        var frameBytes = checked(width * height * 4);
-        var expected = checked(frameBytes * frameCount);
+        int frameBytes;
+        int expected;
+        try
+        {
+            frameBytes = checked(width * height * 4);
+            expected = checked(frameBytes * frameCount);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Decoded animation is too large.", ex);
+        }
         if (rgba.Length < expected)
             throw new ImageException("Decoded animation is shorter than its dimensions.");
 
@@ -125,11 +169,18 @@ internal static class NativePixels
 
         var width = animation[0].Width;
         var height = animation[0].Height;
-        if (width <= 0 || height <= 0)
-            throw new ImageException("Animation frame has invalid dimensions.");
+        DecodeLimits.Current.EnsureAnimationBudget(width, height, animation.Count);
+        int frameBytes;
+        try
+        {
+            frameBytes = checked(width * height * 4);
+            length = checked(frameBytes * animation.Count);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Animation is too large to encode.", ex);
+        }
 
-        var frameBytes = checked(width * height * 4);
-        length = checked(frameBytes * animation.Count);
         var buffer = ArrayPool<byte>.Shared.Rent(length);
         delaysCs = new int[animation.Count];
         for (var i = 0; i < animation.Count; i++)

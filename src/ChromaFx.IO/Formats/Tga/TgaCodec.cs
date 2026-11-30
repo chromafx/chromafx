@@ -19,12 +19,12 @@ using System.Buffers.Binary;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO;
 
 namespace ChromaFx.IO.Formats.Tga;
 
 internal static class TgaCodec
 {
-    private const int MaxPixels = 32_000_000;
 
     internal static bool LooksLike(ReadOnlySpan<byte> header)
     {
@@ -84,8 +84,7 @@ internal static class TgaCodec
         var height = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(14));
         var depth = data[16];
         var descriptor = data[17];
-        if ((long)width * height > MaxPixels)
-            throw new ImageException("TGA image is too large.");
+        DecodeLimits.Current.EnsureDimensions(width, height, "TGA");
 
         var mapped = imageType is 1 or 9;
         var rle = imageType is 9 or 10 or 11;
@@ -330,20 +329,5 @@ internal static class TgaCodec
 
     private static byte Expand5(int value) => (byte)((value << 3) | (value >> 2));
 
-    private static byte[] ReadAll(Stream stream)
-    {
-        if (stream.CanSeek)
-        {
-            stream.Position = 0;
-            if (stream.Length > int.MaxValue)
-                throw new ImageException("TGA image is too large.");
-            var buffer = new byte[(int)stream.Length];
-            stream.ReadExactly(buffer);
-            return buffer;
-        }
-
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
+    private static byte[] ReadAll(Stream stream) => StreamInput.ReadAll(stream, "TGA");
 }

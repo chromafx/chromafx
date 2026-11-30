@@ -87,6 +87,9 @@ internal class File : FileBase
     /// <param name="quality">JPEG quality (1–100).</param>
     public void Write(BinaryWriter stream, Image image, int quality)
     {
+        if (image.Width is <= 0 or > ushort.MaxValue || image.Height is <= 0 or > ushort.MaxValue)
+            throw new ImageException("JPEG dimensions must fit in 16 bits.");
+
         new StartOfImage().Write(stream);
         ImageMetadataIO.WriteJpeg(stream, image.Metadata);
         var quantizationTableSegment = new DefineQuantizationTable(Math.Clamp(quality, 1, 100));
@@ -140,11 +143,21 @@ internal class File : FileBase
     {
         var bytes = new ByteBuffer(stream);
         Segments = [];
+        var sosCount = 0;
+        var maxScans = DecodeLimits.Current.MaxJpegScans;
         while (true)
         {
             var tempSegment = SegmentBase.Read(bytes, Segments);
             if (tempSegment == null)
                 continue;
+            if (tempSegment.Type == SegmentTypes.StartOfScan)
+            {
+                sosCount++;
+                if (sosCount > maxScans)
+                    throw new ImageException(
+                        $"JPEG scan count {sosCount} exceeds MaxJpegScans {maxScans}."
+                    );
+            }
             tempSegment.Setup(Segments);
             if (!Segments.Contains(tempSegment))
                 Segments.Add(tempSegment);

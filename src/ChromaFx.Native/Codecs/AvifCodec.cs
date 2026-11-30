@@ -36,6 +36,18 @@ internal static class AvifCodec
         {
             fixed (byte* data = bytes)
             {
+                int infoW;
+                int infoH;
+                int infoFrames;
+                var infoStatus = AvifLib.Info(
+                    data,
+                    (nuint)bytes.Length,
+                    &infoW,
+                    &infoH,
+                    &infoFrames
+                );
+                NativeProbe.EnsureStill("AVIF", infoW, infoH, infoStatus);
+
                 byte* pixels = null;
                 byte* exifPtr = null;
                 byte* xmpPtr = null;
@@ -61,7 +73,15 @@ internal static class AvifCodec
 
                 try
                 {
-                    var length = checked(width * height * 4);
+                    int length;
+                    try
+                    {
+                        length = checked(width * height * 4);
+                    }
+                    catch (OverflowException ex)
+                    {
+                        throw new ImageException("AVIF image is too large.", ex);
+                    }
                     var image = ExifOrientation.Apply(
                         NativePixels.ImageFromTight(
                             new ReadOnlySpan<byte>(pixels, length),
@@ -97,6 +117,18 @@ internal static class AvifCodec
         {
             fixed (byte* data = bytes)
             {
+                int infoW;
+                int infoH;
+                int infoFrames;
+                var infoStatus = AvifLib.Info(
+                    data,
+                    (nuint)bytes.Length,
+                    &infoW,
+                    &infoH,
+                    &infoFrames
+                );
+                NativeProbe.EnsureAnimation("AVIF", infoW, infoH, infoFrames, infoStatus);
+
                 byte* pixels = null;
                 int* delays = null;
                 int width;
@@ -125,8 +157,17 @@ internal static class AvifCodec
 
                 try
                 {
-                    var frameBytes = checked(width * height * 4);
-                    var total = checked(frameBytes * frameCount);
+                    int frameBytes;
+                    int total;
+                    try
+                    {
+                        frameBytes = checked(width * height * 4);
+                        total = checked(frameBytes * frameCount);
+                    }
+                    catch (OverflowException ex)
+                    {
+                        throw new ImageException("AVIF animation is too large.", ex);
+                    }
                     return NativePixels.AnimationFromPacked(
                         new ReadOnlySpan<byte>(pixels, total),
                         new ReadOnlySpan<int>(delays, frameCount),

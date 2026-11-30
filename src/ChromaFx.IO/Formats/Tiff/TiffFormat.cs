@@ -49,5 +49,6 @@ public sealed class TiffFormat : FormatBase
         FormatProbe.LooksLikeAtStart(stream, 4, TiffCodec.LooksLike);
 
     /// <inheritdoc />
-    public override Image Decode(Stream stream) => TiffCodec.Decode(stream);
+    public override Image Decode(Stream stream) =>
+        DecodeGuard.Run("TIFF", () => TiffCodec.Decode(stream));
 }

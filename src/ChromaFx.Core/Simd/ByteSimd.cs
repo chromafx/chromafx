@@ -264,6 +264,11 @@ internal static class ByteSimd
     internal static void PackRgb8ToRgba(ReadOnlySpan<byte> rgb, Span<uint> destination)
     {
         int width = destination.Length;
+        if (width == 0)
+            return;
+        if (rgb.Length < width * 3)
+            throw new ArgumentException("RGB source is shorter than destination width.", nameof(rgb));
+
         int x = 0;
         ref byte src = ref MemoryMarshal.GetReference(rgb);
         ref uint dst = ref MemoryMarshal.GetReference(destination);
@@ -295,6 +300,11 @@ internal static class ByteSimd
     internal static void PackBgr8ToRgba(ReadOnlySpan<byte> bgr, Span<uint> destination)
     {
         int width = destination.Length;
+        if (width == 0)
+            return;
+        if (bgr.Length < width * 3)
+            throw new ArgumentException("BGR source is shorter than destination width.", nameof(bgr));
+
         int x = 0;
         ref byte src = ref MemoryMarshal.GetReference(bgr);
         ref uint dst = ref MemoryMarshal.GetReference(destination);
@@ -325,6 +335,11 @@ internal static class ByteSimd
     internal static void UnpackRgbaToBgr8(ReadOnlySpan<uint> rgba, Span<byte> bgr)
     {
         int width = rgba.Length;
+        if (width == 0)
+            return;
+        if (bgr.Length < width * 3)
+            throw new ArgumentException("BGR destination is shorter than source width.", nameof(bgr));
+
         ref uint src = ref MemoryMarshal.GetReference(rgba);
         ref byte dst = ref MemoryMarshal.GetReference(bgr);
 

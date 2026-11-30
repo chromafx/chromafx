@@ -16,6 +16,7 @@
 
 using System.Runtime.InteropServices;
 using ChromaFx.Core.Colors;
+using ChromaFx.Core.Exceptions;
 
 namespace ChromaFx.Core;
 
@@ -41,7 +42,17 @@ public sealed class PixelBuffer
         Width = width < 1 ? 1 : width;
         Height = height < 1 ? 1 : height;
         Stride = AlignStride(Width);
-        _pixels = new Color[Height * Stride];
+        int length;
+        try
+        {
+            length = checked(Height * Stride);
+        }
+        catch (OverflowException ex)
+        {
+            throw new ImageException("Image dimensions are too large.", ex);
+        }
+
+        _pixels = new Color[length];
     }
 
     /// <summary>

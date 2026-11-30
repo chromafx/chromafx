@@ -17,6 +17,7 @@
 
 using System.Runtime.InteropServices;
 using ChromaFx.Core;
+using ChromaFx.Core.Exceptions;
 using ChromaFx.IO.Formats.Gif.Format.Enums;
 using ChromaFx.IO.Formats.Gif.Quantizers;
 
@@ -118,9 +119,25 @@ internal class Frame(
     )
     {
         var tempDescriptor = ImageDescriptor.Read(stream);
-        var localColorTable = tempDescriptor.LocalColorTableExists
-            ? ColorTable.Read(stream, tempDescriptor.LocalColorTableSize)
-            : globalColorTable;
+        if (tempDescriptor.Width <= 0 || tempDescriptor.Height <= 0)
+            throw new ImageException("GIF frame dimensions must be positive.");
+        if (
+            tempDescriptor.Left < 0
+            || tempDescriptor.Top < 0
+            || tempDescriptor.Left + tempDescriptor.Width > screenDescriptor.Width
+            || tempDescriptor.Top + tempDescriptor.Height > screenDescriptor.Height
+        )
+            throw new ImageException("GIF frame extends outside the logical screen.");
+        DecodeLimits.Current.EnsureDimensions(
+            tempDescriptor.Width,
+            tempDescriptor.Height,
+            "GIF frame"
+        );
+        var localColorTable =
+            tempDescriptor.LocalColorTableExists
+                ? ColorTable.Read(stream, tempDescriptor.LocalColorTableSize)
+            : globalColorTable
+                ?? throw new ImageException("GIF frame has no color table.");
         var tempIndices = FrameIndices.Read(stream, tempDescriptor);
 
         var data = ReadFrameColors(
