@@ -54,7 +54,7 @@ public sealed class Warp(
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = Math.Clamp(CenterX, 0f, 1f) * (w - 1);
@@ -112,7 +112,7 @@ public sealed class Warp(
                         }
                     }
 
-                    row[x] = SampleBilinear(source, sx, sy);
+                    row[x] = source.SampleBilinear(sx, sy);
                 }
             }
         );
@@ -120,39 +120,4 @@ public sealed class Warp(
         return image;
     }
 
-    private static Color SampleBilinear(Image image, float fx, float fy)
-    {
-        var w = image.Width;
-        var h = image.Height;
-        if (fx < 0f || fy < 0f || fx > w - 1 || fy > h - 1)
-        {
-            var ix = Math.Clamp((int)MathF.Round(fx), 0, w - 1);
-            var iy = Math.Clamp((int)MathF.Round(fy), 0, h - 1);
-            return image.GetRowSpan(iy)[ix];
-        }
-
-        var x0 = (int)MathF.Floor(fx);
-        var y0 = (int)MathF.Floor(fy);
-        var x1 = Math.Min(x0 + 1, w - 1);
-        var y1 = Math.Min(y0 + 1, h - 1);
-        var tx = fx - x0;
-        var ty = fy - y0;
-        var c00 = image.GetRowSpan(y0)[x0];
-        var c10 = image.GetRowSpan(y0)[x1];
-        var c01 = image.GetRowSpan(y1)[x0];
-        var c11 = image.GetRowSpan(y1)[x1];
-        return new Color(
-            Bilerp(c00.Red, c10.Red, c01.Red, c11.Red, tx, ty),
-            Bilerp(c00.Green, c10.Green, c01.Green, c11.Green, tx, ty),
-            Bilerp(c00.Blue, c10.Blue, c01.Blue, c11.Blue, tx, ty),
-            Bilerp(c00.Alpha, c10.Alpha, c01.Alpha, c11.Alpha, tx, ty)
-        );
-    }
-
-    private static byte Bilerp(byte a, byte b, byte c, byte d, float tx, float ty)
-    {
-        var top = a + (b - a) * tx;
-        var bot = c + (d - c) * tx;
-        return (byte)(top + (bot - top) * ty + 0.5f);
-    }
 }

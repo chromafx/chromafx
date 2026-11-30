@@ -102,6 +102,15 @@ internal class Chunk
         if (length < 0)
             throw new ImageException("PNG chunk length is invalid.");
         DecodeLimits.Current.EnsureChunkBytes(length, "PNG chunk");
+        // length + type(already read next) + CRC: after type we still need length + 4.
+        if (stream.CanSeek)
+        {
+            var remaining = stream.Length - stream.Position;
+            // type (4) + data (length) + CRC (4)
+            if (remaining < 8L + length)
+                throw new ImageException("PNG chunk exceeds remaining stream length.");
+        }
+
         var typeBuffer = new byte[4];
         var type = ReadType(stream, typeBuffer);
         var data = ReadData(stream, length);

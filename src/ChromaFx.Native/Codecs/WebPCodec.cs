@@ -29,20 +29,20 @@ internal static class WebPCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("WebP data is empty.");
-        var metadata = ImageMetadataIO.ReadWebP(bytes, out var orientation);
+        var metadata = ImageMetadataIO.ReadWebP(bytes.AsSpan(), out var orientation);
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = WebPLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -52,7 +52,7 @@ internal static class WebPCodec
                 byte* pixels = null;
                 int width;
                 int height;
-                var status = WebPLib.Decode(data, (nuint)bytes.Length, &pixels, &width, &height);
+                var status = WebPLib.Decode(data, (nuint)bytes.Count, &pixels, &width, &height);
                 if (status != WebPLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("WebP decode failed.");
 
@@ -91,19 +91,19 @@ internal static class WebPCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("WebP data is empty.");
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = WebPLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -118,7 +118,7 @@ internal static class WebPCodec
                 int repeatCount;
                 var status = WebPLib.DecodeAnim(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &pixels,
                     &delays,
                     &width,

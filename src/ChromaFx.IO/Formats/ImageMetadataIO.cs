@@ -159,7 +159,18 @@ internal static class ImageMetadataIO
                     && type3 == (byte)'t';
 
                 // Skip IDAT and other payload chunks without allocating (CRC is 4 bytes after data).
-                if (!isExif && !isItxt)
+                // Also skip duplicate eXIf/iTXt once we already captured metadata.
+                if (
+                    (!isExif && !isItxt)
+                    || (isExif && meta.Exif is not null)
+                    || (isItxt && !string.IsNullOrEmpty(meta.Xmp))
+                )
+                {
+                    stream.Seek((long)length + 4, SeekOrigin.Current);
+                    continue;
+                }
+
+                if (length > DecodeLimits.Current.MaxChunkBytes)
                 {
                     stream.Seek((long)length + 4, SeekOrigin.Current);
                     continue;

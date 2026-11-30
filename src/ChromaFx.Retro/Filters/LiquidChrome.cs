@@ -44,7 +44,7 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = (w - 1) * 0.5f;
@@ -59,7 +59,7 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var src = source.GetRowSpan(y)[x];
+                    var src = source[x, y];
                     var luma = (0.299f * src.Red + 0.587f * src.Green + 0.114f * src.Blue) / 255f;
 
                     // Soft metal ramp: deep steel → silver → hot highlight.

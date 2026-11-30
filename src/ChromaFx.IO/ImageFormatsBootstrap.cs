@@ -64,12 +64,14 @@ internal static class ImageFormatsBootstrap
                 segment.Array,
                 segment.Offset,
                 segment.Count,
-                writable: false
+                writable: false,
+                publiclyVisible: true
             );
             return LoadImageFromStream(stream);
         }
 
-        using var copy = new MemoryStream(data.ToArray(), writable: false);
+        var copyBytes = data.ToArray();
+            using var copy = new MemoryStream(copyBytes, 0, copyBytes.Length, writable: false, publiclyVisible: true);
         return LoadImageFromStream(copy);
     }
 
@@ -94,12 +96,14 @@ internal static class ImageFormatsBootstrap
                 segment.Array,
                 segment.Offset,
                 segment.Count,
-                writable: false
+                writable: false,
+                publiclyVisible: true
             );
             return LoadAnimationFromStream(stream);
         }
 
-        using var copy = new MemoryStream(data.ToArray(), writable: false);
+        var copyBytes = data.ToArray();
+            using var copy = new MemoryStream(copyBytes, 0, copyBytes.Length, writable: false, publiclyVisible: true);
         return LoadAnimationFromStream(copy);
     }
 }

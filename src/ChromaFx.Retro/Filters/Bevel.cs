@@ -98,7 +98,7 @@ public sealed class Bevel(
     {
         var srcW = image.Width;
         var srcH = image.Height;
-        var snapshot = image.Clone();
+        using var snapshot = new PixelSnapshot(image);
         var dstW = srcW + depth * 2;
         var dstH = srcH + depth * 2;
         image.ReCreate(dstW, dstH);
@@ -106,7 +106,7 @@ public sealed class Bevel(
         for (var y = 0; y < dstH; y++)
         {
             var srcY = Math.Clamp(y - depth, 0, srcH - 1);
-            var srcRow = snapshot.GetRowSpan(srcY);
+            var srcRow = snapshot.Row(srcY);
             var dstRow = image.GetRowSpan(y);
             for (var x = 0; x < dstW; x++)
             {

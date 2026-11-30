@@ -24,9 +24,26 @@ namespace ChromaFx.Native.Codecs;
 
 internal static class NativePixels
 {
-    internal static byte[] ReadStream(Stream stream)
+    /// <summary>
+    /// Reads remaining stream bytes. Prefers zero-copy when the source is a publicly
+    /// visible <see cref="MemoryStream"/> buffer.
+    /// </summary>
+    internal static ArraySegment<byte> ReadStream(Stream stream)
     {
         var limits = DecodeLimits.Current;
+        if (stream is MemoryStream memory && memory.TryGetBuffer(out var segment))
+        {
+            var remaining = memory.Length - memory.Position;
+            if (remaining < 0)
+                throw new ImageException("Image stream position is invalid.");
+            limits.EnsureInputBytes(remaining);
+            if (remaining > int.MaxValue)
+                throw new ImageException("Image is too large to decode.");
+            var start = segment.Offset + (int)memory.Position;
+            memory.Position = memory.Length;
+            return new ArraySegment<byte>(segment.Array!, start, (int)remaining);
+        }
+
         if (stream.CanSeek)
         {
             var remaining = stream.Length - stream.Position;
@@ -37,7 +54,7 @@ internal static class NativePixels
                 throw new ImageException("Image is too large to decode.");
             var buffer = new byte[(int)remaining];
             stream.ReadExactly(buffer);
-            return buffer;
+            return new ArraySegment<byte>(buffer);
         }
 
         var writer = new ArrayBufferWriter<byte>(81920);
@@ -51,7 +68,10 @@ internal static class NativePixels
             limits.EnsureInputBytes(writer.WrittenCount);
         }
 
-        return writer.WrittenSpan.ToArray();
+        if (MemoryMarshal.TryGetArray(writer.WrittenMemory, out var written) && written.Array is not null)
+            return written;
+
+        return new ArraySegment<byte>(writer.WrittenSpan.ToArray());
     }
 
     internal static byte[] RentTight(Image image, out int length)

@@ -44,7 +44,7 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
 
@@ -56,7 +56,7 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var src = source.GetRowSpan(y)[x];
+                    var src = source[x, y];
                     var luma = Luma(src);
 
                     // Sobel-ish magnitude on luma (clamped neighbors).
@@ -101,11 +101,11 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
     private static float Luma(Color c) =>
         (0.299f * c.Red + 0.587f * c.Green + 0.114f * c.Blue) / 255f;
 
-    private static float LumaAt(Image image, int x, int y, int w, int h)
+    private static float LumaAt(PixelSnapshot image, int x, int y, int w, int h)
     {
         x = Math.Clamp(x, 0, w - 1);
         y = Math.Clamp(y, 0, h - 1);
-        return Luma(image.GetRowSpan(y)[x]);
+        return Luma(image[x, y]);
     }
 
     private static byte ClampByte(float v) =>

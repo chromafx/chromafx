@@ -233,6 +233,12 @@ internal class File : FileBase
         AlphaPalette = obj;
     }
 
+    /// <summary>Rejects pathological PNGs with millions of tiny chunks.</summary>
+    private const int MaxChunks = 65_536;
+
+    /// <summary>Soft ceiling on IDAT fragment count (still bounded by MaxInputBytes).</summary>
+    private const int MaxIdatParts = 4_096;
+
     /// <summary>
     /// Reads the chunks.
     /// </summary>
@@ -243,6 +249,8 @@ internal class File : FileBase
         var results = new List<Chunk>();
         while (true)
         {
+            if (results.Count >= MaxChunks)
+                throw new ImageException($"PNG chunk count exceeds limit {MaxChunks}.");
             var tempChunk = Chunk.Read(stream);
             if (tempChunk == null)
                 break;
@@ -265,6 +273,8 @@ internal class File : FileBase
         var maxIdat = Math.Min(limits.MaxInputBytes, (long)limits.MaxChunkBytes * 4);
         if (next > maxIdat)
             throw new ImageException($"PNG IDAT size {next} exceeds limit {maxIdat}.");
+        if (_idatParts.Count >= MaxIdatParts)
+            throw new ImageException($"PNG IDAT fragment count exceeds limit {MaxIdatParts}.");
         _idatParts.Add(obj.Data);
         _idatTotalBytes = next;
     }

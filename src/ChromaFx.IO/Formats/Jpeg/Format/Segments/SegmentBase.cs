@@ -67,7 +67,7 @@ internal abstract class SegmentBase(SegmentTypes type, ByteBuffer bytes)
     /// <value>
     /// The segment actions.
     /// </value>
-    private static IDictionary<SegmentTypes, Func<ByteBuffer, SegmentBase>> SegmentActions =>
+    private static readonly IDictionary<SegmentTypes, Func<ByteBuffer, SegmentBase>> SegmentActions =
         new Dictionary<SegmentTypes, Func<ByteBuffer, SegmentBase>>
         {
             [SegmentTypes.StartOfImage] = x => new StartOfImage(x),

@@ -29,19 +29,19 @@ internal static class JxlCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("JPEG XL data is empty.");
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = JxlLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -57,7 +57,7 @@ internal static class JxlCodec
                 int height;
                 var status = JxlLib.Decode(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &pixels,
                     &width,
                     &height,
@@ -106,19 +106,19 @@ internal static class JxlCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("JPEG XL data is empty.");
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = JxlLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -133,7 +133,7 @@ internal static class JxlCodec
                 int repeatCount;
                 var status = JxlLib.DecodeAnim(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &pixels,
                     &delays,
                     &width,

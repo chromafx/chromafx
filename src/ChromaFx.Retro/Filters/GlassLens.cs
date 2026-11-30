@@ -51,7 +51,7 @@ public sealed class GlassLens(
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = Math.Clamp(CenterX, 0f, 1f) * (w - 1);
@@ -73,7 +73,7 @@ public sealed class GlassLens(
                     var dist = MathF.Sqrt(dx * dx + dy * dy);
                     if (dist > maxR)
                     {
-                        row[x] = source.GetRowSpan(y)[x];
+                        row[x] = source[x, y];
                         continue;
                     }
 
@@ -82,7 +82,7 @@ public sealed class GlassLens(
                     var k = 1f / (1f + bulge * z);
                     var sx = cx + dx * k;
                     var sy = cy + dy * k;
-                    var sample = SampleBilinear(source, sx, sy);
+                    var sample = source.SampleBilinear(sx, sy);
 
                     // Rim highlight near the edge.
                     var rimGlow = MathF.Pow(Math.Clamp(t, 0f, 1f), 8f) * rimAmt;
@@ -99,36 +99,7 @@ public sealed class GlassLens(
         return image;
     }
 
-    private static Color SampleBilinear(Image image, float fx, float fy)
-    {
-        var w = image.Width;
-        var h = image.Height;
-        fx = Math.Clamp(fx, 0f, w - 1);
-        fy = Math.Clamp(fy, 0f, h - 1);
-        var x0 = (int)MathF.Floor(fx);
-        var y0 = (int)MathF.Floor(fy);
-        var x1 = Math.Min(x0 + 1, w - 1);
-        var y1 = Math.Min(y0 + 1, h - 1);
-        var tx = fx - x0;
-        var ty = fy - y0;
-        var c00 = image.GetRowSpan(y0)[x0];
-        var c10 = image.GetRowSpan(y0)[x1];
-        var c01 = image.GetRowSpan(y1)[x0];
-        var c11 = image.GetRowSpan(y1)[x1];
-        return new Color(
-            Bilerp(c00.Red, c10.Red, c01.Red, c11.Red, tx, ty),
-            Bilerp(c00.Green, c10.Green, c01.Green, c11.Green, tx, ty),
-            Bilerp(c00.Blue, c10.Blue, c01.Blue, c11.Blue, tx, ty),
-            Bilerp(c00.Alpha, c10.Alpha, c01.Alpha, c11.Alpha, tx, ty)
-        );
-    }
 
-    private static byte Bilerp(byte a, byte b, byte c, byte d, float tx, float ty)
-    {
-        var top = a + (b - a) * tx;
-        var bot = c + (d - c) * tx;
-        return (byte)(top + (bot - top) * ty + 0.5f);
-    }
 
     private static byte Clamp(float v) => (byte)Math.Clamp((int)(v + 0.5f), 0, 255);
 }

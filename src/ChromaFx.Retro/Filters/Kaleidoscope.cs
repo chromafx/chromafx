@@ -42,7 +42,7 @@ public sealed class Kaleidoscope(int segments = 8, float centerX = 0.5f, float c
 
         var n = Math.Clamp(Segments, 2, 24);
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = Math.Clamp(CenterX, 0f, 1f) * (w - 1);
@@ -71,7 +71,7 @@ public sealed class Kaleidoscope(int segments = 8, float centerX = 0.5f, float c
 
                     var sx = cx + MathF.Cos(inSector) * dist;
                     var sy = cy + MathF.Sin(inSector) * dist;
-                    row[x] = Sample(source, sx, sy);
+                    row[x] = source.SampleNearest(sx, sy);
                 }
             }
         );
@@ -79,10 +79,4 @@ public sealed class Kaleidoscope(int segments = 8, float centerX = 0.5f, float c
         return image;
     }
 
-    private static Color Sample(Image image, float fx, float fy)
-    {
-        var x = Math.Clamp((int)MathF.Round(fx), 0, image.Width - 1);
-        var y = Math.Clamp((int)MathF.Round(fy), 0, image.Height - 1);
-        return image.GetRowSpan(y)[x];
-    }
 }

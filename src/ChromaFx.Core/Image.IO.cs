@@ -267,12 +267,14 @@ public partial class Image
                     segment.Array,
                     segment.Offset,
                     segment.Count,
-                    writable: false
+                    writable: false,
+                    publiclyVisible: true
                 );
                 return GetLoader(ref _loadFromStream).Invoke(stream);
             }
 
-            using var copy = new MemoryStream(data.ToArray(), writable: false);
+            var copyBytes = data.ToArray();
+            using var copy = new MemoryStream(copyBytes, 0, copyBytes.Length, writable: false, publiclyVisible: true);
             return GetLoader(ref _loadFromStream).Invoke(copy);
         };
     }

@@ -51,7 +51,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
 
         var bs = Math.Clamp(BlockSize, 2, 32);
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
 
@@ -77,7 +77,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
                     long sumR = 0, sumG = 0, sumB = 0, count = 0;
                     for (var y = by0; y < by1; y++)
                     {
-                        var row = source.GetRowSpan(y);
+                        var row = source.Row(y);
                         for (var x = bx0; x < bx1; x++)
                         {
                             var p = row[x];
@@ -103,7 +103,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
                     {
                         if (y < targetLocation.Bottom || y >= targetLocation.Top)
                             continue;
-                        var srcRow = source.GetRowSpan(y);
+                        var srcRow = source.Row(y);
                         var dstRow = image.GetRowSpan(y);
                         for (var x = bx0; x < bx1; x++)
                         {

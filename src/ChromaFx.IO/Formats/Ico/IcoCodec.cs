@@ -90,7 +90,7 @@ internal static class IcoCodec
         )
         {
             // Nested PNG inherits DecodeLimits.Current (including MaxPixels).
-            using var png = new MemoryStream(payload.ToArray(), writable: false);
+            using var png = new MemoryStream(file, offset, size, writable: false, publiclyVisible: true);
             return new PngFormat().Decode(png);
         }
 

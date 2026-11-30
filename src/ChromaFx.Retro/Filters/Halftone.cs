@@ -64,7 +64,7 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var rad = AngleDegrees * (MathF.PI / 180f);
         var cos = MathF.Cos(rad);
         var sin = MathF.Sin(rad);
@@ -80,7 +80,7 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var src = source.GetRowSpan(y)[x];
+                    var src = source[x, y];
                     // BT.601 luma → ink coverage (darker = more ink).
                     var luma = (0.299f * src.Red + 0.587f * src.Green + 0.114f * src.Blue) / 255f;
                     var coverage = 1f - luma;

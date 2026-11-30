@@ -55,7 +55,7 @@ public sealed class PageCurl(
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var paper =
@@ -75,7 +75,7 @@ public sealed class PageCurl(
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var src = source.GetRowSpan(y)[x];
+                    var src = source[x, y];
                     // Distance along the curl diagonal from the corner.
                     float along = FromRight ? (w - 1 - x) + (h - 1 - y) : x + (h - 1 - y);
 
@@ -120,7 +120,7 @@ public sealed class PageCurl(
                         sy = y + pull * 0.35f;
                     }
 
-                    var curled = Sample(source, sx, sy);
+                    var curled = source.SampleNearest(sx, sy);
                     // Highlight on the tube + shade the underside of the roll.
                     var highlight = MathF.Pow(MathF.Max(0f, lift), 1.5f);
                     var shade = Math.Clamp(1f - lift * 0.45f, 0.55f, 1f);
@@ -145,12 +145,6 @@ public sealed class PageCurl(
         return image;
     }
 
-    private static Color Sample(Image image, float fx, float fy)
-    {
-        var x = Math.Clamp((int)MathF.Round(fx), 0, image.Width - 1);
-        var y = Math.Clamp((int)MathF.Round(fy), 0, image.Height - 1);
-        return image.GetRowSpan(y)[x];
-    }
 
     private static byte Clamp(float v) => (byte)Math.Clamp((int)(v + 0.5f), 0, 255);
 }

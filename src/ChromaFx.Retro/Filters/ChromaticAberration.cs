@@ -55,7 +55,7 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = (w - 1) * 0.5f;
@@ -71,7 +71,7 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var center = source.GetRowSpan(y)[x];
+                    var center = source[x, y];
                     var dx = x - cx;
                     var dy = y - cy;
                     var radial = MathF.Sqrt(dx * dx + dy * dy) * invCorner;
@@ -81,8 +81,8 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
 
                     var ux = dx * invCorner;
                     var uy = dy * invCorner;
-                    var red = Sample(source, x - ux * shift, y - uy * shift);
-                    var blue = Sample(source, x + ux * shift, y + uy * shift);
+                    var red = source.SampleNearest(x - ux * shift, y - uy * shift);
+                    var blue = source.SampleNearest(x + ux * shift, y + uy * shift);
                     var aberrated = new Color(red.Red, center.Green, blue.Blue, center.Alpha);
                     row[x] = blend >= 1f ? aberrated : Lerp(center, aberrated, blend);
                 }
@@ -92,12 +92,6 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
         return image;
     }
 
-    private static Color Sample(Image image, float fx, float fy)
-    {
-        var x = Math.Clamp((int)MathF.Round(fx), 0, image.Width - 1);
-        var y = Math.Clamp((int)MathF.Round(fy), 0, image.Height - 1);
-        return image.GetRowSpan(y)[x];
-    }
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(

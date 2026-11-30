@@ -47,7 +47,7 @@ public sealed class VortexTile(
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var source = image.Clone();
+        using var source = new PixelSnapshot(image);
         var w = image.Width;
         var h = image.Height;
         var cx = Math.Clamp(CenterX, 0f, 1f) * (w - 1);
@@ -77,7 +77,7 @@ public sealed class VortexTile(
                     // Soft wrap into image bounds.
                     sx = ModPositive(sx, w);
                     sy = ModPositive(sy, h);
-                    row[x] = Sample(source, sx, sy);
+                    row[x] = source.SampleFloor(sx, sy);
                 }
             }
         );
@@ -91,10 +91,4 @@ public sealed class VortexTile(
         return m < 0f ? m + modulus : m;
     }
 
-    private static Color Sample(Image image, float fx, float fy)
-    {
-        var x = Math.Clamp((int)MathF.Floor(fx), 0, image.Width - 1);
-        var y = Math.Clamp((int)MathF.Floor(fy), 0, image.Height - 1);
-        return image.GetRowSpan(y)[x];
-    }
 }

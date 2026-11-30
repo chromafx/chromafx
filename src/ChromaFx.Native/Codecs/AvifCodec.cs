@@ -29,19 +29,19 @@ internal static class AvifCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("AVIF data is empty.");
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = AvifLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -58,7 +58,7 @@ internal static class AvifCodec
                 int orientation = 1;
                 var status = AvifLib.Decode(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &pixels,
                     &width,
                     &height,
@@ -110,19 +110,19 @@ internal static class AvifCodec
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
         var bytes = NativePixels.ReadStream(stream);
-        if (bytes.Length == 0)
+        if (bytes.Count == 0)
             throw new ImageException("AVIF data is empty.");
 
         unsafe
         {
-            fixed (byte* data = bytes)
+            fixed (byte* data = bytes.AsSpan())
             {
                 int infoW;
                 int infoH;
                 int infoFrames;
                 var infoStatus = AvifLib.Info(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &infoW,
                     &infoH,
                     &infoFrames
@@ -137,7 +137,7 @@ internal static class AvifCodec
                 int repeatCount;
                 var status = AvifLib.DecodeAnim(
                     data,
-                    (nuint)bytes.Length,
+                    (nuint)bytes.Count,
                     &pixels,
                     &delays,
                     &width,

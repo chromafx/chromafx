@@ -156,6 +156,19 @@ public class HostileDecodeTests
     }
 
     [Fact]
+    public void PngTooManyAncillaryChunks_ThrowsImageException()
+    {
+        var parts = new List<byte>();
+        parts.AddRange([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        parts.AddRange(CraftChunk("IHDR", CraftIhdrPayload(1, 1)));
+        // Zero-length tEXt chunks — valid CRCs, but far too many.
+        for (var i = 0; i < 70_000; i++)
+            parts.AddRange(CraftChunk("tEXt", []));
+        parts.AddRange(CraftChunk("IEND", []));
+        Assert.Throws<ImageException>(() => Image.Load(parts.ToArray()));
+    }
+
+    [Fact]
     public void JpegWithoutHuffmanTables_ThrowsImageException()
     {
         // SOI + SOF0 (8×8 grey) + SOS without DHT/DQT + EOI
