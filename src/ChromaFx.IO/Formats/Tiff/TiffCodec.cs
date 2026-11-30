@@ -33,6 +33,8 @@ internal static class TiffCodec
     private const int CompressionDeflate = 8;
     private const int CompressionPackBits = 32773;
     private const int CompressionDeflateOld = 32946;
+    /// <summary>Soft ceiling on strip/tile count (still bounded by MaxPixels).</summary>
+    private const int MaxStripOrTileCount = 65_536;
 
     internal static bool LooksLike(ReadOnlySpan<byte> header)
     {
@@ -71,71 +73,79 @@ internal static class TiffCodec
         for (var y = 0; y < image.Height; y++)
             MemoryMarshal.AsBytes(image.GetRowSpan(y)).CopyTo(raw.AsSpan(y * rowBytes, rowBytes));
 
-        byte[] strip = raw;
+        MemoryStream compressed = null;
+        ReadOnlySpan<byte> strip = raw;
         ushort compressionTag = CompressionNone;
-        if (compression == TiffCompression.Deflate)
+        try
         {
-            using var compressed = new MemoryStream();
-            using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
-                zlib.Write(raw);
-            strip = compressed.TryGetBuffer(out var segment)
-                ? segment.AsSpan(0, (int)compressed.Length).ToArray()
-                : compressed.ToArray();
-            compressionTag = CompressionDeflate;
-        }
+            if (compression == TiffCompression.Deflate)
+            {
+                compressed = new MemoryStream();
+                using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+                    zlib.Write(raw);
+                if (!compressed.TryGetBuffer(out var segment))
+                    throw new ImageException("TIFF Deflate buffer is not publicly visible.");
+                strip = segment.AsSpan(0, (int)compressed.Length);
+                compressionTag = CompressionDeflate;
+            }
 
-        var meta = image.Metadata;
-        var hasMeta = meta is { IsEmpty: false };
-        byte[] exifBag = null;
-        byte[] xmpBytes = null;
-        if (hasMeta)
+            var meta = image.Metadata;
+            var hasMeta = meta is { IsEmpty: false };
+            byte[] exifBag = null;
+            byte[] xmpBytes = null;
+            if (hasMeta)
+            {
+                if (meta.Exif is { Length: > 0 })
+                    exifBag = ImageMetadataIO.ExifWithOrientationOne(meta.Exif);
+                if (!string.IsNullOrEmpty(meta.Xmp))
+                    xmpBytes = Encoding.UTF8.GetBytes(meta.Xmp);
+            }
+
+            var tagCount = 11 + (hasMeta ? 1 : 0) + (xmpBytes is null ? 0 : 1) + (exifBag is null ? 0 : 1);
+            var bitsAt = 8 + 2 + tagCount * 12 + 4;
+            var dataAt = bitsAt + 8;
+            var xmpAt = dataAt + strip.Length;
+            var exifAt = xmpAt + (xmpBytes?.Length ?? 0);
+
+            Span<byte> header = stackalloc byte[8];
+            header[0] = (byte)'I';
+            header[1] = (byte)'I';
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], 42);
+            BinaryPrimitives.WriteUInt32LittleEndian(header[4..], 8);
+            writer.Write(header);
+            writer.Write((ushort)tagCount);
+            WriteLong(writer, 256, image.Width);
+            WriteLong(writer, 257, image.Height);
+            WriteField(writer, 258, 3, 4, bitsAt);
+            WriteShort(writer, 259, compressionTag);
+            WriteShort(writer, 262, 2);
+            WriteLong(writer, 273, dataAt);
+            if (hasMeta)
+                WriteShort(writer, 274, 1);
+            WriteShort(writer, 277, 4);
+            WriteLong(writer, 278, image.Height);
+            WriteLong(writer, 279, strip.Length);
+            WriteShort(writer, 284, 1);
+            WriteShort(writer, 338, 2);
+            if (xmpBytes is not null)
+                WriteBlob(writer, ImageMetadataIO.TiffXmpTag, 1, xmpBytes.Length, xmpAt);
+            if (exifBag is not null)
+                WriteBlob(writer, ImageMetadataIO.TiffExifBagTag, 7, exifBag.Length, exifAt);
+            writer.Write(0);
+            writer.Write((ushort)8);
+            writer.Write((ushort)8);
+            writer.Write((ushort)8);
+            writer.Write((ushort)8);
+            writer.Write(strip);
+            if (xmpBytes is not null)
+                writer.Write(xmpBytes);
+            if (exifBag is not null)
+                writer.Write(exifBag);
+        }
+        finally
         {
-            if (meta.Exif is { Length: > 0 })
-                exifBag = ImageMetadataIO.ExifWithOrientationOne(meta.Exif);
-            if (!string.IsNullOrEmpty(meta.Xmp))
-                xmpBytes = Encoding.UTF8.GetBytes(meta.Xmp);
+            compressed?.Dispose();
         }
-
-        var tagCount = 11 + (hasMeta ? 1 : 0) + (xmpBytes is null ? 0 : 1) + (exifBag is null ? 0 : 1);
-        var bitsAt = 8 + 2 + tagCount * 12 + 4;
-        var dataAt = bitsAt + 8;
-        var xmpAt = dataAt + strip.Length;
-        var exifAt = xmpAt + (xmpBytes?.Length ?? 0);
-
-        Span<byte> header = stackalloc byte[8];
-        header[0] = (byte)'I';
-        header[1] = (byte)'I';
-        BinaryPrimitives.WriteUInt16LittleEndian(header[2..], 42);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[4..], 8);
-        writer.Write(header);
-        writer.Write((ushort)tagCount);
-        WriteLong(writer, 256, image.Width);
-        WriteLong(writer, 257, image.Height);
-        WriteField(writer, 258, 3, 4, bitsAt);
-        WriteShort(writer, 259, compressionTag);
-        WriteShort(writer, 262, 2);
-        WriteLong(writer, 273, dataAt);
-        if (hasMeta)
-            WriteShort(writer, 274, 1);
-        WriteShort(writer, 277, 4);
-        WriteLong(writer, 278, image.Height);
-        WriteLong(writer, 279, strip.Length);
-        WriteShort(writer, 284, 1);
-        WriteShort(writer, 338, 2);
-        if (xmpBytes is not null)
-            WriteBlob(writer, ImageMetadataIO.TiffXmpTag, 1, xmpBytes.Length, xmpAt);
-        if (exifBag is not null)
-            WriteBlob(writer, ImageMetadataIO.TiffExifBagTag, 7, exifBag.Length, exifAt);
-        writer.Write(0);
-        writer.Write((ushort)8);
-        writer.Write((ushort)8);
-        writer.Write((ushort)8);
-        writer.Write((ushort)8);
-        writer.Write(strip);
-        if (xmpBytes is not null)
-            writer.Write(xmpBytes);
-        if (exifBag is not null)
-            writer.Write(exifBag);
     }
 
     private static void WriteShort(BinaryWriter writer, ushort tag, ushort value)
@@ -299,6 +309,8 @@ internal static class TiffCodec
             var offsets = ReadArray(273);
             var counts = ReadArray(279);
             var stripCount = (int)((_height + (long)rowsPerStrip - 1) / rowsPerStrip);
+            if (stripCount > MaxStripOrTileCount)
+                throw new ImageException($"TIFF strip count {stripCount} exceeds {MaxStripOrTileCount}.");
             if (offsets.Length < stripCount || counts.Length < stripCount)
                 throw new ImageException("TIFF strip table is too short.");
 
@@ -318,9 +330,12 @@ internal static class TiffCodec
             DecodeLimits.Current.EnsureDimensions(tileWidth, tileHeight, "TIFF tile");
             var across = (_width + tileWidth - 1) / tileWidth;
             var down = (_height + tileHeight - 1) / tileHeight;
+            var tileCount = checked(across * down);
+            if (tileCount > MaxStripOrTileCount)
+                throw new ImageException($"TIFF tile count {tileCount} exceeds {MaxStripOrTileCount}.");
             var offsets = ReadArray(324);
             var counts = ReadArray(325);
-            if (offsets.Length < across * down || counts.Length < across * down)
+            if (offsets.Length < tileCount || counts.Length < tileCount)
                 throw new ImageException("TIFF tile table is too short.");
 
             var rowBytes = RowBytes(tileWidth);
@@ -759,7 +774,7 @@ internal static class TiffCodec
 
         private int[] ReadArray(int tag)
         {
-            if (!_fields.TryGetValue(tag, out var field) || field.Count is <= 0 or > 1_000_000)
+            if (!_fields.TryGetValue(tag, out var field) || field.Count is <= 0 or > MaxStripOrTileCount)
                 throw new ImageException($"TIFF tag {tag} is missing or too large.");
             var values = new int[field.Count];
             for (var i = 0; i < field.Count; i++)

@@ -144,6 +144,17 @@ public class HostileDecodeTests
     }
 
     [Fact]
+    public void SeekableStream_ExceedsMaxInputBytes_ThrowsBeforeDecode()
+    {
+        var image = new Image(8, 8);
+        using var ms = new MemoryStream();
+        image.Save(ms, new PngEncoder());
+        ms.Position = 0;
+        var limits = new DecodeLimits { MaxInputBytes = 16 };
+        Assert.Throws<ImageException>(() => Image.Load(ms, limits));
+    }
+
+    [Fact]
     public void PngHugeHeaderTinyIdat_ThrowsBeforeLargeAllocate()
     {
         // Declares 1024×1024 but only a tiny IDAT — must fail on the inflate/size check.

@@ -28,6 +28,20 @@ internal static class StreamInput
     {
         ArgumentNullException.ThrowIfNull(stream);
         var limits = DecodeLimits.Current;
+
+        // Zero-copy when the stream is already a publicly-visible exact buffer (e.g. BufferSeekable).
+        if (stream is MemoryStream ms && ms.TryGetBuffer(out var segment))
+        {
+            var pos = (int)ms.Position;
+            var remaining = checked((int)(ms.Length - ms.Position));
+            limits.EnsureInputBytes(remaining, formatName);
+            if (remaining == 0)
+                return [];
+            if (pos == 0 && segment.Offset == 0 && remaining == segment.Count && remaining == segment.Array!.Length)
+                return segment.Array;
+            return segment.AsSpan(pos, remaining).ToArray();
+        }
+
         if (stream.CanSeek)
         {
             var remaining = stream.Length - stream.Position;
@@ -47,10 +61,8 @@ internal static class StreamInput
     internal static MemoryStream BufferSeekable(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        var buffered = new MemoryStream();
-        CopyToLimited(stream, buffered, DecodeLimits.Current.MaxInputBytes);
-        buffered.Position = 0;
-        return buffered;
+        var bytes = ReadAll(stream);
+        return new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
     }
 
     private static byte[] ReadAllUnseekable(Stream source, long maxBytes, string formatName)
@@ -70,35 +82,5 @@ internal static class StreamInput
         }
 
         return writer.WrittenSpan.ToArray();
-    }
-
-    private static void CopyToLimited(
-        Stream source,
-        MemoryStream destination,
-        long maxBytes,
-        string formatName = "Input"
-    )
-    {
-        var rented = System.Buffers.ArrayPool<byte>.Shared.Rent(81920);
-        try
-        {
-            long total = 0;
-            while (true)
-            {
-                var read = source.Read(rented, 0, rented.Length);
-                if (read == 0)
-                    break;
-                total += read;
-                if (total > maxBytes)
-                    throw new ImageException(
-                        $"{formatName} size {total} exceeds MaxInputBytes {maxBytes}."
-                    );
-                destination.Write(rented, 0, read);
-            }
-        }
-        finally
-        {
-            System.Buffers.ArrayPool<byte>.Shared.Return(rented);
-        }
     }
 }

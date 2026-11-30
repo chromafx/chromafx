@@ -69,7 +69,7 @@ internal static class ImageMetadataIO
                 if (length < 2)
                     break;
                 var payload = length - 2;
-                if (kind != 0xE1 || payload is < 6 or > 16 * 1024 * 1024)
+                if (kind != 0xE1 || payload < 6 || payload > DecodeLimits.Current.MaxChunkBytes)
                 {
                     stream.Seek(payload, SeekOrigin.Current);
                     continue;
@@ -137,7 +137,7 @@ internal static class ImageMetadataIO
             while (TryFill(stream, header))
             {
                 var length = BinaryPrimitives.ReadInt32BigEndian(header);
-                if (length < 0 || length > 16 * 1024 * 1024)
+                if (length < 0 || length > DecodeLimits.Current.MaxChunkBytes)
                     break;
                 var type0 = header[4];
                 var type1 = header[5];

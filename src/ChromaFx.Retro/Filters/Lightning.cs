@@ -16,6 +16,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Processing;
 using ChromaFx.Processing.Filters;
 using ChromaFx.Processing.Numerics;
 
@@ -46,58 +47,69 @@ public sealed class Lightning(int seed = 42, float strength = 0.9f, int bolts = 
         targetLocation = targetLocation.Normalize(image);
         var w = image.Width;
         var h = image.Height;
-        var glow = new float[w * h];
-        var count = Math.Clamp(Bolts, 1, 6);
-        var rng = new System.Random(Seed);
-
-        for (var b = 0; b < count; b++)
+        var pixels = w * h;
+        var glow = FilterBufferPool.RentFloat(pixels);
+        var soft = FilterBufferPool.RentFloat(pixels);
+        try
         {
-            var x0 = rng.Next(w / 8, w * 7 / 8);
-            var y0 = 0;
-            var x1 = rng.Next(w / 8, w * 7 / 8);
-            var y1 = h - 1;
-            DrawBolt(glow, w, h, x0, y0, x1, y1, MathF.Min(w, h) * 0.12f, rng, depth: 0);
-        }
+            Array.Clear(glow, 0, pixels);
+            Array.Clear(soft, 0, pixels);
+            var count = Math.Clamp(Bolts, 1, 6);
+            var rng = new System.Random(Seed);
 
-        // Soften glow slightly (box blur 1px).
-        var soft = new float[w * h];
-        for (var y = 1; y < h - 1; y++)
-        for (var x = 1; x < w - 1; x++)
-        {
-            var i = y * w + x;
-            soft[i] =
-                (
-                    glow[i]
-                    + glow[i - 1]
-                    + glow[i + 1]
-                    + glow[i - w]
-                    + glow[i + w]
-                ) * 0.2f;
-        }
-
-        Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
-            y =>
+            for (var b = 0; b < count; b++)
             {
-                var row = image.GetRowSpan(y);
-                for (var x = targetLocation.Left; x < targetLocation.Right; x++)
-                {
-                    var g = soft[y * w + x] * amount;
-                    if (g <= 0.001f)
-                        continue;
-                    ref var p = ref row[x];
-                    p = new Color(
-                        Clamp(p.Red + g * 180f),
-                        Clamp(p.Green + g * 210f),
-                        Clamp(p.Blue + g * 255f),
-                        p.Alpha
-                    );
-                }
+                var x0 = rng.Next(w / 8, w * 7 / 8);
+                var y0 = 0;
+                var x1 = rng.Next(w / 8, w * 7 / 8);
+                var y1 = h - 1;
+                DrawBolt(glow, w, h, x0, y0, x1, y1, MathF.Min(w, h) * 0.12f, rng, depth: 0);
             }
-        );
 
-        return image;
+            // Soften glow slightly (box blur 1px).
+            for (var y = 1; y < h - 1; y++)
+            for (var x = 1; x < w - 1; x++)
+            {
+                var i = y * w + x;
+                soft[i] =
+                    (
+                        glow[i]
+                        + glow[i - 1]
+                        + glow[i + 1]
+                        + glow[i - w]
+                        + glow[i + w]
+                    ) * 0.2f;
+            }
+
+            Parallel.For(
+                targetLocation.Bottom,
+                targetLocation.Top,
+                y =>
+                {
+                    var row = image.GetRowSpan(y);
+                    for (var x = targetLocation.Left; x < targetLocation.Right; x++)
+                    {
+                        var g = soft[y * w + x] * amount;
+                        if (g <= 0.001f)
+                            continue;
+                        ref var p = ref row[x];
+                        p = new Color(
+                            Clamp(p.Red + g * 180f),
+                            Clamp(p.Green + g * 210f),
+                            Clamp(p.Blue + g * 255f),
+                            p.Alpha
+                        );
+                    }
+                }
+            );
+
+            return image;
+        }
+        finally
+        {
+            FilterBufferPool.Return(soft);
+            FilterBufferPool.Return(glow);
+        }
     }
 
     private static void DrawBolt(

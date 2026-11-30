@@ -65,6 +65,7 @@ internal class File : FileBase
         var gap = FileHeader.Offset - consumed;
         if (gap > 0)
         {
+            DecodeLimits.Current.EnsureInputBytes(gap, "BMP header gap");
             Span<byte> skip = stackalloc byte[256];
             while (gap > 0)
             {

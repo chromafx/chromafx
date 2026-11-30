@@ -116,6 +116,7 @@ public static class ImageFormats
             return Decode(buffered);
         }
 
+        EnsureSeekableInputBytes(stream);
         EnsureBuiltIns();
         IImageFormat[] snapshot;
         lock (Gate)
@@ -139,6 +140,7 @@ public static class ImageFormats
             return DecodeAnimation(buffered);
         }
 
+        EnsureSeekableInputBytes(stream);
         EnsureBuiltIns();
         IAnimationFormat[] snapshot;
         lock (Gate)
@@ -154,6 +156,14 @@ public static class ImageFormats
         throw new UnknownImageFormatException(
             "No registered animation format can decode the stream."
         );
+    }
+
+    private static void EnsureSeekableInputBytes(Stream stream)
+    {
+        var remaining = stream.Length - stream.Position;
+        if (remaining < 0)
+            throw new ImageException("Image stream position is invalid.");
+        DecodeLimits.Current.EnsureInputBytes(remaining);
     }
 
     private static MemoryStream BufferStream(Stream stream) => StreamInput.BufferSeekable(stream);

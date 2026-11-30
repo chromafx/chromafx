@@ -16,6 +16,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Processing;
 using ChromaFx.Processing.Filters;
 using ChromaFx.Processing.Numerics;
 
@@ -64,117 +65,132 @@ public sealed class Fire(
         var h = image.Height;
         var cool = Math.Clamp(Cooling, 0.5f, 2f);
         var influence = Math.Clamp(ImageInfluence, 0f, 1f);
-        var heat = new float[w * h];
-        var rng = new System.Random(Seed);
-
-        // Per-column bottom-band fuel (relative structure); no per-cell multiply —
-        // that extinguished tall images. Influence modulates spark strength + cooling.
-        var columnFuel = new float[w];
-        if (influence > 0f)
+        var pixels = w * h;
+        var heat = FilterBufferPool.RentFloat(pixels);
+        var columnFuel = FilterBufferPool.RentFloat(w);
+        float[]? fuelSum = null;
+        try
         {
-            var band = Math.Clamp(Math.Max(4, h / 8), 4, Math.Min(24, h));
-            var fuelSum = new float[w];
-            var fuelCount = new int[w];
-            var fuelMin = float.MaxValue;
-            var fuelMax = 0f;
+            Array.Clear(heat, 0, pixels);
+            Array.Clear(columnFuel, 0, w);
+            var rng = new System.Random(Seed);
 
-            for (var y = h - band; y < h; y++)
+            // Per-column bottom-band fuel (relative structure); no per-cell multiply —
+            // that extinguished tall images. Influence modulates spark strength + cooling.
+            if (influence > 0f)
             {
-                var row = image.GetRowSpan(y);
+                var band = Math.Clamp(Math.Max(4, h / 8), 4, Math.Min(24, h));
+                fuelSum = FilterBufferPool.RentFloat(w);
+                Array.Clear(fuelSum, 0, w);
+                var fuelCount = new int[w];
+                var fuelMin = float.MaxValue;
+                var fuelMax = 0f;
+
+                for (var y = h - band; y < h; y++)
+                {
+                    var row = image.GetRowSpan(y);
+                    for (var x = 0; x < w; x++)
+                    {
+                        var p = row[x];
+                        var luma = (0.299f * p.Red + 0.587f * p.Green + 0.114f * p.Blue) / 255f;
+                        var energy = luma * (1f - 0.35f * luma) * (p.Alpha / 255f);
+                        fuelSum[x] += energy;
+                        fuelCount[x]++;
+                    }
+                }
+
                 for (var x = 0; x < w; x++)
                 {
-                    var p = row[x];
-                    var luma = (0.299f * p.Red + 0.587f * p.Green + 0.114f * p.Blue) / 255f;
-                    var energy = luma * (1f - 0.35f * luma) * (p.Alpha / 255f);
-                    fuelSum[x] += energy;
-                    fuelCount[x]++;
+                    var f = fuelCount[x] > 0 ? fuelSum[x] / fuelCount[x] : 0f;
+                    columnFuel[x] = f;
+                    if (f < fuelMin)
+                        fuelMin = f;
+                    if (f > fuelMax)
+                        fuelMax = f;
                 }
+
+                // Remap to 0.35…1 so dark bottoms still burn; bright columns stay hotter.
+                var span = Math.Max(1e-4f, fuelMax - fuelMin);
+                for (var x = 0; x < w; x++)
+                    columnFuel[x] = 0.35f + 0.65f * ((columnFuel[x] - fuelMin) / span);
             }
 
+            // Bottom row sparks (RNG, optionally mixed with column fuel).
             for (var x = 0; x < w; x++)
             {
-                var f = fuelCount[x] > 0 ? fuelSum[x] / fuelCount[x] : 0f;
-                columnFuel[x] = f;
-                if (f < fuelMin)
-                    fuelMin = f;
-                if (f > fuelMax)
-                    fuelMax = f;
+                var noise = (float)rng.NextDouble();
+                heat[(h - 1) * w + x] = Spark(noise, columnFuel[x], influence);
             }
 
-            // Remap to 0.35…1 so dark bottoms still burn; bright columns stay hotter.
-            var span = Math.Max(1e-4f, fuelMax - fuelMin);
-            for (var x = 0; x < w; x++)
-                columnFuel[x] = 0.35f + 0.65f * ((columnFuel[x] - fuelMin) / span);
-        }
+            // Propagate upward with cooling + neighbor average (a few iterations for one frame).
+            // Scale cooling to frame height so tall photos still get demoscene-height flames
+            // (the classic 0.012 step was tuned for ~200px buffers).
+            var coolStep = 0.012f * cool * Math.Clamp(220f / h, 0.2f, 1f);
+            var iterations = Math.Max(8, h / 3);
+            for (var iter = 0; iter < iterations; iter++)
+            {
+                // Re-spark bottom occasionally.
+                if (iter % 3 == 0)
+                {
+                    for (var x = 0; x < w; x++)
+                    {
+                        var noise = (float)rng.NextDouble() * 0.9f;
+                        var sparked = Spark(noise, columnFuel[x], influence);
+                        heat[(h - 1) * w + x] = Math.Max(heat[(h - 1) * w + x], sparked);
+                    }
+                }
 
-        // Bottom row sparks (RNG, optionally mixed with column fuel).
-        for (var x = 0; x < w; x++)
+                for (var y = 1; y < h; y++)
+                {
+                    var srcY = y;
+                    var dstY = y - 1;
+                    for (var x = 0; x < w; x++)
+                    {
+                        var left = heat[srcY * w + Math.Max(0, x - 1)];
+                        var mid = heat[srcY * w + x];
+                        var right = heat[srcY * w + Math.Min(w - 1, x + 1)];
+                        var below = y + 1 < h ? heat[(y + 1) * w + x] : mid;
+                        // Milder cooling in fueled columns; empty columns die a bit sooner.
+                        var step = coolStep;
+                        if (influence > 0f)
+                            step *= 1f + influence * (1f - columnFuel[x]) * 0.35f;
+                        var v = (left + mid + right + below) * 0.25f - step;
+                        heat[dstY * w + x] = Math.Clamp(v, 0f, 1f);
+                    }
+                }
+            }
+
+            Parallel.For(
+                targetLocation.Bottom,
+                targetLocation.Top,
+                y =>
+                {
+                    var row = image.GetRowSpan(y);
+                    for (var x = targetLocation.Left; x < targetLocation.Right; x++)
+                    {
+                        var t = heat[y * w + x];
+                        if (t <= 0.001f && amount < 1f)
+                            continue;
+                        var fire = FirePalette(t);
+                        ref var p = ref row[x];
+                        // Screen-ish blend so flames sit on top.
+                        var r = Screen(p.Red, fire.Red, amount);
+                        var g = Screen(p.Green, fire.Green, amount);
+                        var b = Screen(p.Blue, fire.Blue, amount);
+                        p = new Color(r, g, b, p.Alpha);
+                    }
+                }
+            );
+
+            return image;
+        }
+        finally
         {
-            var noise = (float)rng.NextDouble();
-            heat[(h - 1) * w + x] = Spark(noise, columnFuel[x], influence);
+            if (fuelSum is not null)
+                FilterBufferPool.Return(fuelSum);
+            FilterBufferPool.Return(columnFuel);
+            FilterBufferPool.Return(heat);
         }
-
-        // Propagate upward with cooling + neighbor average (a few iterations for one frame).
-        // Scale cooling to frame height so tall photos still get demoscene-height flames
-        // (the classic 0.012 step was tuned for ~200px buffers).
-        var coolStep = 0.012f * cool * Math.Clamp(220f / h, 0.2f, 1f);
-        var iterations = Math.Max(8, h / 3);
-        for (var iter = 0; iter < iterations; iter++)
-        {
-            // Re-spark bottom occasionally.
-            if (iter % 3 == 0)
-            {
-                for (var x = 0; x < w; x++)
-                {
-                    var noise = (float)rng.NextDouble() * 0.9f;
-                    var sparked = Spark(noise, columnFuel[x], influence);
-                    heat[(h - 1) * w + x] = Math.Max(heat[(h - 1) * w + x], sparked);
-                }
-            }
-
-            for (var y = 1; y < h; y++)
-            {
-                var srcY = y;
-                var dstY = y - 1;
-                for (var x = 0; x < w; x++)
-                {
-                    var left = heat[srcY * w + Math.Max(0, x - 1)];
-                    var mid = heat[srcY * w + x];
-                    var right = heat[srcY * w + Math.Min(w - 1, x + 1)];
-                    var below = y + 1 < h ? heat[(y + 1) * w + x] : mid;
-                    // Milder cooling in fueled columns; empty columns die a bit sooner.
-                    var step = coolStep;
-                    if (influence > 0f)
-                        step *= 1f + influence * (1f - columnFuel[x]) * 0.35f;
-                    var v = (left + mid + right + below) * 0.25f - step;
-                    heat[dstY * w + x] = Math.Clamp(v, 0f, 1f);
-                }
-            }
-        }
-
-        Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
-            y =>
-            {
-                var row = image.GetRowSpan(y);
-                for (var x = targetLocation.Left; x < targetLocation.Right; x++)
-                {
-                    var t = heat[y * w + x];
-                    if (t <= 0.001f && amount < 1f)
-                        continue;
-                    var fire = FirePalette(t);
-                    ref var p = ref row[x];
-                    // Screen-ish blend so flames sit on top.
-                    var r = Screen(p.Red, fire.Red, amount);
-                    var g = Screen(p.Green, fire.Green, amount);
-                    var b = Screen(p.Blue, fire.Blue, amount);
-                    p = new Color(r, g, b, p.Alpha);
-                }
-            }
-        );
-
-        return image;
     }
 
     /// <summary>
