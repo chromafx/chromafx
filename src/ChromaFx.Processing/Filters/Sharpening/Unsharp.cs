@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@
  */
 
 using ChromaFx.Core;
-using ChromaFx.Processing.Filters.Arithmetic;
+using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Filters.Convolution;
 using ChromaFx.Processing.Numerics;
 
@@ -54,40 +54,42 @@ public class Unsharp(int size, float constant) : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
-        var blurredImage = new Image(image);
-        new BoxBlur(Size).Apply(blurredImage, targetLocation);
-        var difference = new Image(image);
-        new Subtract(blurredImage).Apply(difference);
-        new ColorMatrix.ColorMatrix(
-            new Matrix5X5(
-                Constant,
-                0,
-                0,
-                0,
-                0,
-                0,
-                Constant,
-                0,
-                0,
-                0,
-                0,
-                0,
-                Constant,
-                0,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                0,
-                0,
-                0,
-                1
-            )
-        ).Apply(difference, targetLocation);
-        new Add(difference).Apply(image);
+        var blurred = new Image(image);
+        new BoxBlur(Size).Apply(blurred, targetLocation);
+
+        // Match prior Subtract → ColorMatrix(Constant on RGB) → Add chain without a second temp Image.
+        var amount = Constant;
+        var left = targetLocation.Left;
+        var right = targetLocation.Right;
+        FilterParallelism.ForRows(
+            targetLocation,
+            y =>
+            {
+                var dest = image.GetRowSpan(y);
+                var blur = blurred.GetRowSpan(y);
+                for (var x = left; x < right; x++)
+                {
+                    ref var p = ref dest[x];
+                    var b = blur[x];
+                    p = new Color(
+                        SaturatingAdd(p.Red, ScaleChannel(SaturatingSub(p.Red, b.Red), amount)),
+                        SaturatingAdd(p.Green, ScaleChannel(SaturatingSub(p.Green, b.Green), amount)),
+                        SaturatingAdd(p.Blue, ScaleChannel(SaturatingSub(p.Blue, b.Blue), amount)),
+                        SaturatingAdd(p.Alpha, ScaleChannel(SaturatingSub(p.Alpha, b.Alpha), 1f))
+                    );
+                }
+            }
+        );
         return image;
     }
+
+    private static byte SaturatingSub(byte left, byte right) =>
+        left < right ? (byte)0 : (byte)(left - right);
+
+    private static byte SaturatingAdd(byte left, byte right) =>
+        (byte)Math.Min(255, left + right);
+
+    /// <summary>Matches <see cref="ColorMatrix.MatrixFilterBase"/> float scale + truncate-to-byte.</summary>
+    private static byte ScaleChannel(byte value, float constant) =>
+        (byte)(Math.Clamp(value / 255f * constant, 0f, 1f) * 255f);
 }

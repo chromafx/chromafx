@@ -51,7 +51,10 @@ internal class ForwardDiscreteCosineTransform
     /// <param name="b">The block</param>
     public static void Transform(Block b)
     {
-        ref var d = ref MemoryMarshal.GetArrayDataReference(b.Data);
+        ref var d = ref Unsafe.Add(
+            ref MemoryMarshal.GetArrayDataReference(b.Data),
+            b.Offset
+        );
 
         // Pass 1: process rows (scalar — each row mixes eight contiguous samples).
         for (var y = 0; y < 8; y++)

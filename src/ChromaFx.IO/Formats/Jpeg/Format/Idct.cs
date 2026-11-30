@@ -46,7 +46,10 @@ internal static class Idct
     /// <param name="src">The source.</param>
     public static void Transform(Block src)
     {
-        ref var d = ref MemoryMarshal.GetArrayDataReference(src.Data);
+        ref var d = ref Unsafe.Add(
+            ref MemoryMarshal.GetArrayDataReference(src.Data),
+            src.Offset
+        );
 
         // Rows: keep per-row AC-zero short-circuit (common and cheap). Vectorizing four
         // sparse rows via gather/scatter was a net loss vs this path.

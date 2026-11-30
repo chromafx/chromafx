@@ -151,7 +151,14 @@ internal class Frame(
 
         Skip(stream, 0);
 
-        return new Frame(graphicsControl, tempDescriptor, localColorTable, tempIndices, data);
+        // Drop LZW index buffer after RGBA composite — decode only needs Data afterward.
+        return new Frame(
+            graphicsControl,
+            tempDescriptor,
+            localColorTable,
+            new FrameIndices([], 0),
+            data
+        );
     }
 
     /// <summary>

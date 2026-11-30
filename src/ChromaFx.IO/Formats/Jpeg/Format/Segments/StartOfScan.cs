@@ -639,12 +639,12 @@ internal class StartOfScan : SegmentBase
                     )
                         throw new ImageException("JPEG progressive coefficient storage is too large.");
                     _progressiveBlockTotal += blockCount;
-                    _progressiveCoefficients[compIndex] = new Block[blockCount];
-
-                    for (var j = 0; j < _progressiveCoefficients[compIndex].Length; j++)
-                    {
-                        _progressiveCoefficients[compIndex][j] = new Block();
-                    }
+                    var count = (int)blockCount;
+                    var slab = new int[checked(count * Block.BlockSize)];
+                    var blocks = new Block[count];
+                    for (var j = 0; j < count; j++)
+                        blocks[j] = new Block(slab, j * Block.BlockSize);
+                    _progressiveCoefficients[compIndex] = blocks;
                 }
             }
         }
@@ -709,7 +709,7 @@ internal class StartOfScan : SegmentBase
                         else
                         {
                             b = _baselineBlock;
-                            Array.Clear(b.Data);
+                            b.Clear();
                         }
 
                         if (ah != 0)
@@ -792,9 +792,10 @@ internal class StartOfScan : SegmentBase
                             }
                         }
                         var coefficients = b.Data;
+                        var coeffBase = b.Offset;
                         var quant = qt.Data;
                         for (var zig = 0; zig < Block.BlockSize; zig++)
-                            coefficients[Unzig[zig]] *= quant[zig];
+                            coefficients[coeffBase + Unzig[zig]] *= quant[zig];
 
                         Idct.Transform(b);
                         byte[] dst;
@@ -836,7 +837,7 @@ internal class StartOfScan : SegmentBase
                             }
                         }
 
-                        StoreBlockClamped(b.Data, dst, offset, stride);
+                        StoreBlockClamped(coefficients.AsSpan(coeffBase, Block.BlockSize), dst, offset, stride);
                     }
                 }
 
@@ -975,12 +976,12 @@ internal class StartOfScan : SegmentBase
         }
     }
 
-    private static void StoreBlockClamped(int[] block, byte[] dst, int offset, int stride)
+    private static void StoreBlockClamped(ReadOnlySpan<int> block, byte[] dst, int offset, int stride)
     {
         // Scalar clamp: Lane-extract SIMD clamp was slower than Math.Clamp on this path.
         for (var y = 0; y < 8; y++)
         {
-            var source = block.AsSpan(y * 8, 8);
+            var source = block.Slice(y * 8, 8);
             var target = dst.AsSpan(offset + y * stride, 8);
             for (var x = 0; x < 8; x++)
                 target[x] = (byte)Math.Clamp(source[x] + 128, 0, 255);
@@ -1139,9 +1140,9 @@ internal class StartOfScan : SegmentBase
         int ymax = Image.Height - 1;
         var pixels = Image.PixelSpan;
         int stride = Image.Stride;
-        var yData = yBlock.Data.AsSpan();
-        var cbData = cbBlock.Data.AsSpan();
-        var crData = crBlock.Data.AsSpan();
+        var yData = yBlock.Data.AsSpan(yBlock.Offset, Block.BlockSize);
+        var cbData = cbBlock.Data.AsSpan(cbBlock.Offset, Block.BlockSize);
+        var crData = crBlock.Data.AsSpan(crBlock.Offset, Block.BlockSize);
 
         for (int j = 0; j < 8; j++)
         {

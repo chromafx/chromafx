@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,39 +18,51 @@
 namespace ChromaFx.IO.Formats.Jpeg.Format;
 
 /// <summary>
-/// Block class
+/// 8×8 coefficient block. May own its storage or view a slice of a shared slab.
 /// </summary>
 internal class Block
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="Block"/> class.
+    /// Initializes a new instance of the <see cref="Block"/> class with owned storage.
     /// </summary>
     public Block()
     {
         Data = new int[BlockSize];
+        Offset = 0;
     }
 
     /// <summary>
-    /// Gets or sets the data.
+    /// Initializes a view over <paramref name="data"/> starting at <paramref name="offset"/>.
     /// </summary>
-    /// <value>
-    /// The data.
-    /// </value>
+    public Block(int[] data, int offset)
+    {
+        Data = data;
+        Offset = offset;
+    }
+
+    /// <summary>
+    /// Gets the underlying coefficient storage (may be a shared progressive slab).
+    /// </summary>
     public int[] Data { get; }
 
     /// <summary>
-    /// Gets or sets the <see cref="int"/> at the specified index.
+    /// Gets the index of this block's first coefficient in <see cref="Data"/>.
     /// </summary>
-    /// <value>
-    /// The <see cref="int"/>.
-    /// </value>
-    /// <param name="index">The index.</param>
-    /// <returns>The value specified.</returns>
+    public int Offset { get; }
+
+    /// <summary>
+    /// Gets or sets the coefficient at the specified zig-zag / natural index within the block.
+    /// </summary>
     public int this[int index]
     {
-        get { return Data[index]; }
-        set { Data[index] = value; }
+        get => Data[Offset + index];
+        set => Data[Offset + index] = value;
     }
+
+    /// <summary>
+    /// Clears this block's 64 coefficients.
+    /// </summary>
+    public void Clear() => Array.Clear(Data, Offset, BlockSize);
 
     /// <summary>
     /// The block size
