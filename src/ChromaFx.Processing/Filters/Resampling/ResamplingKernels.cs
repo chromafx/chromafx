@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Factory for resampling kernels. Always returns a fresh instance
 /// (kernels mutate during <see cref="IResamplingFilter.Precompute"/>).
 /// </summary>
-public static class ResamplingKernels
+internal static class ResamplingKernels
 {
     /// <summary>
     /// Creates a new kernel for <paramref name="filter"/>.

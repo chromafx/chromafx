@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Bell filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class BellFilter : ResamplingFilterBase
+internal class BellFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

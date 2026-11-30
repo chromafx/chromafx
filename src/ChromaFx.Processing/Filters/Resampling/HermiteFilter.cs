@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Hermite filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class HermiteFilter : ResamplingFilterBase
+internal class HermiteFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Cubic Convolution filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class CubicConvolutionFilter : ResamplingFilterBase
+internal class CubicConvolutionFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

@@ -20,7 +20,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// <summary>
 /// Resampling filter interface
 /// </summary>
-public interface IResamplingFilter
+internal interface IResamplingFilter
 {
     /// <summary>
     /// Gets the filter radius.

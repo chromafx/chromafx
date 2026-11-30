@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Catmull Rom filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class CatmullRomFilter : ResamplingFilterBase
+internal class CatmullRomFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Bicubic resampling filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class BicubicFilter : ResamplingFilterBase
+internal class BicubicFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

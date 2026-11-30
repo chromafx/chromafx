@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Bmp;
 /// BMP Format class
 /// </summary>
 /// <seealso cref="FormatBase"/>
-public class BmpFormat : FormatBase
+internal class BmpFormat : FormatBase
 {
     /// <summary>
     /// Gets the format.

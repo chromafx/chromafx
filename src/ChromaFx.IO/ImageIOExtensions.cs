@@ -48,6 +48,19 @@ public static class ImageIOExtensions
         WriteAtomically(fileName, buffer);
     }
 
+    /// <summary>
+    /// Saves the image to a file path using the last registered encoder for <paramref name="format"/>
+    /// (extension is ignored for codec selection).
+    /// </summary>
+    public static void Save(this Image image, string fileName, ImageFormatKey format)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        using var buffer = new MemoryStream();
+        ImageFormats.Encode(buffer, image, format);
+        WriteAtomically(fileName, buffer);
+    }
+
     private static void WriteAtomically(string fileName, MemoryStream buffer)
     {
         new FileInfo(fileName).Directory?.Create();
@@ -131,6 +144,25 @@ public static class ImageIOExtensions
         ArgumentNullException.ThrowIfNull(encoder);
         using var buffer = new MemoryStream();
         ImageFormats.Encode(buffer, image, encoder);
+        new FileInfo(fileName).Directory?.Create();
+        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asynchronously saves the image to a file path using the last registered encoder for
+    /// <paramref name="format"/> (sync encode, async write; extension ignored for codec selection).
+    /// </summary>
+    public static async Task SaveAsync(
+        this Image image,
+        string fileName,
+        ImageFormatKey format,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        using var buffer = new MemoryStream();
+        ImageFormats.Encode(buffer, image, format);
         new FileInfo(fileName).Directory?.Create();
         await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
     }

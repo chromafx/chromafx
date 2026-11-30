@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Tga;
 /// Truevision TGA still image (uncompressed and RLE, 8/15/16/24/32-bit).
 /// </summary>
 /// <seealso cref="FormatBase"/>
-public sealed class TgaFormat : FormatBase
+internal sealed class TgaFormat : FormatBase
 {
     /// <inheritdoc />
     public override ImageFormatKey Format => ManagedFormats.Tga;

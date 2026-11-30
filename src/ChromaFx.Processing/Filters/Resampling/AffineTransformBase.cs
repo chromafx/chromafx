@@ -47,10 +47,9 @@ public abstract class AffineTransformBase : IFilter
     }
 
     /// <summary>
-    /// Gets or sets the filter.
+    /// Gets or sets the resampling kernel (created from the constructor enum).
     /// </summary>
-    /// <value>The filter.</value>
-    public IResamplingFilter Filter { get; set; }
+    internal IResamplingFilter Filter { get; set; }
 
     /// <summary>
     /// Gets or sets the height.

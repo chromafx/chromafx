@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Box filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class BoxFilter : ResamplingFilterBase
+internal class BoxFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

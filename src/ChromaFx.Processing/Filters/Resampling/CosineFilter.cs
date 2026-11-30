@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Cosine filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class CosineFilter : ResamplingFilterBase
+internal class CosineFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

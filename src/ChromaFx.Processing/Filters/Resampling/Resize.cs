@@ -36,10 +36,9 @@ namespace ChromaFx.Processing.Filters.Resampling;
 public class Resize(int width, int height, ResamplingFilter filter) : IFilter
 {
     /// <summary>
-    /// Gets or sets the filter.
+    /// Gets or sets the resampling kernel (created from the constructor enum).
     /// </summary>
-    /// <value>The filter.</value>
-    public IResamplingFilter Filter { get; set; } = ResamplingKernels.Create(filter);
+    internal IResamplingFilter Filter { get; set; } = ResamplingKernels.Create(filter);
 
     /// <summary>
     /// Gets or sets the height.

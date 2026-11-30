@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Cubic B Spline filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class CubicBSplineFilter : ResamplingFilterBase
+internal class CubicBSplineFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

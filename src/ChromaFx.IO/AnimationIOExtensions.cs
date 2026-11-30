@@ -49,6 +49,19 @@ public static class AnimationIOExtensions
         WriteAtomically(fileName, buffer);
     }
 
+    /// <summary>
+    /// Saves the animation to a file path using the last registered animation encoder for
+    /// <paramref name="format"/> (extension is ignored for codec selection).
+    /// </summary>
+    public static void Save(this Animation animation, string fileName, ImageFormatKey format)
+    {
+        ArgumentNullException.ThrowIfNull(animation);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        using var buffer = new MemoryStream();
+        ImageFormats.Encode(buffer, animation, format);
+        WriteAtomically(fileName, buffer);
+    }
+
     private static void WriteAtomically(string fileName, MemoryStream buffer)
     {
         new FileInfo(fileName).Directory?.Create();
@@ -132,6 +145,25 @@ public static class AnimationIOExtensions
         ArgumentNullException.ThrowIfNull(encoder);
         using var buffer = new MemoryStream();
         ImageFormats.Encode(buffer, animation, encoder);
+        new FileInfo(fileName).Directory?.Create();
+        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asynchronously saves the animation to a file path using the last registered animation
+    /// encoder for <paramref name="format"/> (sync encode, async write; extension ignored for codec selection).
+    /// </summary>
+    public static async Task SaveAsync(
+        this Animation animation,
+        string fileName,
+        ImageFormatKey format,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(animation);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        using var buffer = new MemoryStream();
+        ImageFormats.Encode(buffer, animation, format);
         new FileInfo(fileName).Directory?.Create();
         await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
     }

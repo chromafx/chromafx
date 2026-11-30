@@ -25,7 +25,7 @@ namespace ChromaFx.Native.Formats.WebP;
 /// <summary>
 /// WebP (RIFF/WEBP). Animated decode and encode are supported.
 /// </summary>
-public sealed class WebPFormat : IAnimationFormat
+internal sealed class WebPFormat : IAnimationFormat
 {
     private static readonly byte[] Riff = "RIFF"u8.ToArray();
     private static readonly byte[] Webp = "WEBP"u8.ToArray();

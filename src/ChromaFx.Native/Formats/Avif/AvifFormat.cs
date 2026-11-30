@@ -25,7 +25,7 @@ namespace ChromaFx.Native.Formats.Avif;
 /// <summary>
 /// AVIF (ISO BMFF). Animated decode and encode are supported.
 /// </summary>
-public sealed class AvifFormat : IAnimationFormat
+internal sealed class AvifFormat : IAnimationFormat
 {
     /// <inheritdoc />
     public ImageFormatKey Format => NativeFormats.Avif;

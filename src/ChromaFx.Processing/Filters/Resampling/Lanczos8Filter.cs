@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Lanczos8 filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class Lanczos8Filter : ResamplingFilterBase
+internal class Lanczos8Filter : ResamplingFilterBase
 {
     /// <inheritdoc />
     public override float FilterRadius => 8f;

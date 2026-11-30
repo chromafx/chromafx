@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Triangle filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class TriangleFilter : ResamplingFilterBase
+internal class TriangleFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

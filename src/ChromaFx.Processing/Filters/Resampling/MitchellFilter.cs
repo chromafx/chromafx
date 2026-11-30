@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Mitchell filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class MitchellFilter : ResamplingFilterBase
+internal class MitchellFilter : ResamplingFilterBase
 {
     private const double OneThird = 1d / 3d;
 

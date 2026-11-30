@@ -24,7 +24,7 @@ namespace ChromaFx.IO.Formats;
 /// Format base class
 /// </summary>
 /// <seealso cref="IImageFormat"/>
-public abstract class FormatBase : IImageFormat
+internal abstract class FormatBase : IImageFormat
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="FormatBase"/> class.

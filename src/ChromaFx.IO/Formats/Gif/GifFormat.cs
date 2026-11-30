@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Gif;
 /// Gif format
 /// </summary>
 /// <seealso cref="FormatBase" />
-public class GifFormat : AnimationFormatBase
+internal class GifFormat : AnimationFormatBase
 {
     /// <summary>
     /// Gets the format.

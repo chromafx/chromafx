@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Png;
 /// PNG file format
 /// </summary>
 /// <seealso cref="IImageFormat" />
-public class PngFormat : FormatBase
+internal class PngFormat : FormatBase
 {
     /// <summary>
     /// Gets the format.

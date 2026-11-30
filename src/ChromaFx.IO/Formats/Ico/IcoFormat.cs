@@ -24,7 +24,7 @@ namespace ChromaFx.IO.Formats.Ico;
 /// Encode writes PNG image(s), each at most 256×256 (use <see cref="IcoEncoder"/> multi-image overload for multi-size).
 /// </summary>
 /// <seealso cref="FormatBase"/>
-public sealed class IcoFormat : FormatBase
+internal sealed class IcoFormat : FormatBase
 {
     /// <inheritdoc />
     public override ImageFormatKey Format => ManagedFormats.Ico;

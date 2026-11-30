@@ -25,7 +25,7 @@ namespace ChromaFx.IO.Formats;
 /// </summary>
 /// <seealso cref="FormatBase" />
 /// <seealso cref="IAnimationFormat" />
-public abstract class AnimationFormatBase : FormatBase, IAnimationFormat
+internal abstract class AnimationFormatBase : FormatBase, IAnimationFormat
 {
     /// <inheritdoc />
     public Animation DecodeAnimation(Stream stream) =>

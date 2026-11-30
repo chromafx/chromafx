@@ -25,7 +25,7 @@ namespace ChromaFx.Native.Formats.Jxl;
 /// <summary>
 /// JPEG XL (codestream or container). Animated decode and encode are supported.
 /// </summary>
-public sealed class JxlFormat : IAnimationFormat
+internal sealed class JxlFormat : IAnimationFormat
 {
     /// <inheritdoc />
     public ImageFormatKey Format => NativeFormats.JpegXl;

@@ -124,7 +124,7 @@ These older APIs are **removed** (not obsolete). **0.6.5 filter renames** (`Cons
 | `QuantizeDitherMethod` | `DitherMethod` (Processing adaptive `Quantize`) |
 | `RetroDitherMethod` | Core `OrderedDitherMethod` (Retro fixed palettes) |
 | `Scale2xHelpers.ApplyPasses(image, n)` (Unreleased) | `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, n)` |
-| Public format types as the only API | Prefer `ImageFormats` / typed encoders (`BmpFormat` etc. remain public for advanced use) |
+| Public format types as the only API | Prefer `ImageFormats` / typed encoders (built-in `*Format` types are internal) |
 | `Temperature` | `KelvinTint` (same Helland math; illuminant tint, not white balance). Pair with `Tint` for green↔magenta; use `WhiteBalance` / `AutoWhiteBalance` for photographic correction |
 
 ## Requirements

@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Jpeg;
 /// JPEG format
 /// </summary>
 /// <seealso cref="FormatBase" />
-public class JpegFormat : FormatBase
+internal class JpegFormat : FormatBase
 {
     /// <summary>
     /// Gets the format.

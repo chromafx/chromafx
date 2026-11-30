@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Quadratic B Spline filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class QuadraticBSplineFilter : ResamplingFilterBase
+internal class QuadraticBSplineFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

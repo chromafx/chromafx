@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Quadratic filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class QuadraticFilter : ResamplingFilterBase
+internal class QuadraticFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

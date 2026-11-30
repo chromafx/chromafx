@@ -23,7 +23,7 @@ namespace ChromaFx.IO.Formats.Tiff;
 /// Baseline TIFF still image. The first IFD is decoded; later pages are ignored.
 /// </summary>
 /// <seealso cref="FormatBase"/>
-public sealed class TiffFormat : FormatBase
+internal sealed class TiffFormat : FormatBase
 {
     /// <inheritdoc />
     public override ImageFormatKey Format => ManagedFormats.Tiff;

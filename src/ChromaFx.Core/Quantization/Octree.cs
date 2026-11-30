@@ -47,16 +47,16 @@ public sealed class Octree
     public int MaxColorBits { get; }
 
     /// <summary>Gets the reducible-node lists by level.</summary>
-    public OctreeNode[] ReducibleNodes { get; }
+    internal OctreeNode[] ReducibleNodes { get; }
 
     /// <summary>Gets the root node.</summary>
-    public OctreeNode Root { get; }
+    internal OctreeNode Root { get; }
 
     /// <summary>Gets the previous packed RGB for the add-color cache.</summary>
-    public int PreviousPacked { get; private set; }
+    internal int PreviousPacked { get; private set; }
 
     /// <summary>Gets the previous leaf for the add-color cache.</summary>
-    public OctreeNode PreviousNode { get; private set; }
+    internal OctreeNode PreviousNode { get; private set; }
 
     /// <summary>Adds a color into the tree (RGB only; alpha ignored).</summary>
     public void AddColor(Color pixel)
@@ -92,7 +92,7 @@ public sealed class Octree
     }
 
     /// <summary>Tracks the previous leaf for the add-color cache.</summary>
-    public void TrackPrevious(OctreeNode node) => PreviousNode = node;
+    internal void TrackPrevious(OctreeNode node) => PreviousNode = node;
 
     private void Reduce()
     {

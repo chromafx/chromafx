@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Resampling filter base class
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public abstract class ResamplingFilterBase : IResamplingFilter
+internal abstract class ResamplingFilterBase : IResamplingFilter
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="ResamplingFilterBase"/> class.

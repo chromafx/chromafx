@@ -20,7 +20,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// <summary>
 /// Weights holder class
 /// </summary>
-public class Weights
+internal class Weights
 {
     /// <summary>
     /// Gets or sets the first source index for this weight kernel.

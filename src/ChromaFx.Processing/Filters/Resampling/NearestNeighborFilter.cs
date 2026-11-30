@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Nearest neighbor resampling filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class NearestNeighborFilter : ResamplingFilterBase
+internal class NearestNeighborFilter : ResamplingFilterBase
 {
     /// <summary>
     /// Gets the filter radius.

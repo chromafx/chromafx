@@ -21,7 +21,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Robidoux sharp filter
 /// </summary>
 /// <seealso cref="IResamplingFilter"/>
-public class RobidouxSharpFilter : ResamplingFilterBase
+internal class RobidouxSharpFilter : ResamplingFilterBase
 {
     /// <inheritdoc />
     public override float FilterRadius => 2f;

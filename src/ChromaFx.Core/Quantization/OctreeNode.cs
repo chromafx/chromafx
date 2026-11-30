@@ -22,7 +22,7 @@ namespace ChromaFx.Core.Quantization;
 /// <summary>
 /// Node in a <see cref="Octree"/>.
 /// </summary>
-public sealed class OctreeNode
+internal sealed class OctreeNode
 {
     private readonly OctreeNode[] _children;
     private bool _leaf;
