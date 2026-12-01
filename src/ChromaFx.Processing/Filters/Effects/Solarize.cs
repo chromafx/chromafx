@@ -58,14 +58,14 @@ public class Solarize(float threshold) : IFilter
                 for (var x = left; x < right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    int da = pixel.Alpha - 255;
+                    int da = pixel.A - 255;
                     int distSq =
-                        pixel.Red * pixel.Red
-                        + pixel.Green * pixel.Green
-                        + pixel.Blue * pixel.Blue
+                        pixel.R * pixel.R
+                        + pixel.G * pixel.G
+                        + pixel.B * pixel.B
                         + da * da;
                     if (distSq < thresholdSq)
-                        pixel.IntData ^= 0x00FFFFFFu; // invert R,G,B; keep A
+                        pixel.Packed ^= 0x00FFFFFFu; // invert R,G,B; keep A
                 }
             }
         );

@@ -75,10 +75,10 @@ public sealed class MotionBlur(int length = 9, float angleDegrees = 0f) : IFilte
                             if ((uint)sx >= (uint)width || (uint)sy >= (uint)height)
                                 continue;
                             var p = source[sy * width + sx];
-                            r += p.Red;
-                            g += p.Green;
-                            b += p.Blue;
-                            a += p.Alpha;
+                            r += p.R;
+                            g += p.G;
+                            b += p.B;
+                            a += p.A;
                             n++;
                         }
 

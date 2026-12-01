@@ -38,10 +38,10 @@ public class CurvesSyntheticTests
         var image = new Image(1, 1, [new Color(128, 128, 128, 255)]);
         image.Mutate(ctx => ctx.Curves(0f, 0.65f, 1f));
         var c = image[0, 0];
-        Assert.True(c.Red > 128);
-        Assert.Equal(c.Red, c.Green);
-        Assert.Equal(c.Green, c.Blue);
-        Assert.Equal(255, c.Alpha);
+        Assert.True(c.R > 128);
+        Assert.Equal(c.R, c.G);
+        Assert.Equal(c.G, c.B);
+        Assert.Equal(255, c.A);
     }
 
     [Fact]

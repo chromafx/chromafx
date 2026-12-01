@@ -30,7 +30,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// <param name="width">The width.</param>
 /// <param name="height">The height.</param>
 /// <param name="options">The options.</param>
-public class ResizeCanvas(int width, int height, ResizeOptions options = ResizeOptions.UpperLeft)
+public class ResizeCanvas(int width, int height, ResizeAnchor options = ResizeAnchor.UpperLeft)
     : IFilter
 {
     /// <summary>
@@ -43,7 +43,7 @@ public class ResizeCanvas(int width, int height, ResizeOptions options = ResizeO
     /// Gets or sets the options.
     /// </summary>
     /// <value>The options.</value>
-    public ResizeOptions Options { get; set; } = options;
+    public ResizeAnchor Options { get; set; } = options;
 
     /// <summary>
     /// Gets or sets the width.
@@ -62,7 +62,7 @@ public class ResizeCanvas(int width, int height, ResizeOptions options = ResizeO
         var xOffset = 0;
         var yOffset = 0;
 
-        if (Options == ResizeOptions.Center)
+        if (Options == ResizeAnchor.Center)
         {
             xOffset = (image.Width - Width) / 2;
             yOffset = (image.Height - Height) / 2;

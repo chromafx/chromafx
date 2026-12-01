@@ -84,7 +84,7 @@ public static class HtmlArtExtensions
         );
         var colorHeight = useHalfBlocks ? layout.ContentHeight * 2 : layout.ContentHeight;
         var bg = options.BackgroundColor;
-        var background = new Color(bg.Red, bg.Green, bg.Blue, 255);
+        var background = new Color(bg.R, bg.G, bg.B, 255);
 
         destination.EnsureCapacity(
             destination.Length
@@ -247,14 +247,14 @@ public static class HtmlArtExtensions
         spanOpen = true;
     }
 
-    private static int RgbKey(Color color) => color.Red << 16 | color.Green << 8 | color.Blue;
+    private static int RgbKey(Color color) => color.R << 16 | color.G << 8 | color.B;
 
     private static void AppendCssHex(StringBuilder destination, Color color)
     {
         destination.Append('#');
-        AppendByteHex(destination, color.Red);
-        AppendByteHex(destination, color.Green);
-        AppendByteHex(destination, color.Blue);
+        AppendByteHex(destination, color.R);
+        AppendByteHex(destination, color.G);
+        AppendByteHex(destination, color.B);
     }
 
     private static void AppendByteHex(StringBuilder destination, byte value)

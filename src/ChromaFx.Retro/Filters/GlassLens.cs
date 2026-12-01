@@ -88,10 +88,10 @@ public sealed class GlassLens(
                     var rimGlow = MathF.Pow(Math.Clamp(t, 0f, 1f), 8f) * rimAmt;
                     // Soft vignette inside the glass.
                     var glass = 1f - t * t * 0.12f;
-                    var r = sample.Red * glass + rimGlow * 255f;
-                    var g = sample.Green * glass + rimGlow * 250f;
-                    var b = sample.Blue * glass + rimGlow * 255f;
-                    row[x] = new Color(Clamp(r), Clamp(g), Clamp(b), sample.Alpha);
+                    var r = sample.R * glass + rimGlow * 255f;
+                    var g = sample.G * glass + rimGlow * 250f;
+                    var b = sample.B * glass + rimGlow * 255f;
+                    row[x] = new Color(Clamp(r), Clamp(g), Clamp(b), sample.A);
                 }
             }
         );

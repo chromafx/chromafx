@@ -71,9 +71,9 @@ public class StretchContrast : IFilter
             var row = image.GetRowSpan(y);
             for (var x = 0; x < image.Width; ++x)
             {
-                var tempR = row[x].Red;
-                var tempG = row[x].Green;
-                var tempB = row[x].Blue;
+                var tempR = row[x].R;
+                var tempG = row[x].G;
+                var tempB = row[x].B;
                 if (minValue[0] > tempR)
                     minValue[0] = tempR;
                 if (maxValue[0] < tempR)

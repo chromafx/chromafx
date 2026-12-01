@@ -94,7 +94,7 @@ internal sealed class OctreeQuantizer
     private byte QuantizePixel(Color pixel)
     {
         var paletteIndex = (byte)_colors;
-        if (pixel.Alpha > TransparencyThreshold)
+        if (pixel.A > TransparencyThreshold)
             paletteIndex = (byte)_octree.GetPaletteIndex(pixel);
 
         return paletteIndex;

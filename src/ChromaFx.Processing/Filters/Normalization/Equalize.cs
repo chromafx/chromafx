@@ -83,9 +83,9 @@ public class Equalize(IHistogram histogram = null) : IFilter
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     var resultColor = Histogram.EqualizeColor(row[x]);
-                    row[x].Red = resultColor.Red;
-                    row[x].Green = resultColor.Green;
-                    row[x].Blue = resultColor.Blue;
+                    row[x].R = resultColor.R;
+                    row[x].G = resultColor.G;
+                    row[x].B = resultColor.B;
                 }
             }
         );

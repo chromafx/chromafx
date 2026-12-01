@@ -34,6 +34,6 @@ public class Division(Image secondImage) : ArithmeticFilterBase(secondImage)
     protected override void ProcessRow(Span<Color> destination, ReadOnlySpan<Color> source)
     {
         for (var i = 0; i < destination.Length; ++i)
-            destination[i].Divide(source[i]);
+            destination[i] = destination[i] / source[i];
     }
 }

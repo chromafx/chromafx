@@ -36,7 +36,7 @@ public class Saturation : MatrixFilterBase
         var saturationComplementR = 0.3086f * Value;
         var saturationComplementG = 0.6094f * Value;
         var saturationComplementB = 0.0820f * Value;
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             saturationComplementR + value,
             saturationComplementR,
             saturationComplementR,
@@ -69,7 +69,7 @@ public class Saturation : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix { get; } =
+    public override Matrix5x5 Matrix { get; } =
         new(
             1f,
             0f,

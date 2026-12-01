@@ -6,7 +6,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 
 | Path | Role |
 |------|------|
-| `src/ChromaFx.Core` | Image (+ `Metadata`), Color, Animation, `ImageSimilarity`, `ColorDifference` (CIE76), exceptions; extensions in `ChromaFx.Core`; color spaces in `ChromaFx.Core.Colors`; shared `Quantization/` (`Octree`, `OrderedDither`, `OrderedDitherMethod`) |
+| `src/ChromaFx.Core` | Image (+ `Metadata`), Color (`R`/`G`/`B`/`A`/`Packed`), Animation, `ImageSimilarity`, `ColorDifference` (CIE76), exceptions; color spaces in `ChromaFx.Core.Colors`; shared `Quantization/` (`OrderedDitherMethod` public; `Octree` / `OrderedDither` / `Palette` internal) |
 | `src/ChromaFx.IO` | Formats, encoders, Load/Save; `ImageMetadataIO` (JPEG/PNG on NuGet; still TIFF + Native WebP/AVIF/JXL Unreleased); `ManagedFormats` ids + `ImageFormats` registry (GIF encode uses Core octree) |
 | `src/ChromaFx.Processing` | Filters, Mutate/Clone, numerics; `IFilter` / `Quantize` / `DitherMethod` in `ChromaFx.Processing.Filters`; resampling enum `ResamplingFilter` + `ResamplingKernels.Create` in `…Filters.Resampling` |
 | `src/ChromaFx.PixelArt` | Opt-in Scale2x / Scale3x / Hq2x–4x / CleanEdge / Eagle / SaI and RotateSprite / CleanEdgeRotate (not in meta-package) |
@@ -51,7 +51,7 @@ Tests use **Microsoft Testing Platform** (`global.json` `test.runner` + xunit.v3
 2. **Commit only when asked** — logical groups; never push unless asked.
 3. **Do not commit** `tests/**/TestOutput/`, `BenchmarkDotNet.Artifacts/`.
 4. **Streams** — prefer `ReadExactly` over `Stream.Read` for fixed-size reads (CA2022 on net10). Partial reads in loops are OK when intentional.
-5. **Pixels** — prefer `image.GetRowSpan(y)[x]` for filter/IO pixel access. Do not treat `PixelSpan` as tightly packed (`Stride` may exceed `Width`). Tight `Color[]` temps sized to `PixelCount` still use `y * Width + x`. For encoders, copy logical rows (`CopyRgbaBytesTo` / `MemoryMarshal.AsBytes(GetRowSpan(y))`), not full `AsBytes()` storage.
+5. **Pixels** — prefer `image.GetRowSpan(y)[x]` for filter/IO pixel access. Do not treat `PixelSpan` as tightly packed (`Stride` may exceed `Width`). Tight `Color[]` temps sized to `PixelCount` still use `y * Width + x`. For encoders, copy logical rows (`CopyRgbaBytesTo` / `MemoryMarshal.AsBytes(GetRowSpan(y))`), not full `AsBytes()` storage. Public fill is `image.Fill(color)` (`PixelBuffer` / `ReCreate` are internal).
 6. **Filter goldens** — serial via `[Collection("FilterCollection")]`. Compare BMP bytes; Rotate/Skew/Warp/LiquidChrome/VortexTile allow up to 500 differing pixels (`TestBaseClass`) for Mac↔Linux libm drift.
 7. **Regenerate goldens carefully** — copy failing output from `TestOutput/` into `ExpectedResults/` only after confirming the code change is correct. CI runs on **Ubuntu**; resampling/affine FP can still differ across OS/CPU. Default `AdaptiveEqualize` uses integer CDF (cross-platform). Do **not** refresh goldens for bit-identical refactors — leave the Ubuntu-proven BMPs. Prefer regenerating intentional visual changes on Linux, or fix from CI `TestOutput` artifacts rather than trusting a macOS-only refresh for floaty filters.
 8. **Quantization / dither** — Core owns the shared octree and Bayer tables. Processing `Quantize` ordered dither uses `OrderedDither.QuantizeBiasScale` (~±32 at strength 1); Retro uses `OrderedDither.RetroBiasScale` with rounding (~±127.5). Do not unify those scales without intentional golden regen. Keep layering: IO and Processing both depend only on Core (no IO↔Processing).

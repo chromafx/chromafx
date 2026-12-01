@@ -24,7 +24,7 @@ namespace ChromaFx.Processing.Numerics;
 /// <summary>
 /// 5x5 matrix
 /// </summary>
-public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
+public readonly struct Matrix5x5 : IEquatable<Matrix5x5>
 {
     /// <summary>
     /// Constructs a Matrix5x5 from the given components.
@@ -54,7 +54,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="m53">The M53.</param>
     /// <param name="m54">The M54.</param>
     /// <param name="m55">The M55.</param>
-    public Matrix5X5(
+    public Matrix5x5(
         float m11,
         float m12,
         float m13,
@@ -117,7 +117,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// Constructs a Matrix5x5 from the given Matrix4x4.
     /// </summary>
     /// <param name="value">The source Matrix4x4.</param>
-    public Matrix5X5(Matrix4x4 value)
+    public Matrix5x5(Matrix4x4 value)
     {
         M11 = value.M11;
         M12 = value.M12;
@@ -150,7 +150,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// Gets the identity.
     /// </summary>
     /// <value>The identity.</value>
-    public static Matrix5X5 Identity { get; } =
+    public static Matrix5x5 Identity { get; } =
         new(
             1f,
             0f,
@@ -184,7 +184,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// </summary>
     public readonly bool IsIdentity =>
         this
-        == new Matrix5X5(
+        == new Matrix5x5(
             1f,
             0f,
             0f,
@@ -347,7 +347,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// </summary>
     /// <param name="value">The source matrix.</param>
     /// <returns>The negated matrix.</returns>
-    public static Matrix5X5 operator -(Matrix5X5 value) =>
+    public static Matrix5x5 operator -(Matrix5x5 value) =>
         new(
             -value.M11,
             -value.M12,
@@ -382,7 +382,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The first source matrix.</param>
     /// <param name="value2">The second source matrix.</param>
     /// <returns>The result of the subtraction.</returns>
-    public static Matrix5X5 operator -(Matrix5X5 value1, Matrix5X5 value2) =>
+    public static Matrix5x5 operator -(Matrix5x5 value1, Matrix5x5 value2) =>
         new(
             value1.M11 - value2.M11,
             value1.M12 - value2.M12,
@@ -417,7 +417,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The first matrix to compare.</param>
     /// <param name="value2">The second matrix to compare.</param>
     /// <returns>True if the given matrices are not equal; False if they are equal.</returns>
-    public static bool operator !=(Matrix5X5 value1, Matrix5X5 value2) =>
+    public static bool operator !=(Matrix5x5 value1, Matrix5x5 value2) =>
         value1.M11 != value2.M11
         || value1.M12 != value2.M12
         || value1.M13 != value2.M13
@@ -450,7 +450,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The first source matrix.</param>
     /// <param name="value2">The second source matrix.</param>
     /// <returns>The result of the multiplication.</returns>
-    public static Matrix5X5 operator *(Matrix5X5 value1, Matrix5X5 value2) =>
+    public static Matrix5x5 operator *(Matrix5x5 value1, Matrix5x5 value2) =>
         new(
             // First row
             value1.M11 * value2.M11
@@ -590,7 +590,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The source matrix.</param>
     /// <param name="value2">The scaling factor.</param>
     /// <returns>The scaled matrix.</returns>
-    public static Matrix5X5 operator *(Matrix5X5 value1, float value2) =>
+    public static Matrix5x5 operator *(Matrix5x5 value1, float value2) =>
         new(
             value1.M11 * value2,
             value1.M12 * value2,
@@ -625,12 +625,12 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The source matrix</param>
     /// <param name="value2">The vector</param>
     /// <returns>The resulting vector</returns>
-    public static Color operator *(Matrix5X5 value1, Color value2)
+    public static Color operator *(Matrix5x5 value1, Color value2)
     {
-        var r2 = value2.Red / 255f;
-        var g2 = value2.Green / 255f;
-        var b2 = value2.Blue / 255f;
-        var a2 = value2.Alpha / 255f;
+        var r2 = value2.R / 255f;
+        var g2 = value2.G / 255f;
+        var b2 = value2.B / 255f;
+        var a2 = value2.A / 255f;
         var v4 = new Vector4(
             r2 * value1.M11 + g2 * value1.M21 + b2 * value1.M31 + a2 * value1.M41 + value1.M51,
             r2 * value1.M12 + g2 * value1.M22 + b2 * value1.M32 + a2 * value1.M42 + value1.M52,
@@ -651,7 +651,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The first source matrix.</param>
     /// <param name="value2">The second source matrix.</param>
     /// <returns>The resulting matrix.</returns>
-    public static Matrix5X5 operator +(Matrix5X5 value1, Matrix5X5 value2) =>
+    public static Matrix5x5 operator +(Matrix5x5 value1, Matrix5x5 value2) =>
         new(
             value1.M11 + value2.M11,
             value1.M12 + value2.M12,
@@ -686,7 +686,7 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// <param name="value1">The first matrix to compare.</param>
     /// <param name="value2">The second matrix to compare.</param>
     /// <returns>True if the given matrices are equal; False otherwise.</returns>
-    public static bool operator ==(Matrix5X5 value1, Matrix5X5 value2) =>
+    public static bool operator ==(Matrix5x5 value1, Matrix5x5 value2) =>
         value1.M11 == value2.M11
         && value1.M22 == value2.M22
         && value1.M33 == value2.M33
@@ -719,14 +719,14 @@ public readonly struct Matrix5X5 : IEquatable<Matrix5X5>
     /// </summary>
     /// <param name="other">The matrix to compare this instance to.</param>
     /// <returns>True if the matrices are equal; False otherwise.</returns>
-    public readonly bool Equals(Matrix5X5 other) => this == other;
+    public readonly bool Equals(Matrix5x5 other) => this == other;
 
     /// <summary>
     /// Returns a boolean indicating whether the given Object is equal to this matrix instance.
     /// </summary>
     /// <param name="obj">The Object to compare against.</param>
     /// <returns>True if the Object is equal to this matrix; False otherwise.</returns>
-    public override readonly bool Equals(object obj) => obj is Matrix5X5 x5 && Equals(x5);
+    public override readonly bool Equals(object obj) => obj is Matrix5x5 x5 && Equals(x5);
 
     /// <summary>
     /// Returns the hash code for this instance.

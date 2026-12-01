@@ -119,7 +119,7 @@ public static class TerminalCellMetrics
     }
 
     /// <summary>Clears the cached probe result (for tests).</summary>
-    public static void ResetCache()
+    internal static void ResetCache()
     {
         lock (Gate)
         {
@@ -131,7 +131,7 @@ public static class TerminalCellMetrics
     }
 
     /// <summary>Seeds the cache without I/O (for tests).</summary>
-    public static void SetCachedCharacterAspect(
+    internal static void SetCachedCharacterAspect(
         float aspect,
         int cellWidthPx = 0,
         int cellHeightPx = 0
@@ -210,21 +210,21 @@ public static class TerminalCellMetrics
     }
 
     /// <summary>Parses <c>CSI 6 ; height ; width t</c> (reply to <c>CSI 16 t</c>).</summary>
-    public static bool TryParseCellSizeReport(
+    internal static bool TryParseCellSizeReport(
         ReadOnlySpan<char> text,
         out int cellHeightPx,
         out int cellWidthPx
     ) => TryParseCsiReport(text, expectedPrefix: 6, out cellHeightPx, out cellWidthPx);
 
     /// <summary>Parses <c>CSI 4 ; height ; width t</c> (reply to <c>CSI 14 t</c>).</summary>
-    public static bool TryParseWindowPixelReport(
+    internal static bool TryParseWindowPixelReport(
         ReadOnlySpan<char> text,
         out int windowHeightPx,
         out int windowWidthPx
     ) => TryParseCsiReport(text, expectedPrefix: 4, out windowHeightPx, out windowWidthPx);
 
     /// <summary>Parses <c>CSI 8 ; rows ; cols t</c> (reply to <c>CSI 18 t</c>).</summary>
-    public static bool TryParseTextAreaReport(
+    internal static bool TryParseTextAreaReport(
         ReadOnlySpan<char> text,
         out int rows,
         out int cols

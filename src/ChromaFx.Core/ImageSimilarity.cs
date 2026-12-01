@@ -193,9 +193,9 @@ public static class ImageSimilarity
         {
             var ca = ra[i];
             var cb = rb[i];
-            var dr = ca.Red - cb.Red;
-            var dg = ca.Green - cb.Green;
-            var db = ca.Blue - cb.Blue;
+            var dr = ca.R - cb.R;
+            var dg = ca.G - cb.G;
+            var db = ca.B - cb.B;
             sumSq += (double)dr * dr + (double)dg * dg + (double)db * db;
             sumAbs += Math.Abs(dr) + Math.Abs(dg) + Math.Abs(db);
             if (dr != 0 || dg != 0 || db != 0)
@@ -258,9 +258,9 @@ public static class ImageSimilarity
                     for (var j = 0; j < simdWidth; j++)
                     {
                         var c = row[x + j];
-                        rTmp[j] = c.Red;
-                        gTmp[j] = c.Green;
-                        bTmp[j] = c.Blue;
+                        rTmp[j] = c.R;
+                        gTmp[j] = c.G;
+                        bTmp[j] = c.B;
                     }
 
                     var lumaVec =
@@ -274,7 +274,7 @@ public static class ImageSimilarity
             for (; x < row.Length; x++)
             {
                 var c = row[x];
-                luma[rowBase + x] = wr * c.Red + wg * c.Green + wb * c.Blue;
+                luma[rowBase + x] = wr * c.R + wg * c.G + wb * c.B;
             }
         }
     }

@@ -118,8 +118,8 @@ public class IcoAndExifTests
         src.Save(encoded, new JpegEncoder { Quality = 95 });
         var jpeg = InsertJpegExif(encoded.ToArray(), 2);
         var image = Image.Load(jpeg);
-        Assert.True(image[0, 0].Blue > image[0, 0].Red);
-        Assert.True(image[image.Width - 1, 0].Red > image[image.Width - 1, 0].Blue);
+        Assert.True(image[0, 0].B > image[0, 0].R);
+        Assert.True(image[image.Width - 1, 0].R > image[image.Width - 1, 0].B);
     }
 
     [Fact]

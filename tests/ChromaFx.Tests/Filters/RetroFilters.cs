@@ -214,16 +214,16 @@ public class WebSafeQuantizeSyntheticTests
         image.Mutate(ctx => ctx.WebSafeQuantize());
 
         var a = image.GetRowSpan(0)[0];
-        Assert.Equal(0x33, a.Red);
-        Assert.Equal(0x99, a.Green);
-        Assert.Equal(0xFF, a.Blue);
-        Assert.Equal(128, a.Alpha);
+        Assert.Equal(0x33, a.R);
+        Assert.Equal(0x99, a.G);
+        Assert.Equal(0xFF, a.B);
+        Assert.Equal(128, a.A);
 
         var b = image.GetRowSpan(0)[1];
-        Assert.Equal(0xFF, b.Red);
-        Assert.Equal(0x00, b.Green);
-        Assert.Equal(0x33, b.Blue);
-        Assert.Equal(255, b.Alpha);
+        Assert.Equal(0xFF, b.R);
+        Assert.Equal(0x00, b.G);
+        Assert.Equal(0x33, b.B);
+        Assert.Equal(255, b.A);
     }
 
     [Fact]
@@ -236,10 +236,10 @@ public class WebSafeQuantizeSyntheticTests
         image.Mutate(ctx => ctx.WebSafeQuantize(OrderedDitherMethod.Bayer4x4, 0.5f));
 
         var p = image.GetRowSpan(0)[0];
-        Assert.Equal(0x00, p.Red);
-        Assert.Equal(0x00, p.Green);
-        Assert.Equal(0x00, p.Blue);
-        Assert.Equal(200, p.Alpha);
+        Assert.Equal(0x00, p.R);
+        Assert.Equal(0x00, p.G);
+        Assert.Equal(0x00, p.B);
+        Assert.Equal(200, p.A);
     }
 
     [Fact]
@@ -409,10 +409,10 @@ public class EgaQuantizeSyntheticTests
         image.Mutate(ctx => ctx.EgaQuantize());
 
         var p = image.GetRowSpan(0)[0];
-        Assert.Equal(0x55, p.Red);
-        Assert.Equal(0xAA, p.Green);
-        Assert.Equal(0xFF, p.Blue);
-        Assert.Equal(90, p.Alpha);
+        Assert.Equal(0x55, p.R);
+        Assert.Equal(0xAA, p.G);
+        Assert.Equal(0xFF, p.B);
+        Assert.Equal(90, p.A);
     }
 
     [Fact]
@@ -433,10 +433,10 @@ public class EgaQuantizeSyntheticTests
         {
             var a = image.GetRowSpan(0)[x];
             var b = full.GetRowSpan(0)[x];
-            Assert.Equal(b.Red, a.Red);
-            Assert.Equal(b.Green, a.Green);
-            Assert.Equal(b.Blue, a.Blue);
-            Assert.Equal(b.Alpha, a.Alpha);
+            Assert.Equal(b.R, a.R);
+            Assert.Equal(b.G, a.G);
+            Assert.Equal(b.B, a.B);
+            Assert.Equal(b.A, a.A);
         }
     }
 
@@ -481,10 +481,10 @@ public class EgaQuantizeSyntheticTests
         for (var x = 0; x < 100; ++x)
         {
             var p = row[x];
-            seen.Add((p.Red, p.Green, p.Blue));
-            Assert.Contains(p.Red, Levels);
-            Assert.Contains(p.Green, Levels);
-            Assert.Contains(p.Blue, Levels);
+            seen.Add((p.R, p.G, p.B));
+            Assert.Contains(p.R, Levels);
+            Assert.Contains(p.G, Levels);
+            Assert.Contains(p.B, Levels);
         }
 
         Assert.True(seen.Count <= 16);
@@ -553,10 +553,10 @@ public class VgaQuantizeSyntheticTests
         image.Mutate(ctx => ctx.VgaQuantize());
 
         var p = image.GetRowSpan(0)[0];
-        Assert.Equal(252, p.Red);
-        Assert.Equal(4, p.Green);
-        Assert.Equal(8, p.Blue);
-        Assert.Equal(77, p.Alpha);
+        Assert.Equal(252, p.R);
+        Assert.Equal(4, p.G);
+        Assert.Equal(8, p.B);
+        Assert.Equal(77, p.A);
     }
 
     [Fact]
@@ -577,10 +577,10 @@ public class VgaQuantizeSyntheticTests
         {
             var a = image.GetRowSpan(0)[x];
             var b = dac.GetRowSpan(0)[x];
-            Assert.Equal(b.Red, a.Red);
-            Assert.Equal(b.Green, a.Green);
-            Assert.Equal(b.Blue, a.Blue);
-            Assert.Equal(b.Alpha, a.Alpha);
+            Assert.Equal(b.R, a.R);
+            Assert.Equal(b.G, a.G);
+            Assert.Equal(b.B, a.B);
+            Assert.Equal(b.A, a.A);
         }
     }
 
@@ -602,11 +602,11 @@ public class VgaQuantizeSyntheticTests
         for (var x = 0; x < 300; ++x)
         {
             var p = row[x];
-            Assert.Equal(0, p.Red % 4);
-            Assert.Equal(0, p.Green % 4);
-            Assert.Equal(0, p.Blue % 4);
-            Assert.True(p.Red <= 252);
-            seen.Add((p.Red, p.Green, p.Blue));
+            Assert.Equal(0, p.R % 4);
+            Assert.Equal(0, p.G % 4);
+            Assert.Equal(0, p.B % 4);
+            Assert.True(p.R <= 252);
+            seen.Add((p.R, p.G, p.B));
         }
 
         Assert.True(seen.Count <= 256);
@@ -668,8 +668,8 @@ public class BevelSyntheticTests
         Assert.Equal(8, image.Width);
         Assert.Equal(8, image.Height);
         // Top-left lightened toward white; bottom-right darkened.
-        Assert.True(image.GetRowSpan(0)[0].Red > 100);
-        Assert.True(image.GetRowSpan(7)[7].Red < 100);
+        Assert.True(image.GetRowSpan(0)[0].R > 100);
+        Assert.True(image.GetRowSpan(7)[7].R < 100);
     }
 
     [Fact]
@@ -683,8 +683,8 @@ public class BevelSyntheticTests
             ctx.Bevel(1, BevelStyle.Pressed, expandCanvas: false, strength: 1f)
         );
 
-        Assert.True(image.GetRowSpan(0)[0].Red < 128);
-        Assert.True(image.GetRowSpan(5)[5].Red > 128);
+        Assert.True(image.GetRowSpan(0)[0].R < 128);
+        Assert.True(image.GetRowSpan(5)[5].R > 128);
     }
 
     [Fact]
@@ -736,8 +736,8 @@ public class HalftoneSyntheticTests
         image.Mutate(ctx => ctx.Halftone(4, 45f, 1f));
 
         // Left half (black source) should be mostly ink; right mostly paper.
-        Assert.True(image.GetRowSpan(6)[2].Red < 40);
-        Assert.True(image.GetRowSpan(6)[9].Red > 215);
+        Assert.True(image.GetRowSpan(6)[2].R < 40);
+        Assert.True(image.GetRowSpan(6)[9].R > 215);
     }
 
 
@@ -774,8 +774,8 @@ public class ChromaticAberrationSyntheticTests
         image.Mutate(ctx => ctx.ChromaticAberration(3f, 1f));
 
         var corner = image.GetRowSpan(0)[0];
-        Assert.Equal(40, corner.Green);
-        Assert.True(corner.Red != corner.Blue || corner.Red != 200);
+        Assert.Equal(40, corner.G);
+        Assert.True(corner.R != corner.B || corner.R != 200);
     }
 
 }
@@ -792,9 +792,9 @@ public class CcdBloomSyntheticTests
         image.GetRowSpan(3)[10] = Color.White;
         image.Mutate(ctx => ctx.CcdBloom(0.8f, 5, 1f));
 
-        Assert.True(image.GetRowSpan(3)[12].Red > 20);
-        Assert.True(image.GetRowSpan(3)[8].Red > 20);
-        Assert.True(image.GetRowSpan(5)[10].Red > 20);
+        Assert.True(image.GetRowSpan(3)[12].R > 20);
+        Assert.True(image.GetRowSpan(3)[8].R > 20);
+        Assert.True(image.GetRowSpan(5)[10].R > 20);
     }
 
 
@@ -810,7 +810,7 @@ public class LensFlareSyntheticTests
             image.GetRowSpan(y).Fill(new Color(10, 10, 10));
 
         image.Mutate(ctx => ctx.LensFlare(0.5f, 0.5f, 1f));
-        Assert.True(image.GetRowSpan(32)[32].Red > 40);
+        Assert.True(image.GetRowSpan(32)[32].R > 40);
     }
 
 
@@ -825,7 +825,7 @@ public class LiquidChromeSyntheticTests
         for (var y = 0; y < 8; y++)
             image.GetRowSpan(y).Fill(Color.White);
         image.Mutate(ctx => ctx.LiquidChrome(1f));
-        Assert.True(image.GetRowSpan(4)[4].Red > 200);
+        Assert.True(image.GetRowSpan(4)[4].R > 200);
     }
 
 }
@@ -844,7 +844,7 @@ public class PlasticWrapSyntheticTests
 
         image.Mutate(ctx => ctx.PlasticWrap(1f));
         // Square edge should be brighter than far field.
-        Assert.True(image.GetRowSpan(4)[8].Red > image.GetRowSpan(0)[0].Red);
+        Assert.True(image.GetRowSpan(4)[8].R > image.GetRowSpan(0)[0].R);
     }
 
 }
@@ -864,8 +864,8 @@ public class JpegBlocksSyntheticTests
 
         image.Mutate(ctx => ctx.JpegBlocks(8, 1f));
         // First 8 columns share one block — values should be closer than the original ramp.
-        var a = image.GetRowSpan(4)[1].Red;
-        var b = image.GetRowSpan(4)[6].Red;
+        var a = image.GetRowSpan(4)[1].R;
+        var b = image.GetRowSpan(4)[6].R;
         Assert.True(Math.Abs(a - b) < 40);
     }
 
@@ -956,7 +956,7 @@ public class MillenniumParamSyntheticTests
         for (var y = 0; y < 8; y++)
             image.GetRowSpan(y).Fill(new Color(80, 80, 80, alpha));
         apply(image);
-        Assert.Equal(alpha, image.GetRowSpan(3)[3].Alpha);
+        Assert.Equal(alpha, image.GetRowSpan(3)[3].A);
     }
 }
 
@@ -979,7 +979,7 @@ public class PlasmaFireSyntheticTests
         for (var y = 0; y < 24; y++)
             image.GetRowSpan(y).Fill(new Color(0, 0, 0));
         image.Mutate(ctx => ctx.Fire(1f, 7, 1f));
-        Assert.True(image.GetRowSpan(20)[12].Red > 0 || image.GetRowSpan(22)[12].Red > 0);
+        Assert.True(image.GetRowSpan(20)[12].R > 0 || image.GetRowSpan(22)[12].R > 0);
     }
 
     [Fact]
@@ -1003,7 +1003,7 @@ public class PlasmaFireSyntheticTests
             var sum = 0f;
             var row = image.GetRowSpan(y);
             for (var x = x0; x < x1; x++)
-                sum += row[x].Red;
+                sum += row[x].R;
             return sum;
         }
 
@@ -1021,7 +1021,7 @@ public class PlasmaFireSyntheticTests
         var max = 0;
         for (var y = 0; y < 48; y++)
         for (var x = 0; x < 48; x++)
-            max = Math.Max(max, image.GetRowSpan(y)[x].Blue);
+            max = Math.Max(max, image.GetRowSpan(y)[x].B);
         Assert.True(max > 10);
     }
 }

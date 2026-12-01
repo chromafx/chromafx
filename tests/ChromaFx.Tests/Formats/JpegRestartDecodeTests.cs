@@ -32,8 +32,8 @@ public class JpegRestartDecodeTests
                 var a = actualRow[x];
                 var r = referenceRow[x];
                 var delta = Math.Max(
-                    Math.Max(Math.Abs(a.Red - r.Red), Math.Abs(a.Green - r.Green)),
-                    Math.Max(Math.Abs(a.Blue - r.Blue), Math.Abs(a.Alpha - r.Alpha))
+                    Math.Max(Math.Abs(a.R - r.R), Math.Abs(a.G - r.G)),
+                    Math.Max(Math.Abs(a.B - r.B), Math.Abs(a.A - r.A))
                 );
                 Assert.True(delta <= Tolerance, $"{name} ({x},{y}): {a} vs {r}");
             }

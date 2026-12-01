@@ -128,10 +128,10 @@ public abstract class AffineTransformBase : IFilter
                                     continue;
 
                                 var pixel = copy[rowOffset + xWeights.Left + xCount];
-                                values.X += pixel.Red * tempWeight;
-                                values.Y += pixel.Green * tempWeight;
-                                values.Z += pixel.Blue * tempWeight;
-                                values.W += pixel.Alpha * tempWeight;
+                                values.X += pixel.R * tempWeight;
+                                values.Y += pixel.G * tempWeight;
+                                values.Z += pixel.B * tempWeight;
+                                values.W += pixel.A * tempWeight;
                             }
                         }
 

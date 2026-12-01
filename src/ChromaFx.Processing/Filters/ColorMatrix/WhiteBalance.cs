@@ -50,7 +50,7 @@ public class WhiteBalance : MatrixFilterBase
         invR *= 1f - tint * 0.25f;
         invB *= 1f - tint * 0.25f;
 
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             invR,
             0,
             0,
@@ -80,7 +80,7 @@ public class WhiteBalance : MatrixFilterBase
     }
 
     /// <inheritdoc />
-    public override Matrix5X5 Matrix { get; }
+    public override Matrix5x5 Matrix { get; }
 
     internal static (byte R, byte G, byte B) HellandRgb(double kelvin)
     {

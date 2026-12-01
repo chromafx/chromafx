@@ -90,7 +90,7 @@ public static class SixelGraphics
         var octree = new Octree(Octree.BitsNeeded(maxColors));
         for (var i = 0; i < samples.Length; i++)
         {
-            if (samples[i].Alpha >= OpacityThreshold)
+            if (samples[i].A >= OpacityThreshold)
                 octree.AddColor(samples[i]);
         }
 
@@ -106,7 +106,7 @@ public static class SixelGraphics
         for (var i = 0; i < samples.Length; i++)
         {
             var pixel = samples[i];
-            if (pixel.Alpha < OpacityThreshold)
+            if (pixel.A < OpacityThreshold)
                 continue;
 
             opaque[i] = true;
@@ -188,7 +188,7 @@ public static class SixelGraphics
         if (octree.TryGetPaletteIndex(sample, out var idx))
             return Math.Clamp(idx, 0, palette.Count - 1);
 
-        return NearestIndex(palette, sample.Red, sample.Green, sample.Blue);
+        return NearestIndex(palette, sample.R, sample.G, sample.B);
     }
 
     private static int NearestIndex(List<Color> palette, byte r, byte g, byte b)
@@ -198,9 +198,9 @@ public static class SixelGraphics
         for (var i = 0; i < palette.Count; i++)
         {
             var c = palette[i];
-            var dr = r - c.Red;
-            var dg = g - c.Green;
-            var db = b - c.Blue;
+            var dr = r - c.R;
+            var dg = g - c.G;
+            var db = b - c.B;
             var d = dr * dr + dg * dg + db * db;
             if (d < bestDist)
             {
@@ -235,11 +235,11 @@ public static class SixelGraphics
             destination.Append('#');
             destination.Append(i);
             destination.Append(";2;");
-            destination.Append(ToPercent(c.Red));
+            destination.Append(ToPercent(c.R));
             destination.Append(';');
-            destination.Append(ToPercent(c.Green));
+            destination.Append(ToPercent(c.G));
             destination.Append(';');
-            destination.Append(ToPercent(c.Blue));
+            destination.Append(ToPercent(c.B));
         }
 
         var paletteLen = palette.Count;

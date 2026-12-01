@@ -60,7 +60,7 @@ public sealed class Quantize(
             var row = image.GetRowSpan(y);
             for (var x = targetLocation.Left; x < targetLocation.Right; x++)
             {
-                if (row[x].Alpha == 0)
+                if (row[x].A == 0)
                     continue;
                 octree.AddColor(row[x]);
             }
@@ -101,12 +101,12 @@ public sealed class Quantize(
                 for (var x = target.Left; x < target.Right; x++)
                 {
                     ref var pixel = ref row[x];
-                    if (pixel.Alpha == 0)
+                    if (pixel.A == 0)
                         continue;
                     var mapped = Map(octree, palette, pixel);
-                    pixel.Red = mapped.Red;
-                    pixel.Green = mapped.Green;
-                    pixel.Blue = mapped.Blue;
+                    pixel.R = mapped.R;
+                    pixel.G = mapped.G;
+                    pixel.B = mapped.B;
                 }
             }
         );
@@ -140,20 +140,20 @@ public sealed class Quantize(
                 for (var x = target.Left; x < target.Right; x++)
                 {
                     ref var pixel = ref row[x];
-                    if (pixel.Alpha == 0)
+                    if (pixel.A == 0)
                         continue;
 
                     var bias = biases[(y & mask) * side + (x & mask)];
                     var sample = new Color(
-                        ClampByte(pixel.Red + bias),
-                        ClampByte(pixel.Green + bias),
-                        ClampByte(pixel.Blue + bias),
-                        pixel.Alpha
+                        ClampByte(pixel.R + bias),
+                        ClampByte(pixel.G + bias),
+                        ClampByte(pixel.B + bias),
+                        pixel.A
                     );
                     var mapped = Map(octree, palette, sample);
-                    pixel.Red = mapped.Red;
-                    pixel.Green = mapped.Green;
-                    pixel.Blue = mapped.Blue;
+                    pixel.R = mapped.R;
+                    pixel.G = mapped.G;
+                    pixel.B = mapped.B;
                 }
             }
         );
@@ -181,22 +181,22 @@ public sealed class Quantize(
                 {
                     var px = target.Left + x;
                     ref var pixel = ref row[px];
-                    if (pixel.Alpha == 0)
+                    if (pixel.A == 0)
                         continue;
 
                     var i = y * w + x;
-                    var r = Math.Clamp(pixel.Red + errR[i], 0f, 255f);
-                    var g = Math.Clamp(pixel.Green + errG[i], 0f, 255f);
-                    var b = Math.Clamp(pixel.Blue + errB[i], 0f, 255f);
+                    var r = Math.Clamp(pixel.R + errR[i], 0f, 255f);
+                    var g = Math.Clamp(pixel.G + errG[i], 0f, 255f);
+                    var b = Math.Clamp(pixel.B + errB[i], 0f, 255f);
                     var chosen = Palette.NearestRgb(
                         palette,
                         (byte)(r + 0.5f),
                         (byte)(g + 0.5f),
                         (byte)(b + 0.5f)
                     );
-                    pixel.Red = chosen.Red;
-                    pixel.Green = chosen.Green;
-                    pixel.Blue = chosen.Blue;
+                    pixel.R = chosen.R;
+                    pixel.G = chosen.G;
+                    pixel.B = chosen.B;
 
                     Diffuse(
                         errR,
@@ -206,9 +206,9 @@ public sealed class Quantize(
                         h,
                         x,
                         y,
-                        r - chosen.Red,
-                        g - chosen.Green,
-                        b - chosen.Blue
+                        r - chosen.R,
+                        g - chosen.G,
+                        b - chosen.B
                     );
                 }
             }
@@ -229,11 +229,11 @@ public sealed class Quantize(
         {
             idx = Math.Clamp(idx, 0, palette.Count - 1);
             var c = palette[idx];
-            return new Color(c.Red, c.Green, c.Blue, sample.Alpha);
+            return new Color(c.R, c.G, c.B, sample.A);
         }
 
-        var nearest = Palette.NearestRgb(palette, sample.Red, sample.Green, sample.Blue);
-        return new Color(nearest.Red, nearest.Green, nearest.Blue, sample.Alpha);
+        var nearest = Palette.NearestRgb(palette, sample.R, sample.G, sample.B);
+        return new Color(nearest.R, nearest.G, nearest.B, sample.A);
     }
 
     private static void Diffuse(

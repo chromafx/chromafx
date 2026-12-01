@@ -30,7 +30,7 @@ public class WhiteBalanceFilters
         new WhiteBalance(1800).Apply(image);
         var after = image.GetRowSpan(0)[0];
 
-        Assert.True(after.Blue - before.Blue > after.Red - before.Red);
+        Assert.True(after.B - before.B > after.R - before.R);
     }
 
     [Fact]
@@ -39,8 +39,8 @@ public class WhiteBalanceFilters
         var image = Solid(200, 100, 80);
         new AutoWhiteBalance(AutoWhiteBalanceMethod.GrayWorld).Apply(image);
         var c = image.GetRowSpan(0)[0];
-        var spread = Math.Max(c.Red, Math.Max(c.Green, c.Blue)) - Math.Min(c.Red, Math.Min(c.Green, c.Blue));
-        Assert.True(spread < 40, $"channels still diverge: R={c.Red} G={c.Green} B={c.Blue}");
+        var spread = Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B));
+        Assert.True(spread < 40, $"channels still diverge: R={c.R} G={c.G} B={c.B}");
     }
 
     [Fact]
@@ -50,9 +50,9 @@ public class WhiteBalanceFilters
         new AutoWhiteBalance(AutoWhiteBalanceMethod.WhitePatch, 99f).Apply(image);
         var c = image.GetRowSpan(0)[0];
         var spread =
-            Math.Max(c.Red, Math.Max(c.Green, c.Blue))
-            - Math.Min(c.Red, Math.Min(c.Green, c.Blue));
-        Assert.True(spread < 40, $"channels still diverge: R={c.Red} G={c.Green} B={c.Blue}");
+            Math.Max(c.R, Math.Max(c.G, c.B))
+            - Math.Min(c.R, Math.Min(c.G, c.B));
+        Assert.True(spread < 40, $"channels still diverge: R={c.R} G={c.G} B={c.B}");
     }
 
     [Fact]
@@ -66,8 +66,8 @@ public class WhiteBalanceFilters
         var t = tinted.GetRowSpan(0)[0];
         var c = corrected.GetRowSpan(0)[0];
         // Tint warms (more R relative to B); WB for same Kelvin should cool back toward neutral.
-        Assert.True(t.Red >= t.Blue);
-        Assert.True(Math.Abs(c.Red - c.Blue) < Math.Abs(t.Red - t.Blue));
+        Assert.True(t.R >= t.B);
+        Assert.True(Math.Abs(c.R - c.B) < Math.Abs(t.R - t.B));
     }
 
     private static Image Solid(byte r, byte g, byte b)

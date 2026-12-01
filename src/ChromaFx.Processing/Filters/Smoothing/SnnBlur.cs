@@ -100,25 +100,25 @@ public class SnnBlur(int apertureRadius) : IFilter
                                     < Distance.EuclideanSquared(tempValue1, tempValue3)
                                 )
                                 {
-                                    rValue += tempValue2.Red;
-                                    gValue += tempValue2.Green;
-                                    bValue += tempValue2.Blue;
+                                    rValue += tempValue2.R;
+                                    gValue += tempValue2.G;
+                                    bValue += tempValue2.B;
                                 }
                                 else
                                 {
-                                    rValue += tempValue3.Red;
-                                    gValue += tempValue3.Green;
-                                    bValue += tempValue3.Blue;
+                                    rValue += tempValue3.R;
+                                    gValue += tempValue3.G;
+                                    bValue += tempValue3.B;
                                 }
 
                                 ++numPixels;
                             }
                         }
 
-                        tempValues[y * image.Width + x].Red = (byte)(rValue / numPixels);
-                        tempValues[y * image.Width + x].Green = (byte)(gValue / numPixels);
-                        tempValues[y * image.Width + x].Blue = (byte)(bValue / numPixels);
-                        tempValues[y * image.Width + x].Alpha = image.GetRowSpan(y)[x].Alpha;
+                        tempValues[y * image.Width + x].R = (byte)(rValue / numPixels);
+                        tempValues[y * image.Width + x].G = (byte)(gValue / numPixels);
+                        tempValues[y * image.Width + x].B = (byte)(bValue / numPixels);
+                        tempValues[y * image.Width + x].A = image.GetRowSpan(y)[x].A;
                     }
                 }
             );

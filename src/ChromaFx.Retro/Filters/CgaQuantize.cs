@@ -120,21 +120,21 @@ public sealed class CgaQuantize(
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    int r = pixel.Red;
-                    int g = pixel.Green;
-                    int b = pixel.Blue;
+                    int r = pixel.R;
+                    int g = pixel.G;
+                    int b = pixel.B;
                     if (useDither)
                     {
                         var bias = biases[(y & mask) * side + (x & mask)];
-                        r = Math.Clamp(pixel.Red + bias, 0, 255);
-                        g = Math.Clamp(pixel.Green + bias, 0, 255);
-                        b = Math.Clamp(pixel.Blue + bias, 0, 255);
+                        r = Math.Clamp(pixel.R + bias, 0, 255);
+                        g = Math.Clamp(pixel.G + bias, 0, 255);
+                        b = Math.Clamp(pixel.B + bias, 0, 255);
                     }
 
                     var nearest = Palette.NearestRgb(palette, r, g, b);
-                    pixel.Red = nearest.Red;
-                    pixel.Green = nearest.Green;
-                    pixel.Blue = nearest.Blue;
+                    pixel.R = nearest.R;
+                    pixel.G = nearest.G;
+                    pixel.B = nearest.B;
                 }
             }
         );

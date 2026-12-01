@@ -21,10 +21,10 @@ public static class Distance
     /// </summary>
     public static double EuclideanSquared(Color color1, Color color2)
     {
-        var red = color1.Red - color2.Red;
-        var green = color1.Green - color2.Green;
-        var blue = color1.Blue - color2.Blue;
-        var alpha = color1.Alpha - color2.Alpha;
+        var red = color1.R - color2.R;
+        var green = color1.G - color2.G;
+        var blue = color1.B - color2.B;
+        var alpha = color1.A - color2.A;
         return red * red + green * green + blue * blue + alpha * alpha;
     }
 }

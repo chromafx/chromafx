@@ -32,7 +32,7 @@ public abstract class MatrixFilterBase : IFilter
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public abstract Matrix5X5 Matrix { get; }
+    public abstract Matrix5x5 Matrix { get; }
 
     /// <summary>
     /// Implements the operator *.
@@ -55,7 +55,7 @@ public abstract class MatrixFilterBase : IFilter
     {
         targetLocation = targetLocation.Normalize(image);
 
-        Matrix5X5 matrix = Matrix;
+        Matrix5x5 matrix = Matrix;
         int left = targetLocation.Left;
         int right = targetLocation.Right;
         FilterParallelism.ForRows(
@@ -66,7 +66,7 @@ public abstract class MatrixFilterBase : IFilter
         return image;
     }
 
-    private static void ApplyRow(Span<Color> row, Matrix5X5 matrix, int left, int right)
+    private static void ApplyRow(Span<Color> row, Matrix5x5 matrix, int left, int right)
     {
         int rowWidth = right - left;
         if (rowWidth <= 0)
@@ -95,7 +95,7 @@ public abstract class MatrixFilterBase : IFilter
         }
     }
 
-    private static void ApplyPlanar(Span<Color> pixels, Matrix5X5 matrix, Span<float> planar)
+    private static void ApplyPlanar(Span<Color> pixels, Matrix5x5 matrix, Span<float> planar)
     {
         int rowWidth = pixels.Length;
         var r = planar.Slice(0, rowWidth);
@@ -106,10 +106,10 @@ public abstract class MatrixFilterBase : IFilter
         for (int j = 0; j < rowWidth; ++j)
         {
             var c = pixels[j];
-            r[j] = c.Red / 255f;
-            g[j] = c.Green / 255f;
-            b[j] = c.Blue / 255f;
-            a[j] = c.Alpha / 255f;
+            r[j] = c.R / 255f;
+            g[j] = c.G / 255f;
+            b[j] = c.B / 255f;
+            a[j] = c.A / 255f;
         }
 
         int simdWidth = Vector<float>.Count;
@@ -186,7 +186,7 @@ public abstract class MatrixFilterBase : IFilter
 
         for (int j = 0; j < rowWidth; ++j)
         {
-            pixels[j].IntData =
+            pixels[j].Packed =
                 (byte)r[j]
                 | ((uint)(byte)g[j] << 8)
                 | ((uint)(byte)b[j] << 16)

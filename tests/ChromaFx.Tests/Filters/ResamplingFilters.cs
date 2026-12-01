@@ -23,13 +23,13 @@ public class ResamplingFilters : FilterTestBaseClass
         { "ResizeCanvas-UpperLeft-100x100", new ResizeCanvas(100, 100), default },
         {
             "ResizeCanvas-Center-100x100",
-            new ResizeCanvas(100, 100, ResizeOptions.Center),
+            new ResizeCanvas(100, 100, ResizeAnchor.Center),
             default
         },
         { "ResizeCanvas-UpperLeft-2000x2000", new ResizeCanvas(2000, 2000), default },
         {
             "ResizeCanvas-Center-2000x2000",
-            new ResizeCanvas(2000, 2000, ResizeOptions.Center),
+            new ResizeCanvas(2000, 2000, ResizeAnchor.Center),
             default
         },
         { "Scale-Partial", new AffineScale(2000, 2000), new Rectangle(100, 100, 500, 500) },

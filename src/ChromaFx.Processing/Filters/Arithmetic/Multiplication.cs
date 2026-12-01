@@ -34,6 +34,6 @@ public class Multiplication(Image secondImage) : ArithmeticFilterBase(secondImag
     protected override void ProcessRow(Span<Color> destination, ReadOnlySpan<Color> source)
     {
         for (var i = 0; i < destination.Length; ++i)
-            destination[i].Multiply(source[i]);
+            destination[i] = destination[i] * source[i];
     }
 }

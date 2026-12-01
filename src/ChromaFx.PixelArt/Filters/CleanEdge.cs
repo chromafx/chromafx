@@ -50,7 +50,7 @@ public class CleanEdge : IFilter
         LineWidth = lineWidth;
         SimilarThreshold = similarThreshold;
         HighestColor =
-            highestColor.IntData == 0 && highestColor.Alpha == 0
+            highestColor.Packed == 0 && highestColor.A == 0
                 ? Color.White
                 : highestColor;
     }
@@ -83,9 +83,9 @@ public class CleanEdge : IFilter
         var dstH = srcH * Scale;
         var output = new Color[dstW * dstH];
         var highest = new Vector3(
-            HighestColor.Red / 255f,
-            HighestColor.Green / 255f,
-            HighestColor.Blue / 255f
+            HighestColor.R / 255f,
+            HighestColor.G / 255f,
+            HighestColor.B / 255f
         );
 
         CleanEdgeCore.Upscale(

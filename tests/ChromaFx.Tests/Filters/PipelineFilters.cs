@@ -25,7 +25,7 @@ public class PipelineFilters : FilterTestBaseClass
             "Pipeline-RC-Greyscale",
             new ProcessingPipeline(true)
                 .AddFilter(new RobertsCross())
-                .AddFilter(new Greyscale601()),
+                .AddFilter(new Grayscale601()),
             default
         },
         {
@@ -39,7 +39,7 @@ public class PipelineFilters : FilterTestBaseClass
             "Pipeline-RC-Greyscale-Partial",
             new ProcessingPipeline(true)
                 .AddFilter(new RobertsCross())
-                .AddFilter(new Greyscale601()),
+                .AddFilter(new Grayscale601()),
             new Rectangle(100, 100, 500, 500)
         },
         {

@@ -190,10 +190,10 @@ static int MaxChannelDelta(Image a, Image b)
         var rb = b.GetRowSpan(y);
         for (var x = 0; x < a.Width; x++)
         {
-            max = Math.Max(max, Math.Abs(ra[x].Red - rb[x].Red));
-            max = Math.Max(max, Math.Abs(ra[x].Green - rb[x].Green));
-            max = Math.Max(max, Math.Abs(ra[x].Blue - rb[x].Blue));
-            max = Math.Max(max, Math.Abs(ra[x].Alpha - rb[x].Alpha));
+            max = Math.Max(max, Math.Abs(ra[x].R - rb[x].R));
+            max = Math.Max(max, Math.Abs(ra[x].G - rb[x].G));
+            max = Math.Max(max, Math.Abs(ra[x].B - rb[x].B));
+            max = Math.Max(max, Math.Abs(ra[x].A - rb[x].A));
         }
     }
 

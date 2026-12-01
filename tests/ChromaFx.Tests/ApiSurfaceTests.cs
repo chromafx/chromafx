@@ -160,7 +160,7 @@ public class ApiSurfaceTests
     public void AnimationToByteArrayRoundTripsGif()
     {
         var red = new Image(4, 4);
-        red.Buffer.Fill(Color.RedColor);
+        red.Fill(Color.Red);
         var animation = new Animation([red], [20]) { RepeatCount = 1 };
         var bytes = animation.ToByteArray(ManagedFormats.Gif);
         Assert.True(bytes.Length > 6);
@@ -235,8 +235,8 @@ public class ApiSurfaceTests
     {
         var red = new Image(8, 8);
         var blue = new Image(8, 8);
-        red.Buffer.Fill(Color.RedColor);
-        blue.Buffer.Fill(Color.BlueColor);
+        red.Fill(Color.Red);
+        blue.Fill(Color.Blue);
 
         var animation = new Animation([red, blue], [10, 40]) { RepeatCount = 3 };
         using var stream = new MemoryStream();
@@ -255,8 +255,8 @@ public class ApiSurfaceTests
     {
         var red = new Image(4, 4);
         var blue = new Image(4, 4);
-        red.Buffer.Fill(Color.RedColor);
-        blue.Buffer.Fill(Color.BlueColor);
+        red.Fill(Color.Red);
+        blue.Fill(Color.Blue);
 
         var animation = new Animation([red, blue], [5, 5]) { RepeatCount = 0 };
         var bytes = animation.ToByteArray(ManagedFormats.Gif);
@@ -287,7 +287,7 @@ public class ApiSurfaceTests
     public void AnimationToBase64StringRoundTripsGifHeader()
     {
         var red = new Image(2, 2);
-        red.Buffer.Fill(Color.RedColor);
+        red.Fill(Color.Red);
         var animation = new Animation([red], [10]) { RepeatCount = 1 };
         var b64 = animation.ToBase64String(ManagedFormats.Gif);
         var bytes = Convert.FromBase64String(b64);

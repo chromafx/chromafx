@@ -174,9 +174,9 @@ public abstract class ConvolutionBase : IFilter
                                     var tempPixel = tempPixels[
                                         (yCurrent + y) * stride + x + xCurrent
                                     ];
-                                    sumR += matrixValue * tempPixel.Red;
-                                    sumG += matrixValue * tempPixel.Green;
-                                    sumB += matrixValue * tempPixel.Blue;
+                                    sumR += matrixValue * tempPixel.R;
+                                    sumG += matrixValue * tempPixel.G;
+                                    sumB += matrixValue * tempPixel.B;
                                     weight += matrixValue;
                                 }
                                 ++matrixOffset;
@@ -200,9 +200,9 @@ public abstract class ConvolutionBase : IFilter
                             sumB = sumB / weight + offset;
 
                             ref var outPx = ref outRow[x];
-                            outPx.Red = (byte)Math.Clamp(sumR, 0, 255);
-                            outPx.Green = (byte)Math.Clamp(sumG, 0, 255);
-                            outPx.Blue = (byte)Math.Clamp(sumB, 0, 255);
+                            outPx.R = (byte)Math.Clamp(sumR, 0, 255);
+                            outPx.G = (byte)Math.Clamp(sumG, 0, 255);
+                            outPx.B = (byte)Math.Clamp(sumB, 0, 255);
                         }
                     }
                 }

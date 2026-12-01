@@ -64,13 +64,13 @@ public sealed class Plasma(float strength = 1f, float scale = 0.08f, float time 
                     var plasma = Palette(v);
                     ref var p = ref row[x];
                     if (amount >= 1f)
-                        p = new Color(plasma.Red, plasma.Green, plasma.Blue, p.Alpha);
+                        p = new Color(plasma.R, plasma.G, plasma.B, p.A);
                     else
                         p = new Color(
-                            (byte)(p.Red + (plasma.Red - p.Red) * amount + 0.5f),
-                            (byte)(p.Green + (plasma.Green - p.Green) * amount + 0.5f),
-                            (byte)(p.Blue + (plasma.Blue - p.Blue) * amount + 0.5f),
-                            p.Alpha
+                            (byte)(p.R + (plasma.R - p.R) * amount + 0.5f),
+                            (byte)(p.G + (plasma.G - p.G) * amount + 0.5f),
+                            (byte)(p.B + (plasma.B - p.B) * amount + 0.5f),
+                            p.A
                         );
                 }
             }

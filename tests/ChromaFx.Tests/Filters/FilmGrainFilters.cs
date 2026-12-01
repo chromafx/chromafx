@@ -64,8 +64,8 @@ public class FilmGrainFilters
             for (var x = 0; x < image.Width; x++)
             {
                 var c = row[x];
-                Assert.Equal(c.Red, c.Green);
-                Assert.Equal(c.Green, c.Blue);
+                Assert.Equal(c.R, c.G);
+                Assert.Equal(c.G, c.B);
             }
         }
     }
@@ -102,7 +102,7 @@ public class FilmGrainFilters
     }
 
     private static int ChannelAbsDelta(Color a, Color b) =>
-        Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue);
+        Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
 
     private static Image Solid(byte r, byte g, byte b, int w, int h)
     {

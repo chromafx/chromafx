@@ -191,7 +191,7 @@ public static class TerminalArtExtensions
         );
         var colorHeight = useHalfBlocks ? layout.ContentHeight * 2 : layout.ContentHeight;
         var bg = options.BackgroundColor;
-        var background = new Color(bg.Red, bg.Green, bg.Blue, 255);
+        var background = new Color(bg.R, bg.G, bg.B, 255);
         var colorMode = options.ColorMode;
 
         destination.EnsureCapacity(
@@ -313,10 +313,10 @@ public static class TerminalArtExtensions
 
     private static Color ResolveAsciiBackground(AsciiArtOptions options)
     {
-        if (options.BackgroundColor.IntData != 0)
+        if (options.BackgroundColor.Packed != 0)
         {
             var c = options.BackgroundColor;
-            return new Color(c.Red, c.Green, c.Blue, 255);
+            return new Color(c.R, c.G, c.B, 255);
         }
 
         return options.Invert ? new Color(0, 0, 0, 255) : new Color(255, 255, 255, 255);
@@ -329,7 +329,7 @@ public static class TerminalArtExtensions
         bool invert
     )
     {
-        var luminance = (77 * color.Red + 150 * color.Green + 29 * color.Blue) >> 8;
+        var luminance = (77 * color.R + 150 * color.G + 29 * color.B) >> 8;
         var characterIndex = (luminance * lastIndex + 127) / 255;
         if ((uint)characterIndex > (uint)lastIndex)
             characterIndex = lastIndex;

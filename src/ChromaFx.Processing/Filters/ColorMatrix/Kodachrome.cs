@@ -31,7 +31,7 @@ public class Kodachrome : MatrixFilterBase
     /// <value>
     /// The matrix.
     /// </value>
-    public override Matrix5X5 Matrix =>
+    public override Matrix5x5 Matrix =>
         new(
             0.6997023f,
             0f,

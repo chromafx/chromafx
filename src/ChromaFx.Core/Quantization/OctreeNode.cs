@@ -127,9 +127,9 @@ internal sealed class OctreeNode
     public void Increment(Color pixel)
     {
         _pixelCount++;
-        _red += pixel.Red;
-        _green += pixel.Green;
-        _blue += pixel.Blue;
+        _red += pixel.R;
+        _green += pixel.G;
+        _blue += pixel.B;
     }
 
     /// <summary>Collapses children into this node and returns the leaf-count delta.</summary>

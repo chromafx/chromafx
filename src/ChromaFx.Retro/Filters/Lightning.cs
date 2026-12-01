@@ -94,10 +94,10 @@ public sealed class Lightning(int seed = 42, float strength = 0.9f, int bolts = 
                             continue;
                         ref var p = ref row[x];
                         p = new Color(
-                            Clamp(p.Red + g * 180f),
-                            Clamp(p.Green + g * 210f),
-                            Clamp(p.Blue + g * 255f),
-                            p.Alpha
+                            Clamp(p.R + g * 180f),
+                            Clamp(p.G + g * 210f),
+                            Clamp(p.B + g * 255f),
+                            p.A
                         );
                     }
                 }

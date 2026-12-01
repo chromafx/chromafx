@@ -104,10 +104,10 @@ public sealed class LensFlare(float centerX = 0.32f, float centerY = 0.28f, floa
                     addG *= amount;
                     addB *= amount;
                     p = new Color(
-                        ClampByte(p.Red + addR * 255f),
-                        ClampByte(p.Green + addG * 255f),
-                        ClampByte(p.Blue + addB * 255f),
-                        p.Alpha
+                        ClampByte(p.R + addR * 255f),
+                        ClampByte(p.G + addG * 255f),
+                        ClampByte(p.B + addB * 255f),
+                        p.A
                     );
                 }
             }

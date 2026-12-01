@@ -105,7 +105,7 @@ public class RgbHistogram : IHistogram
     /// <returns>The resulting color</returns>
     public Color EqualizeColor(Color color)
     {
-        return new Color((byte)R[color.Red], (byte)G[color.Green], (byte)B[color.Blue]);
+        return new Color((byte)R[color.R], (byte)G[color.G], (byte)B[color.B]);
     }
 
     /// <summary>
@@ -125,9 +125,9 @@ public class RgbHistogram : IHistogram
         Array.Clear(B, 0, B.Length);
         for (var x = 0; x < colors.Length; ++x)
         {
-            ++R[colors[x].Red];
-            ++G[colors[x].Green];
-            ++B[colors[x].Blue];
+            ++R[colors[x].R];
+            ++G[colors[x].G];
+            ++B[colors[x].B];
         }
         return this;
     }
@@ -151,9 +151,9 @@ public class RgbHistogram : IHistogram
             for (var x = 0; x < image.Width; ++x)
             {
                 var pixel = row[x];
-                ++R[pixel.Red];
-                ++G[pixel.Green];
-                ++B[pixel.Blue];
+                ++R[pixel.R];
+                ++G[pixel.G];
+                ++B[pixel.B];
             }
         }
 

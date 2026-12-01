@@ -56,7 +56,6 @@ float characterAspect;
 if (probed)
 {
     characterAspect = cellH / (float)cellW;
-    TerminalCellMetrics.SetCachedCharacterAspect(characterAspect, cellW, cellH);
 }
 else
 {

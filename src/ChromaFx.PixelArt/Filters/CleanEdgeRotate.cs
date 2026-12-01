@@ -57,7 +57,7 @@ public class CleanEdgeRotate(
     public float Degrees { get; } = degrees;
 
     /// <summary>Fill for out-of-bounds samples (opaque black when ctor default).</summary>
-    public Color EmptyColor { get; } = emptyColor.IntData == 0 ? OpaqueBlack : emptyColor;
+    public Color EmptyColor { get; } = emptyColor.Packed == 0 ? OpaqueBlack : emptyColor;
 
     /// <summary>How far edges spread into neighbors.</summary>
     public float LineWidth { get; } = lineWidth;
@@ -67,7 +67,7 @@ public class CleanEdgeRotate(
 
     /// <summary>Color preferred in overlap priority (closer colors win).</summary>
     public Color HighestColor { get; } =
-            highestColor.IntData == 0 && highestColor.Alpha == 0
+            highestColor.Packed == 0 && highestColor.A == 0
                 ? Color.White
                 : highestColor;
 
@@ -111,9 +111,9 @@ public class CleanEdgeRotate(
         var srcCx = srcW / 2.0;
         var srcCy = srcH / 2.0;
         var highest = new Vector3(
-            HighestColor.Red / 255f,
-            HighestColor.Green / 255f,
-            HighestColor.Blue / 255f
+            HighestColor.R / 255f,
+            HighestColor.G / 255f,
+            HighestColor.B / 255f
         );
         var empty = EmptyColor;
         var lineWidth = LineWidth;

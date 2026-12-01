@@ -59,7 +59,7 @@ public sealed class PageCurl(
         var w = image.Width;
         var h = image.Height;
         var paper =
-            Underside.Alpha == 0 && Underside.Red == 0 && Underside.Green == 0 && Underside.Blue == 0
+            Underside.A == 0 && Underside.R == 0 && Underside.G == 0 && Underside.B == 0
                 ? new Color(232, 220, 198)
                 : Underside;
 
@@ -90,10 +90,10 @@ public sealed class PageCurl(
                         // Revealed underside + soft shadow near the fold.
                         var shadow = Math.Clamp((progress - along) / (band * 2f), 0f, 1f);
                         row[x] = new Color(
-                            (byte)(paper.Red * (1f - shadow * 0.35f)),
-                            (byte)(paper.Green * (1f - shadow * 0.35f)),
-                            (byte)(paper.Blue * (1f - shadow * 0.35f)),
-                            src.Alpha
+                            (byte)(paper.R * (1f - shadow * 0.35f)),
+                            (byte)(paper.G * (1f - shadow * 0.35f)),
+                            (byte)(paper.B * (1f - shadow * 0.35f)),
+                            src.A
                         );
                         continue;
                     }
@@ -124,20 +124,20 @@ public sealed class PageCurl(
                     // Highlight on the tube + shade the underside of the roll.
                     var highlight = MathF.Pow(MathF.Max(0f, lift), 1.5f);
                     var shade = Math.Clamp(1f - lift * 0.45f, 0.55f, 1f);
-                    var r = curled.Red * shade + highlight * 40f;
-                    var g = curled.Green * shade + highlight * 36f;
-                    var b = curled.Blue * shade + highlight * 30f;
+                    var r = curled.R * shade + highlight * 40f;
+                    var g = curled.G * shade + highlight * 36f;
+                    var b = curled.B * shade + highlight * 30f;
 
                     // Mix a little underside near the peel.
                     if (local < 0.35f)
                     {
                         var u = 1f - local / 0.35f;
-                        r = r * (1f - u * 0.5f) + paper.Red * u * 0.5f;
-                        g = g * (1f - u * 0.5f) + paper.Green * u * 0.5f;
-                        b = b * (1f - u * 0.5f) + paper.Blue * u * 0.5f;
+                        r = r * (1f - u * 0.5f) + paper.R * u * 0.5f;
+                        g = g * (1f - u * 0.5f) + paper.G * u * 0.5f;
+                        b = b * (1f - u * 0.5f) + paper.B * u * 0.5f;
                     }
 
-                    row[x] = new Color(Clamp(r), Clamp(g), Clamp(b), src.Alpha);
+                    row[x] = new Color(Clamp(r), Clamp(g), Clamp(b), src.A);
                 }
             }
         );

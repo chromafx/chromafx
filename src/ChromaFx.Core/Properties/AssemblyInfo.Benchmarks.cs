@@ -20,6 +20,8 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("ChromaFx.Processing")]
 [assembly: InternalsVisibleTo("ChromaFx.IO")]
 [assembly: InternalsVisibleTo("ChromaFx.Native")]
+[assembly: InternalsVisibleTo("ChromaFx.Retro")]
+[assembly: InternalsVisibleTo("ChromaFx.PixelArt")]
 [assembly: InternalsVisibleTo("ChromaFx.Tests")]
 [assembly: InternalsVisibleTo("ChromaLab")]
 [assembly: InternalsVisibleTo("ChromaLab.Tests")]

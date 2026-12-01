@@ -20,7 +20,7 @@ namespace ChromaFx.Core;
 /// <summary>
 /// Float extensions
 /// </summary>
-public static class FloatExtensions
+internal static class FloatExtensions
 {
     /// <summary>
     /// Clamps the value based on the minimum and maximum specified.

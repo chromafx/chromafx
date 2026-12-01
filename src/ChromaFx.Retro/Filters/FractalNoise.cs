@@ -78,16 +78,16 @@ public sealed class FractalNoise(
                 var nRow = noiseImg.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
-                    var n = nRow[x].Red / 255f;
+                    var n = nRow[x].R / 255f;
                     var nr = n * 0.75f + 0.1f;
                     var ng = n * 0.7f + 0.12f;
                     var nb = n * 0.85f + 0.15f;
                     ref var p = ref row[x];
                     p = new Color(
-                        (byte)(p.Red + (nr * 255f - p.Red) * amount + 0.5f),
-                        (byte)(p.Green + (ng * 255f - p.Green) * amount + 0.5f),
-                        (byte)(p.Blue + (nb * 255f - p.Blue) * amount + 0.5f),
-                        p.Alpha
+                        (byte)(p.R + (nr * 255f - p.R) * amount + 0.5f),
+                        (byte)(p.G + (ng * 255f - p.G) * amount + 0.5f),
+                        (byte)(p.B + (nb * 255f - p.B) * amount + 0.5f),
+                        p.A
                     );
                 }
             }

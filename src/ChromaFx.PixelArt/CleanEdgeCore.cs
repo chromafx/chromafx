@@ -667,7 +667,7 @@ internal static class CleanEdgeCore
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector4 ToVec(Color c) =>
-        new(c.Red / 255f, c.Green / 255f, c.Blue / 255f, c.Alpha / 255f);
+        new(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Color FromVec(Vector4 v) =>

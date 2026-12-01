@@ -57,8 +57,8 @@ public class NoiseJitterFilters
             {
                 var c = row[x];
                 Assert.True(
-                    (c.Red == 0 && c.Green == 0 && c.Blue == 0)
-                        || (c.Red == 255 && c.Green == 255 && c.Blue == 255)
+                    (c.R == 0 && c.G == 0 && c.B == 0)
+                        || (c.R == 255 && c.G == 255 && c.B == 255)
                 );
             }
         }

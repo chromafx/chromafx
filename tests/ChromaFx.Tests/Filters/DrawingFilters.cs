@@ -18,7 +18,7 @@ public class DrawingFilters : FilterTestBaseClass
             { "DrawingLine", new Line(Color.Fuchsia, 0, 0, 500, 1000), default },
             {
                 "DrawingRectangle",
-                new Processing.Filters.Drawing.Rectangle(
+                new Processing.Filters.Drawing.DrawRectangle(
                     Color.Fuchsia,
                     false,
                     new Processing.Numerics.Rectangle(0, 0, 500, 1000)
@@ -37,7 +37,7 @@ public class DrawingFilters : FilterTestBaseClass
             },
             {
                 "Fill-Purple",
-                new Processing.Filters.Drawing.Rectangle(
+                new Processing.Filters.Drawing.DrawRectangle(
                     new Color(127, 0, 127, 255),
                     true,
                     new Processing.Numerics.Rectangle(100, 100, 500, 500)
@@ -106,7 +106,7 @@ public class DrawingFilters : FilterTestBaseClass
     public void FilledRectangle_SemiTransparent_Blends()
     {
         var image = Solid(4, 4, new Color(0, 0, 255, 255));
-        new Processing.Filters.Drawing.Rectangle(
+        new Processing.Filters.Drawing.DrawRectangle(
             new Color(255, 0, 0, 128),
             true,
             new Processing.Numerics.Rectangle(0, 0, 4, 4)
@@ -138,9 +138,9 @@ public class DrawingFilters : FilterTestBaseClass
 
     private static void AssertBlended(Color p)
     {
-        Assert.NotEqual(255, p.Red);
-        Assert.NotEqual(0, p.Blue);
-        Assert.True(p.Red > 100 && p.Red < 160);
-        Assert.True(p.Blue > 100 && p.Blue < 160);
+        Assert.NotEqual(255, p.R);
+        Assert.NotEqual(0, p.B);
+        Assert.True(p.R > 100 && p.R < 160);
+        Assert.True(p.B > 100 && p.B < 160);
     }
 }

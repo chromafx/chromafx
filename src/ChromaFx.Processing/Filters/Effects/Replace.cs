@@ -74,10 +74,10 @@ public class Replace(Color sourceColor, Color targetColor, float epsilon) : IFil
                 for (var x = left; x < right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    int dr = pixel.Red - source.Red;
-                    int dg = pixel.Green - source.Green;
-                    int db = pixel.Blue - source.Blue;
-                    int da = pixel.Alpha - source.Alpha;
+                    int dr = pixel.R - source.R;
+                    int dg = pixel.G - source.G;
+                    int db = pixel.B - source.B;
+                    int da = pixel.A - source.A;
                     double distSq =
                         (double)dr * dr + (double)dg * dg + (double)db * db + (double)da * da;
                     if (distSq < epsilonSq)

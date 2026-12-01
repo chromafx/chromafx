@@ -25,12 +25,12 @@ namespace ChromaFx.Core;
 /// Prefer <see cref="GetRowSpan"/> over flat <c>y * Width + x</c> indexing;
 /// use <c>y * Stride + x</c> when indexing <see cref="Span"/>.
 /// </summary>
-public sealed class PixelBuffer
+internal sealed class PixelBuffer
 {
     /// <summary>
     /// Row alignment in pixels (8 × 4 bytes = 32-byte rows when width is unaligned).
     /// </summary>
-    public const int StrideAlignment = 8;
+    internal const int StrideAlignment = 8;
 
     private readonly Color[] _pixels;
 
@@ -119,7 +119,7 @@ public sealed class PixelBuffer
     /// <summary>
     /// Returns the full storage row including padding (length = <see cref="Stride"/>).
     /// </summary>
-    public Span<Color> GetRowSpanPadded(int y)
+    internal Span<Color> GetRowSpanPadded(int y)
     {
         if ((uint)y >= (uint)Height)
             throw new ArgumentOutOfRangeException(nameof(y));
@@ -178,7 +178,7 @@ public sealed class PixelBuffer
     /// <summary>
     /// Aligns a width up to <see cref="StrideAlignment"/> pixels.
     /// </summary>
-    public static int AlignStride(int width)
+    internal static int AlignStride(int width)
     {
         if (width < 1)
             width = 1;

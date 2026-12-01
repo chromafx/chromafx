@@ -118,9 +118,9 @@ public class AdaptiveEqualize(int radius, Func<IHistogram> histogram = null) : I
                         var row = image.GetRowSpan(y);
                         var resultColor = tempHistogram.EqualizeColor(row[x]);
 
-                        row[x].Red = resultColor.Red;
-                        row[x].Green = resultColor.Green;
-                        row[x].Blue = resultColor.Blue;
+                        row[x].R = resultColor.R;
+                        row[x].G = resultColor.G;
+                        row[x].B = resultColor.B;
                     }
 
                     return local;
@@ -172,9 +172,9 @@ public class AdaptiveEqualize(int radius, Func<IHistogram> histogram = null) : I
             var total =
                 (Math.Min(width, x + radius) - Math.Max(0, x - radius)) * (rowEnd - rowStart);
             var color = source[y * width + x];
-            row[x].Red = EqualizeValue(histogram[..256], color.Red, total);
-            row[x].Green = EqualizeValue(histogram.Slice(256, 256), color.Green, total);
-            row[x].Blue = EqualizeValue(histogram.Slice(512, 256), color.Blue, total);
+            row[x].R = EqualizeValue(histogram[..256], color.R, total);
+            row[x].G = EqualizeValue(histogram.Slice(256, 256), color.G, total);
+            row[x].B = EqualizeValue(histogram.Slice(512, 256), color.B, total);
         }
     }
 
@@ -191,9 +191,9 @@ public class AdaptiveEqualize(int radius, Func<IHistogram> histogram = null) : I
         for (var y = rowStart; y < rowEnd; ++y)
         {
             var pixel = source[y * width + column];
-            histogram[pixel.Red] += delta;
-            histogram[256 + pixel.Green] += delta;
-            histogram[512 + pixel.Blue] += delta;
+            histogram[pixel.R] += delta;
+            histogram[256 + pixel.G] += delta;
+            histogram[512 + pixel.B] += delta;
         }
     }
 

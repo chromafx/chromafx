@@ -22,7 +22,7 @@ namespace ChromaFx.Core.Quantization;
 /// <summary>
 /// Octree palette builder operating on <see cref="Color"/> (shared by GIF encode and Processing Quantize).
 /// </summary>
-public sealed class Octree
+internal sealed class Octree
 {
     private static readonly int[] Mask = [0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01];
 
@@ -114,10 +114,10 @@ public sealed class Octree
     internal static int ChildIndex(Color pixel, int level)
     {
         var shift = 7 - level;
-        return ((pixel.Red & Mask[level]) >> (shift - 2))
-            | ((pixel.Green & Mask[level]) >> (shift - 1))
-            | ((pixel.Blue & Mask[level]) >> shift);
+        return ((pixel.R & Mask[level]) >> (shift - 2))
+            | ((pixel.G & Mask[level]) >> (shift - 1))
+            | ((pixel.B & Mask[level]) >> shift);
     }
 
-    private static int Pack(Color c) => (c.Red << 16) | (c.Green << 8) | c.Blue;
+    private static int Pack(Color c) => (c.R << 16) | (c.G << 8) | c.B;
 }

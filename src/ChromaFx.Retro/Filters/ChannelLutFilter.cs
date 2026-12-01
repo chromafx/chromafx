@@ -55,15 +55,15 @@ internal static class ChannelLutFilter
                     if (useDither)
                     {
                         var bias = biases[(y & mask) * side + (x & mask)];
-                        pixel.Red = lut[(byte)Math.Clamp(pixel.Red + bias, 0, 255)];
-                        pixel.Green = lut[(byte)Math.Clamp(pixel.Green + bias, 0, 255)];
-                        pixel.Blue = lut[(byte)Math.Clamp(pixel.Blue + bias, 0, 255)];
+                        pixel.R = lut[(byte)Math.Clamp(pixel.R + bias, 0, 255)];
+                        pixel.G = lut[(byte)Math.Clamp(pixel.G + bias, 0, 255)];
+                        pixel.B = lut[(byte)Math.Clamp(pixel.B + bias, 0, 255)];
                     }
                     else
                     {
-                        pixel.Red = lut[pixel.Red];
-                        pixel.Green = lut[pixel.Green];
-                        pixel.Blue = lut[pixel.Blue];
+                        pixel.R = lut[pixel.R];
+                        pixel.G = lut[pixel.G];
+                        pixel.B = lut[pixel.B];
                     }
                 }
             }

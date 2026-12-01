@@ -46,24 +46,24 @@ internal static class AnsiSgr
             return;
         }
 
-        key = color.Red << 16 | color.Green << 8 | color.Blue;
+        key = color.R << 16 | color.G << 8 | color.B;
         if (lastKey == key)
             return;
         lastKey = key;
         builder.Append(isForeground ? "\u001b[38;2;" : "\u001b[48;2;");
-        builder.Append(color.Red);
+        builder.Append(color.R);
         builder.Append(';');
-        builder.Append(color.Green);
+        builder.Append(color.G);
         builder.Append(';');
-        builder.Append(color.Blue);
+        builder.Append(color.B);
         builder.Append('m');
     }
 
     public static int ToAnsi256Index(Color color)
     {
-        var r = color.Red;
-        var g = color.Green;
-        var b = color.Blue;
+        var r = color.R;
+        var g = color.G;
+        var b = color.B;
 
         if (r == g && g == b)
         {

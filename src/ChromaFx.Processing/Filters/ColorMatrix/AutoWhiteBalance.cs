@@ -67,7 +67,7 @@ public sealed class AutoWhiteBalance : IFilter
         };
 
         var matrix = new ColorMatrix(
-            new Matrix5X5(
+            new Matrix5x5(
                 gainR,
                 0,
                 0,
@@ -111,11 +111,11 @@ public sealed class AutoWhiteBalance : IFilter
             for (var x = bounds.Left; x < bounds.Right; x++)
             {
                 var c = row[x];
-                if (c.Alpha == 0)
+                if (c.A == 0)
                     continue;
-                sumR += c.Red;
-                sumG += c.Green;
-                sumB += c.Blue;
+                sumR += c.R;
+                sumG += c.G;
+                sumB += c.B;
                 count++;
             }
         }
@@ -143,9 +143,9 @@ public sealed class AutoWhiteBalance : IFilter
             for (var x = bounds.Left; x < bounds.Right; x++)
             {
                 var c = row[x];
-                if (c.Alpha == 0)
+                if (c.A == 0)
                     continue;
-                luminances.Add((byte)((77 * c.Red + 150 * c.Green + 29 * c.Blue) >> 8));
+                luminances.Add((byte)((77 * c.R + 150 * c.G + 29 * c.B) >> 8));
             }
         }
 
@@ -170,14 +170,14 @@ public sealed class AutoWhiteBalance : IFilter
             for (var x = bounds.Left; x < bounds.Right; x++)
             {
                 var c = row[x];
-                if (c.Alpha == 0)
+                if (c.A == 0)
                     continue;
-                var lum = (byte)((77 * c.Red + 150 * c.Green + 29 * c.Blue) >> 8);
+                var lum = (byte)((77 * c.R + 150 * c.G + 29 * c.B) >> 8);
                 if (lum < threshold)
                     continue;
-                sumR += c.Red;
-                sumG += c.Green;
-                sumB += c.Blue;
+                sumR += c.R;
+                sumG += c.G;
+                sumB += c.B;
                 count++;
             }
         }

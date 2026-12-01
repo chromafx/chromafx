@@ -185,7 +185,7 @@ internal static class IcoCodec
         for (var i = 0; i < colors; i++)
         {
             var p = headerSize + i * 4;
-            palette[i] = new Color(payload[p + 2], payload[p + 1], payload[p], 255).IntData;
+            palette[i] = new Color(payload[p + 2], payload[p + 1], payload[p], 255).Packed;
         }
 
         var image = new Image(width, height);
@@ -203,7 +203,7 @@ internal static class IcoCodec
                     24 => Read24(payload, rowStart + x * 3),
                     _ => FromPalette(payload, palette, rowStart, x, bitCount),
                 };
-                if (bitCount == 32 && dest[x].Alpha != 0)
+                if (bitCount == 32 && dest[x].A != 0)
                     anyAlpha = true;
             }
         }
@@ -235,7 +235,7 @@ internal static class IcoCodec
         };
         if ((uint)index >= (uint)palette.Length)
             throw new ImageException("ICO palette index is out of range.");
-        var color = new Color { IntData = palette[index] };
+        var color = new Color { Packed = palette[index] };
         return color;
     }
 
@@ -256,9 +256,9 @@ internal static class IcoCodec
                 var mask = payload[andOffset + sourceRow * andStride + (x >> 3)];
                 var transparent = ((mask >> (7 - (x & 7))) & 1) != 0;
                 if (transparent)
-                    dest[x].Alpha = 0;
+                    dest[x].A = 0;
                 else if (forceOpaque)
-                    dest[x].Alpha = 255;
+                    dest[x].A = 255;
             }
         }
     }

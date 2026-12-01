@@ -272,16 +272,16 @@ public class NativeCodecTests
             Assert.True(anim.GetFrameDelayCs(0) >= 0);
             Assert.True(anim.GetFrameDelayCs(1) >= 0);
             // Solid red then solid blue (fixtures from gen_anim_fixtures).
-            Assert.Equal(255, anim[0][0, 0].Red);
-            Assert.Equal(0, anim[0][0, 0].Blue);
-            Assert.Equal(0, anim[1][0, 0].Red);
-            Assert.Equal(255, anim[1][0, 0].Blue);
+            Assert.Equal(255, anim[0][0, 0].R);
+            Assert.Equal(0, anim[0][0, 0].B);
+            Assert.Equal(0, anim[1][0, 0].R);
+            Assert.Equal(255, anim[1][0, 0].B);
         }
 
         var frame0 = Image.Load(path);
         Assert.Equal(2, frame0.Width);
-        Assert.Equal(255, frame0[0, 0].Red);
-        Assert.Equal(0, frame0[0, 0].Blue);
+        Assert.Equal(255, frame0[0, 0].R);
+        Assert.Equal(0, frame0[0, 0].B);
     }
 
     private static Image RoundTrip(Image src, IImageEncoder encoder, IImageFormat format)
@@ -323,10 +323,10 @@ public class NativeCodecTests
             var got = actual.GetRowSpan(y);
             for (var x = 0; x < expected.Width; x++)
             {
-                Assert.True(Math.Abs(exp[x].Red - got[x].Red) <= maxChannelDelta);
-                Assert.True(Math.Abs(exp[x].Green - got[x].Green) <= maxChannelDelta);
-                Assert.True(Math.Abs(exp[x].Blue - got[x].Blue) <= maxChannelDelta);
-                Assert.True(Math.Abs(exp[x].Alpha - got[x].Alpha) <= maxChannelDelta);
+                Assert.True(Math.Abs(exp[x].R - got[x].R) <= maxChannelDelta);
+                Assert.True(Math.Abs(exp[x].G - got[x].G) <= maxChannelDelta);
+                Assert.True(Math.Abs(exp[x].B - got[x].B) <= maxChannelDelta);
+                Assert.True(Math.Abs(exp[x].A - got[x].A) <= maxChannelDelta);
             }
         }
     }

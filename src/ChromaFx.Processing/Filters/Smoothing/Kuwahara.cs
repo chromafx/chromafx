@@ -135,7 +135,7 @@ public class Kuwahara(int apertureRadius) : IFilter
             if (best < 0)
                 continue;
             var nBest = count[best];
-            var alpha = image.GetRowSpan(y)[x].Alpha;
+            var alpha = image.GetRowSpan(y)[x].A;
             result[y * width + x] = new Color(
                 (byte)(sumR[best] / nBest),
                 (byte)(sumG[best] / nBest),
@@ -155,10 +155,10 @@ public class Kuwahara(int apertureRadius) : IFilter
             {
                 var sample = row[x];
                 // Rec. 709-ish integer luminance in 0..255.
-                var lum = (uint)((77 * sample.Red + 150 * sample.Green + 29 * sample.Blue) >> 8);
-                sums[x + 1] += sample.Red;
-                sums[stride + x + 1] += sample.Green;
-                sums[2 * stride + x + 1] += sample.Blue;
+                var lum = (uint)((77 * sample.R + 150 * sample.G + 29 * sample.B) >> 8);
+                sums[x + 1] += sample.R;
+                sums[stride + x + 1] += sample.G;
+                sums[2 * stride + x + 1] += sample.B;
                 sums[3 * stride + x + 1] += lum;
                 sums[4 * stride + x + 1] += lum * lum;
             }

@@ -73,7 +73,7 @@ public abstract class ShapeFilterBase(Color color) : IShape
         if (!targetLocation.Contains(x, y))
             return;
         var src = Color * brightness;
-        var alpha = src.Alpha / 255f;
+        var alpha = src.A / 255f;
         ref var dest = ref image.GetRowSpan(y)[x];
         dest = dest * (1f - alpha) + src * alpha;
     }

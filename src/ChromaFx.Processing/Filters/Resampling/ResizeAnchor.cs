@@ -20,7 +20,7 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// <summary>
 /// Resize options
 /// </summary>
-public enum ResizeOptions
+public enum ResizeAnchor
 {
     /// <summary>
     /// Keep the image in the upper left corner

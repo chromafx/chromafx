@@ -89,7 +89,7 @@ public sealed class EgaQuantize(
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     ref readonly var pixel = ref row[x];
-                    var idx = PackIndex(Lut[pixel.Red], Lut[pixel.Green], Lut[pixel.Blue]);
+                    var idx = PackIndex(Lut[pixel.R], Lut[pixel.G], Lut[pixel.B]);
                     Interlocked.Increment(ref counts[idx]);
                 }
             }
@@ -157,21 +157,21 @@ public sealed class EgaQuantize(
                     if (useDither)
                     {
                         var bias = biases[(y & mask) * side + (x & mask)];
-                        sr = Lut[(byte)Math.Clamp(pixel.Red + bias, 0, 255)];
-                        sg = Lut[(byte)Math.Clamp(pixel.Green + bias, 0, 255)];
-                        sb = Lut[(byte)Math.Clamp(pixel.Blue + bias, 0, 255)];
+                        sr = Lut[(byte)Math.Clamp(pixel.R + bias, 0, 255)];
+                        sg = Lut[(byte)Math.Clamp(pixel.G + bias, 0, 255)];
+                        sb = Lut[(byte)Math.Clamp(pixel.B + bias, 0, 255)];
                     }
                     else
                     {
-                        sr = Lut[pixel.Red];
-                        sg = Lut[pixel.Green];
-                        sb = Lut[pixel.Blue];
+                        sr = Lut[pixel.R];
+                        sg = Lut[pixel.G];
+                        sb = Lut[pixel.B];
                     }
 
                     var idx = PackIndex(sr, sg, sb);
-                    pixel.Red = remapR[idx];
-                    pixel.Green = remapG[idx];
-                    pixel.Blue = remapB[idx];
+                    pixel.R = remapR[idx];
+                    pixel.G = remapG[idx];
+                    pixel.B = remapB[idx];
                 }
             }
         );

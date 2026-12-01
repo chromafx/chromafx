@@ -21,62 +21,52 @@ using System.Runtime.InteropServices;
 namespace ChromaFx.Core.Colors;
 
 /// <summary>
-/// Color struct
+/// Packed RGBA8 color (mutable for in-place span writes).
 /// </summary>
 /// <seealso cref="IEquatable{Color}"/>
 [StructLayout(LayoutKind.Explicit)]
 public partial struct Color : IEquatable<Color>
 {
-    /// <summary>
-    /// The int data
-    /// </summary>
-    [FieldOffset(0)]
-    public uint IntData;
+    private static readonly float Epsilon = 0.01f;
 
     /// <summary>
-    /// The red
+    /// Packed RGBA as a little-endian <see cref="uint"/> (R in the low byte).
     /// </summary>
     [FieldOffset(0)]
-    public byte Red;
+    public uint Packed;
 
-    /// <summary>
-    /// The green
-    /// </summary>
+    /// <summary>Red channel.</summary>
+    [FieldOffset(0)]
+    public byte R;
+
+    /// <summary>Green channel.</summary>
     [FieldOffset(1)]
-    public byte Green;
+    public byte G;
 
-    /// <summary>
-    /// The blue
-    /// </summary>
+    /// <summary>Blue channel.</summary>
     [FieldOffset(2)]
-    public byte Blue;
+    public byte B;
 
-    /// <summary>
-    /// The alpha
-    /// </summary>
+    /// <summary>Alpha channel.</summary>
     [FieldOffset(3)]
-    public byte Alpha;
+    public byte A;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Color"/> struct.
     /// </summary>
-    /// <param name="red">The red.</param>
-    /// <param name="green">The green.</param>
-    /// <param name="blue">The blue.</param>
-    /// <param name="alpha">The alpha.</param>
-    public Color(byte red, byte green = 0, byte blue = 0, byte alpha = 255)
+    public Color(byte r, byte g = 0, byte b = 0, byte a = 255)
     {
-        IntData = 0;
-        Red = red;
-        Green = green;
-        Blue = blue;
-        Alpha = alpha;
+        Packed = 0;
+        R = r;
+        G = g;
+        B = b;
+        A = a;
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Color"/> struct.
+    /// Initializes a new instance of the <see cref="Color"/> struct from a hex string
+    /// (<c>#RGB</c>, <c>#RGBA</c>, <c>#RRGGBB</c>, or <c>#AARRGGBB</c>).
     /// </summary>
-    /// <param name="hex">The hexadecimal.</param>
     /// <exception cref="ArgumentException">Hex value is not convertible</exception>
     public Color(string hex)
     {
@@ -112,110 +102,62 @@ public partial struct Color : IEquatable<Color>
         {
             throw new ArgumentException("Hex value is not convertible");
         }
-        IntData = 0;
-        Red = Convert.ToByte(hex.Substring(2, 2), 16);
-        Green = Convert.ToByte(hex.Substring(4, 2), 16);
-        Blue = Convert.ToByte(hex.Substring(6, 2), 16);
-        Alpha = Convert.ToByte(hex[..2], 16);
+        Packed = 0;
+        R = Convert.ToByte(hex.Substring(2, 2), 16);
+        G = Convert.ToByte(hex.Substring(4, 2), 16);
+        B = Convert.ToByte(hex.Substring(6, 2), 16);
+        A = Convert.ToByte(hex[..2], 16);
     }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Color"/> struct.
     /// </summary>
-    /// <param name="vector">The vector.</param>
     public Color(IReadOnlyList<byte> vector)
     {
-        IntData = 0;
-        Red = vector[0];
-        Green = vector[1];
-        Blue = vector[2];
-        Alpha = vector[3];
+        Packed = 0;
+        R = vector[0];
+        G = vector[1];
+        B = vector[2];
+        A = vector[3];
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Color"/> struct.
+    /// Initializes a new instance of the <see cref="Color"/> struct from packed RGBA.
     /// </summary>
-    /// <param name="data">The data.</param>
-    public Color(uint data)
+    public Color(uint packed)
     {
-        Red = 0;
-        Green = 0;
-        Blue = 0;
-        Alpha = 0;
-        IntData = data;
+        R = 0;
+        G = 0;
+        B = 0;
+        A = 0;
+        Packed = packed;
     }
 
     /// <summary>
     /// Averages the specified colors.
     /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The average color</returns>
-    public static Color Average(Color color1, Color color2)
-    {
-        return (color1 + color2) / 2;
-    }
-
-    /// <summary>
-    /// Performs an implicit conversion from <see cref="Color"/> to <see cref="Vector3"/>.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the conversion.</returns>
-    public static implicit operator byte[](Color color)
-    {
-        return [color.Red, color.Green, color.Blue, color.Alpha];
-    }
-
-    /// <summary>
-    /// Performs an implicit conversion from <see cref="string"/> to <see cref="Color"/>.
-    /// </summary>
-    /// <param name="hex">The hexadecimal value.</param>
-    /// <returns>The result of the conversion.</returns>
-    public static implicit operator Color(string hex)
-    {
-        return new Color(hex);
-    }
+    public static Color Average(Color color1, Color color2) => (color1 + color2) / 2;
 
     /// <summary>
     /// Performs an implicit conversion from <see cref="uint"/> to <see cref="Color"/>.
     /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the conversion.</returns>
-    public static implicit operator Color(uint color)
-    {
-        return new Color(color);
-    }
+    public static implicit operator Color(uint color) => new(color);
 
     /// <summary>
     /// Performs an implicit conversion from <see cref="Color"/> to <see cref="uint"/>.
     /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the conversion.</returns>
-    public static implicit operator uint(Color color)
-    {
-        return color.IntData;
-    }
+    public static implicit operator uint(Color color) => color.Packed;
 
     /// <summary>
-    /// Performs an implicit conversion from <see cref="Color"/> to <see cref="Vector4"/>.
+    /// Performs an implicit conversion from <see cref="Color"/> to <see cref="Vector4"/>
+    /// (channels normalized to 0–1).
     /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the conversion.</returns>
-    public static implicit operator Vector4(Color color)
-    {
-        return new Vector4(
-            color.Red / 255f,
-            color.Green / 255f,
-            color.Blue / 255f,
-            color.Alpha / 255f
-        );
-    }
+    public static implicit operator Vector4(Color color) =>
+        new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
 
     /// <summary>
     /// Performs an implicit conversion from <see cref="Vector4"/> to <see cref="Color"/>.
     /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the conversion.</returns>
     public static implicit operator Color(Vector4 color)
     {
         color = Vector4.Clamp(color, Vector4.Zero, Vector4.One);
@@ -227,639 +169,205 @@ public partial struct Color : IEquatable<Color>
         );
     }
 
-    /// <summary>
-    /// Implements the operator -.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator -(Color color1, Color color2)
-    {
-        return new Color(
-            (color1.Red - color2.Red).ToByte(),
-            (color1.Green - color2.Green).ToByte(),
-            (color1.Blue - color2.Blue).ToByte(),
-            (color1.Alpha - color2.Alpha).ToByte()
+    /// <inheritdoc cref="op_Subtraction(Color, Color)"/>
+    public static Color operator -(Color color1, Color color2) =>
+        new(
+            (color1.R - color2.R).ToByte(),
+            (color1.G - color2.G).ToByte(),
+            (color1.B - color2.B).ToByte(),
+            (color1.A - color2.A).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Subtracts the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Subtract(Color color)
-    {
-        Red = (Red - color.Red).ToByte();
-        Green = (Green - color.Green).ToByte();
-        Blue = (Blue - color.Blue).ToByte();
-        Alpha = (Alpha - color.Alpha).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Subtracts the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Subtract(byte factor)
-    {
-        Red = (Red - factor).ToByte();
-        Green = (Green - factor).ToByte();
-        Blue = (Blue - factor).ToByte();
-        Alpha = (Alpha - factor).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Adds the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Add(Color color)
-    {
-        Red = (Red + color.Red).ToByte();
-        Green = (Green + color.Green).ToByte();
-        Blue = (Blue + color.Blue).ToByte();
-        Alpha = (Alpha + color.Alpha).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Adds the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Add(byte factor)
-    {
-        Red = (Red + factor).ToByte();
-        Green = (Green + factor).ToByte();
-        Blue = (Blue + factor).ToByte();
-        Alpha = (Alpha + factor).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Nots this instance.
-    /// </summary>
-    /// <returns>This</returns>
-    public Color Not()
-    {
-        IntData = uint.MaxValue - IntData;
-        return this;
-    }
-
-    /// <summary>
-    /// Moduloes the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Modulo(byte factor)
-    {
-        if (factor == 0)
-            return this;
-        var scaledFactor = factor / 255f;
-        Red = (byte)(Red / 255f % scaledFactor * 255f);
-        Green = (byte)(Green / 255f % scaledFactor * 255f);
-        Blue = (byte)(Blue / 255f % scaledFactor * 255f);
-        Alpha = (byte)(Alpha / 255f % scaledFactor * 255f);
-        return this;
-    }
-
-    /// <summary>
-    /// Moduloes the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Modulo(Color color)
-    {
-        Red = color.Red == 0 ? Red : (byte)(Red / 255f % (color.Red / 255f) * 255f);
-        Green = color.Green == 0 ? Green : (byte)(Green / 255f % (color.Green / 255f) * 255f);
-        Blue = color.Blue == 0 ? Blue : (byte)(Blue / 255f % (color.Blue / 255f) * 255f);
-        Alpha = color.Alpha == 0 ? Alpha : (byte)(Alpha / 255f % (color.Alpha / 255f) * 255f);
-        return this;
-    }
-
-    /// <summary>
-    /// Multiplies the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Multiply(Color color)
-    {
-        Red = (Red / 255f * (color.Red / 255f) * 255f).ToByte();
-        Green = (Green / 255f * (color.Green / 255f) * 255f).ToByte();
-        Blue = (Blue / 255f * (color.Blue / 255f) * 255f).ToByte();
-        Alpha = (Alpha / 255f * (color.Alpha / 255f) * 255f).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Multiplies the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Multiply(float factor)
-    {
-        Red = (Red * factor).ToByte();
-        Green = (Green * factor).ToByte();
-        Blue = (Blue * factor).ToByte();
-        Alpha = (Alpha * factor).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Multiplies the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Multiply(byte factor)
-    {
-        var scaledFactor = factor / 255f;
-        Red = (Red / 255f * scaledFactor * 255f).ToByte();
-        Green = (Green / 255f * scaledFactor * 255f).ToByte();
-        Blue = (Blue / 255f * scaledFactor * 255f).ToByte();
-        Alpha = (Alpha / 255f * scaledFactor * 255f).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Ands the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color And(Color color)
-    {
-        IntData &= color.IntData;
-        return this;
-    }
-
-    /// <summary>
-    /// Ors the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Or(Color color)
-    {
-        IntData |= color.IntData;
-        return this;
-    }
-
-    /// <summary>
-    /// XOrs the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color XOr(Color color)
-    {
-        IntData ^= color.IntData;
-        return this;
-    }
-
-    /// <summary>
-    /// Implements the operator -.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator -(Color color1, byte factor)
-    {
-        return new Color(
-            (color1.Red - factor).ToByte(),
-            (color1.Green - factor).ToByte(),
-            (color1.Blue - factor).ToByte(),
-            (color1.Alpha - factor).ToByte()
+    /// <inheritdoc cref="op_Subtraction(Color, byte)"/>
+    public static Color operator -(Color color1, byte factor) =>
+        new(
+            (color1.R - factor).ToByte(),
+            (color1.G - factor).ToByte(),
+            (color1.B - factor).ToByte(),
+            (color1.A - factor).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Implements the operator -.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator -(byte factor, Color color1)
-    {
-        return new Color(
-            (factor - color1.Red).ToByte(),
-            (factor - color1.Green).ToByte(),
-            (factor - color1.Blue).ToByte(),
-            (factor - color1.Alpha).ToByte()
+    /// <inheritdoc cref="op_Subtraction(byte, Color)"/>
+    public static Color operator -(byte factor, Color color1) =>
+        new(
+            (factor - color1.R).ToByte(),
+            (factor - color1.G).ToByte(),
+            (factor - color1.B).ToByte(),
+            (factor - color1.A).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Implements the operator !.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator !(Color color)
-    {
-        return new Color(uint.MaxValue - color.IntData);
-    }
+    /// <summary>Bitwise invert of packed RGBA.</summary>
+    public static Color operator !(Color color) => new(uint.MaxValue - color.Packed);
 
-    /// <summary>
-    /// Implements the operator !=.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static bool operator !=(Color color1, Color color2)
-    {
-        return !(color1 == color2);
-    }
+    /// <summary>Inequality.</summary>
+    public static bool operator !=(Color color1, Color color2) => !(color1 == color2);
 
-    /// <summary>
-    /// Implements the operator %.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
+    /// <summary>Per-channel modulo with a byte factor.</summary>
     public static Color operator %(Color color1, byte factor)
     {
         if (factor == 0)
-            return new Color(color1.Red, color1.Green, color1.Blue, color1.Alpha);
+            return new Color(color1.R, color1.G, color1.B, color1.A);
         var scaledFactor = factor / 255f;
         return new Color(
-            (byte)(color1.Red / 255f % scaledFactor * 255f),
-            (byte)(color1.Green / 255f % scaledFactor * 255f),
-            (byte)(color1.Blue / 255f % scaledFactor * 255f),
-            (byte)(color1.Alpha / 255f % scaledFactor * 255f)
+            (byte)(color1.R / 255f % scaledFactor * 255f),
+            (byte)(color1.G / 255f % scaledFactor * 255f),
+            (byte)(color1.B / 255f % scaledFactor * 255f),
+            (byte)(color1.A / 255f % scaledFactor * 255f)
         );
     }
 
-    /// <summary>
-    /// Implements the operator %.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator %(Color color1, Color color2)
-    {
-        return new Color(
-            color2.Red == 0 ? color1.Red : (byte)(color1.Red / 255f % (color2.Red / 255f) * 255f),
-            color2.Green == 0
-                ? color1.Green
-                : (byte)(color1.Green / 255f % (color2.Green / 255f) * 255f),
-            color2.Blue == 0
-                ? color1.Blue
-                : (byte)(color1.Blue / 255f % (color2.Blue / 255f) * 255f),
-            color2.Alpha == 0
-                ? color1.Alpha
-                : (byte)(color1.Alpha / 255f % (color2.Alpha / 255f) * 255f)
+    /// <summary>Per-channel modulo with another color.</summary>
+    public static Color operator %(Color color1, Color color2) =>
+        new(
+            color2.R == 0 ? color1.R : (byte)(color1.R / 255f % (color2.R / 255f) * 255f),
+            color2.G == 0 ? color1.G : (byte)(color1.G / 255f % (color2.G / 255f) * 255f),
+            color2.B == 0 ? color1.B : (byte)(color1.B / 255f % (color2.B / 255f) * 255f),
+            color2.A == 0 ? color1.A : (byte)(color1.A / 255f % (color2.A / 255f) * 255f)
         );
-    }
 
-    /// <summary>
-    /// Implements the operator *.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator *(Color color1, Color color2)
-    {
-        return new Color(
-            (color1.Red / 255f * (color2.Red / 255f) * 255f).ToByte(),
-            (color1.Green / 255f * (color2.Green / 255f) * 255f).ToByte(),
-            (color1.Blue / 255f * (color2.Blue / 255f) * 255f).ToByte(),
-            (color1.Alpha / 255f * (color2.Alpha / 255f) * 255f).ToByte()
+    /// <summary>Per-channel multiply (normalized).</summary>
+    public static Color operator *(Color color1, Color color2) =>
+        new(
+            (color1.R / 255f * (color2.R / 255f) * 255f).ToByte(),
+            (color1.G / 255f * (color2.G / 255f) * 255f).ToByte(),
+            (color1.B / 255f * (color2.B / 255f) * 255f).ToByte(),
+            (color1.A / 255f * (color2.A / 255f) * 255f).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Implements the operator *.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator *(Color color1, float factor)
-    {
-        return new Color(
-            (color1.Red * factor).ToByte(),
-            (color1.Green * factor).ToByte(),
-            (color1.Blue * factor).ToByte(),
-            (color1.Alpha * factor).ToByte()
+    /// <summary>Scale channels by a float factor.</summary>
+    public static Color operator *(Color color1, float factor) =>
+        new(
+            (color1.R * factor).ToByte(),
+            (color1.G * factor).ToByte(),
+            (color1.B * factor).ToByte(),
+            (color1.A * factor).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Implements the operator *.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <param name="color1">The color1.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator *(float factor, Color color1)
-    {
-        return color1 * factor;
-    }
+    /// <summary>Scale channels by a float factor.</summary>
+    public static Color operator *(float factor, Color color1) => color1 * factor;
 
-    /// <summary>
-    /// Implements the operator *.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
+    /// <summary>Per-channel multiply by a byte factor (normalized).</summary>
     public static Color operator *(Color color1, byte factor)
     {
         var scaledFactor = factor / 255f;
         return new Color(
-            (color1.Red / 255f * scaledFactor * 255f).ToByte(),
-            (color1.Green / 255f * scaledFactor * 255f).ToByte(),
-            (color1.Blue / 255f * scaledFactor * 255f).ToByte(),
-            (color1.Alpha / 255f * scaledFactor * 255f).ToByte()
+            (color1.R / 255f * scaledFactor * 255f).ToByte(),
+            (color1.G / 255f * scaledFactor * 255f).ToByte(),
+            (color1.B / 255f * scaledFactor * 255f).ToByte(),
+            (color1.A / 255f * scaledFactor * 255f).ToByte()
         );
     }
 
-    /// <summary>
-    /// Implements the operator *.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <param name="color1">The color1.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator *(byte factor, Color color1)
-    {
-        return color1 * factor;
-    }
+    /// <summary>Per-channel multiply by a byte factor (normalized).</summary>
+    public static Color operator *(byte factor, Color color1) => color1 * factor;
 
-    /// <summary>
-    /// Implements the operator &amp;.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator &(Color color1, Color color2)
-    {
-        return new Color(color1.IntData & color2.IntData);
-    }
+    /// <summary>Bitwise AND of packed values.</summary>
+    public static Color operator &(Color color1, Color color2) =>
+        new(color1.Packed & color2.Packed);
 
-    /// <summary>
-    /// Implements the operator |.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator |(Color color1, Color color2)
-    {
-        return new Color(color1.IntData | color2.IntData);
-    }
+    /// <summary>Bitwise OR of packed values.</summary>
+    public static Color operator |(Color color1, Color color2) =>
+        new(color1.Packed | color2.Packed);
 
-    /// <summary>
-    /// Implements the operator ^.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator ^(Color color1, Color color2)
-    {
-        return new Color(color1.IntData ^ color2.IntData);
-    }
+    /// <summary>Bitwise XOR of packed values.</summary>
+    public static Color operator ^(Color color1, Color color2) =>
+        new(color1.Packed ^ color2.Packed);
 
-    /// <summary>
-    /// Implements the operator /.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator /(Color color1, Color color2)
-    {
-        return new Color(
-            color2.Red == 0 ? color1.Red : (byte)(color1.Red / 255f / (color2.Red / 255f) * 255f),
-            color2.Green == 0
-                ? color1.Green
-                : (byte)(color1.Green / 255f / (color2.Green / 255f) * 255f),
-            color2.Blue == 0
-                ? color1.Blue
-                : (byte)(color1.Blue / 255f / (color2.Blue / 255f) * 255f),
-            color2.Alpha == 0
-                ? color1.Alpha
-                : (byte)(color1.Alpha / 255f / (color2.Alpha / 255f) * 255f)
+    /// <summary>Per-channel divide (normalized).</summary>
+    public static Color operator /(Color color1, Color color2) =>
+        new(
+            color2.R == 0 ? color1.R : (byte)(color1.R / 255f / (color2.R / 255f) * 255f),
+            color2.G == 0 ? color1.G : (byte)(color1.G / 255f / (color2.G / 255f) * 255f),
+            color2.B == 0 ? color1.B : (byte)(color1.B / 255f / (color2.B / 255f) * 255f),
+            color2.A == 0 ? color1.A : (byte)(color1.A / 255f / (color2.A / 255f) * 255f)
         );
-    }
 
-    /// <summary>
-    /// Divides the specified color.
-    /// </summary>
-    /// <param name="color">The color.</param>
-    /// <returns>This</returns>
-    public Color Divide(Color color)
-    {
-        Red = color.Red == 0 ? Red : (Red / 255f / (color.Red / 255f) * 255f).ToByte();
-        Green = color.Green == 0 ? Green : (Green / 255f / (color.Green / 255f) * 255f).ToByte();
-        Blue = color.Blue == 0 ? Blue : (Blue / 255f / (color.Blue / 255f) * 255f).ToByte();
-        Alpha = color.Alpha == 0 ? Alpha : (Alpha / 255f / (color.Alpha / 255f) * 255f).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Divides the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Divide(byte factor)
-    {
-        if (factor == 0)
-            return this;
-        var scaledFactor = factor / 255f;
-        Red = (Red / 255f / scaledFactor * 255f).ToByte();
-        Green = (Green / 255f / scaledFactor * 255f).ToByte();
-        Blue = (Blue / 255f / scaledFactor * 255f).ToByte();
-        Alpha = (Alpha / 255f / scaledFactor * 255f).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Divides the specified factor.
-    /// </summary>
-    /// <param name="factor">The factor.</param>
-    /// <returns>This</returns>
-    public Color Divide(float factor)
-    {
-        if (Math.Abs(factor) < EPSILON)
-            return this;
-        Red = (Red / factor).ToByte();
-        Green = (Green / factor).ToByte();
-        Blue = (Blue / factor).ToByte();
-        Alpha = (Alpha / factor).ToByte();
-        return this;
-    }
-
-    /// <summary>
-    /// Implements the operator /.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
+    /// <summary>Per-channel divide by a byte factor (normalized).</summary>
     public static Color operator /(Color color1, byte factor)
     {
         if (factor == 0)
-            return new Color(color1.Red, color1.Green, color1.Blue, color1.Alpha);
+            return new Color(color1.R, color1.G, color1.B, color1.A);
         var scaledFactor = factor / 255f;
         return new Color(
-            (color1.Red / 255f / scaledFactor * 255f).ToByte(),
-            (color1.Green / 255f / scaledFactor * 255f).ToByte(),
-            (color1.Blue / 255f / scaledFactor * 255f).ToByte(),
-            (color1.Alpha / 255f / scaledFactor * 255f).ToByte()
+            (color1.R / 255f / scaledFactor * 255f).ToByte(),
+            (color1.G / 255f / scaledFactor * 255f).ToByte(),
+            (color1.B / 255f / scaledFactor * 255f).ToByte(),
+            (color1.A / 255f / scaledFactor * 255f).ToByte()
         );
     }
 
-    /// <summary>
-    /// Implements the operator /.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
+    /// <summary>Scale channels by dividing by a float factor.</summary>
     public static Color operator /(Color color1, float factor)
     {
-        if (Math.Abs(factor) < EPSILON)
-            return new Color(color1.Red, color1.Green, color1.Blue, color1.Alpha);
+        if (Math.Abs(factor) < Epsilon)
+            return new Color(color1.R, color1.G, color1.B, color1.A);
         return new Color(
-            (color1.Red / factor).ToByte(),
-            (color1.Green / factor).ToByte(),
-            (color1.Blue / factor).ToByte(),
-            (color1.Alpha / factor).ToByte()
+            (color1.R / factor).ToByte(),
+            (color1.G / factor).ToByte(),
+            (color1.B / factor).ToByte(),
+            (color1.A / factor).ToByte()
         );
     }
 
-    private static readonly float EPSILON = 0.01f;
-
-    /// <summary>
-    /// Implements the operator +.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator +(Color color1, Color color2)
-    {
-        return new Color(
-            (color1.Red + color2.Red).ToByte(),
-            (color1.Green + color2.Green).ToByte(),
-            (color1.Blue + color2.Blue).ToByte(),
-            (color1.Alpha + color2.Alpha).ToByte()
+    /// <summary>Per-channel add.</summary>
+    public static Color operator +(Color color1, Color color2) =>
+        new(
+            (color1.R + color2.R).ToByte(),
+            (color1.G + color2.G).ToByte(),
+            (color1.B + color2.B).ToByte(),
+            (color1.A + color2.A).ToByte()
         );
-    }
 
-    /// <summary>
-    /// Implements the operator +.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator +(Color color1, byte factor)
-    {
-        return new Color(
-            (color1.Red + factor).ToByte(),
-            (color1.Green + factor).ToByte(),
-            (color1.Blue + factor).ToByte(),
-            (color1.Alpha + factor).ToByte()
+    /// <summary>Add a byte to each channel.</summary>
+    public static Color operator +(Color color1, byte factor) =>
+        new(
+            (color1.R + factor).ToByte(),
+            (color1.G + factor).ToByte(),
+            (color1.B + factor).ToByte(),
+            (color1.A + factor).ToByte()
         );
-    }
+
+    /// <summary>Add a byte to each channel.</summary>
+    public static Color operator +(byte factor, Color color1) => color1 + factor;
+
+    /// <summary>Equality.</summary>
+    public static bool operator ==(Color color1, Color color2) => color1.Equals(color2);
 
     /// <summary>
-    /// Implements the operator +.
+    /// Returns a copy with each channel clamped to <paramref name="min"/>..<paramref name="max"/>.
     /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="factor">The factor.</param>
-    /// <returns>The result of the operator.</returns>
-    public static Color operator +(byte factor, Color color1)
-    {
-        return color1 + factor;
-    }
+    public readonly Color Clamp(byte min = 0, byte max = 255) =>
+        new(
+            Math.Clamp(R, min, max),
+            Math.Clamp(G, min, max),
+            Math.Clamp(B, min, max),
+            Math.Clamp(A, min, max)
+        );
 
-    /// <summary>
-    /// Implements the operator ==.
-    /// </summary>
-    /// <param name="color1">The color1.</param>
-    /// <param name="color2">The color2.</param>
-    /// <returns>The result of the operator.</returns>
-    public static bool operator ==(Color color1, Color color2)
-    {
-        return color1.Equals(color2);
-    }
+    /// <inheritdoc />
+    public readonly bool Equals(Color other) => other.Packed == Packed;
 
-    /// <summary>
-    /// Clamps this instance.
-    /// </summary>
-    /// <param name="min">The minimum.</param>
-    /// <param name="max">The maximum.</param>
-    /// <returns>This</returns>
-    public Color Clamp(byte min = 0, byte max = 255)
-    {
-        Red = Math.Clamp(Red, min, max);
-        Green = Math.Clamp(Green, min, max);
-        Blue = Math.Clamp(Blue, min, max);
-        Alpha = Math.Clamp(Alpha, min, max);
-        return this;
-    }
+    /// <inheritdoc />
+    public override readonly bool Equals(object obj) => obj is Color color && Equals(color);
 
-    /// <summary>
-    /// Indicates whether the current object is equal to another object of the same type.
-    /// </summary>
-    /// <param name="other">An object to compare with this object.</param>
-    /// <returns>
-    /// true if the current object is equal to the <paramref name="other"/> parameter; otherwise, false.
-    /// </returns>
-    public readonly bool Equals(Color other)
-    {
-        return other.IntData == IntData;
-    }
-
-    /// <summary>
-    /// Determines whether the specified <see cref="object"/>, is equal to this instance.
-    /// </summary>
-    /// <param name="obj">The <see cref="object"/> to compare with this instance.</param>
-    /// <returns>
-    /// <c>true</c> if the specified <see cref="object"/> is equal to this instance; otherwise, <c>false</c>.
-    /// </returns>
-    public override readonly bool Equals(object obj)
-    {
-        return obj is Color color && Equals(color);
-    }
-
-    /// <summary>
-    /// Returns a hash code for this instance.
-    /// </summary>
-    /// <returns>
-    /// A hash code for this instance, suitable for use in hashing algorithms and data structures
-    /// like a hash table.
-    /// </returns>
+    /// <inheritdoc />
     public override readonly int GetHashCode()
     {
-        var hash = Red.GetHashCode();
-        hash = ComputeHash(hash, Green);
-        hash = ComputeHash(hash, Blue);
-        return ComputeHash(hash, Alpha);
+        var hash = R.GetHashCode();
+        hash = ComputeHash(hash, G);
+        hash = ComputeHash(hash, B);
+        return ComputeHash(hash, A);
     }
 
     /// <summary>
-    /// Linearly interpolates a value to the destination based on the amount specified
+    /// Linearly interpolates toward <paramref name="color"/> by <paramref name="amount"/>.
     /// </summary>
-    /// <param name="color">The color.</param>
-    /// <param name="amount">The amount.</param>
-    /// <returns>The resulting value</returns>
-    public readonly Color Lerp(Color color, float amount)
-    {
-        return new Color(
-            Red.Lerp(color.Red, amount),
-            Green.Lerp(color.Green, amount),
-            Blue.Lerp(color.Blue, amount),
-            Alpha.Lerp(color.Alpha, amount)
-        );
-    }
+    public readonly Color Lerp(Color color, float amount) =>
+        new(R.Lerp(color.R, amount), G.Lerp(color.G, amount), B.Lerp(color.B, amount), A.Lerp(color.A, amount));
 
-    /// <summary>
-    /// Returns a <see cref="string"/> that represents this instance.
-    /// </summary>
-    /// <returns>A <see cref="string"/> that represents this instance.</returns>
-    public override readonly string ToString() => $"({Red},{Green},{Blue},{Alpha})";
+    /// <inheritdoc />
+    public override readonly string ToString() => $"({R},{G},{B},{A})";
 
-    /// <summary>
-    /// Computes the hash.
-    /// </summary>
-    /// <param name="hash">The existing hash.</param>
-    /// <param name="component">The component.</param>
-    /// <returns>The resulting hash</returns>
-    private static int ComputeHash(int hash, byte component)
-    {
-        return ((hash << 5) + hash) ^ component.GetHashCode();
-    }
+    private static int ComputeHash(int hash, byte component) =>
+        ((hash << 5) + hash) ^ component.GetHashCode();
 }

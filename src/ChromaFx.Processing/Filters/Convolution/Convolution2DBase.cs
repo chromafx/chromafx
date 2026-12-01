@@ -128,14 +128,14 @@ public abstract class Convolution2DBase : IFilter
                                     var tempPixel = tempPixels[
                                         (yCurrent + y) * stride + x + xCurrent
                                     ];
-                                    xR += xMatrixValue * tempPixel.Red;
-                                    xG += xMatrixValue * tempPixel.Green;
-                                    xB += xMatrixValue * tempPixel.Blue;
-                                    xA += xMatrixValue * tempPixel.Alpha;
-                                    yR += yMatrixValue * tempPixel.Red;
-                                    yG += yMatrixValue * tempPixel.Green;
-                                    yB += yMatrixValue * tempPixel.Blue;
-                                    yA += yMatrixValue * tempPixel.Alpha;
+                                    xR += xMatrixValue * tempPixel.R;
+                                    xG += xMatrixValue * tempPixel.G;
+                                    xB += xMatrixValue * tempPixel.B;
+                                    xA += xMatrixValue * tempPixel.A;
+                                    yR += yMatrixValue * tempPixel.R;
+                                    yG += yMatrixValue * tempPixel.G;
+                                    yB += yMatrixValue * tempPixel.B;
+                                    yA += yMatrixValue * tempPixel.A;
                                     weightX += xMatrixValue;
                                     weightY += yMatrixValue;
                                 }

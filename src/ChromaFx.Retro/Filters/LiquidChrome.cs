@@ -60,7 +60,7 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
                     var src = source[x, y];
-                    var luma = (0.299f * src.Red + 0.587f * src.Green + 0.114f * src.Blue) / 255f;
+                    var luma = (0.299f * src.R + 0.587f * src.G + 0.114f * src.B) / 255f;
 
                     // Soft metal ramp: deep steel → silver → hot highlight.
                     var chrome = ChromeRamp(luma);
@@ -73,10 +73,10 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
                     var ndotl = Math.Clamp(nx * -0.45f + ny * -0.55f + nz * 0.7f + luma * 0.25f, 0f, 1f);
                     var spec = MathF.Pow(ndotl, 18f) * 0.85f + MathF.Pow(ndotl, 4f) * 0.2f;
 
-                    var r = chrome.Red + spec * 255f;
-                    var g = chrome.Green + spec * 250f;
-                    var b = chrome.Blue + spec * 245f;
-                    var metal = new Color(ClampByte(r), ClampByte(g), ClampByte(b), src.Alpha);
+                    var r = chrome.R + spec * 255f;
+                    var g = chrome.G + spec * 250f;
+                    var b = chrome.B + spec * 245f;
+                    var metal = new Color(ClampByte(r), ClampByte(g), ClampByte(b), src.A);
 
                     row[x] = amount >= 1f ? metal : Lerp(src, metal, amount);
                 }
@@ -120,10 +120,10 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(
-            (byte)(a.Red + (b.Red - a.Red) * t + 0.5f),
-            (byte)(a.Green + (b.Green - a.Green) * t + 0.5f),
-            (byte)(a.Blue + (b.Blue - a.Blue) * t + 0.5f),
-            a.Alpha
+            (byte)(a.R + (b.R - a.R) * t + 0.5f),
+            (byte)(a.G + (b.G - a.G) * t + 0.5f),
+            (byte)(a.B + (b.B - a.B) * t + 0.5f),
+            a.A
         );
 
     private static byte ClampByte(float v) =>

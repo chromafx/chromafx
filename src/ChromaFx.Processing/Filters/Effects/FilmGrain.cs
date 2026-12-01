@@ -81,7 +81,7 @@ public sealed class FilmGrain : IFilter
                 {
                     ref var pixel = ref row[x];
                     var luma =
-                        (pixel.Red * 0.2126f + pixel.Green * 0.7152f + pixel.Blue * 0.0722f)
+                        (pixel.R * 0.2126f + pixel.G * 0.7152f + pixel.B * 0.0722f)
                         / 255f;
                     // Emulsion response: strongest in shadows, some midtone texture.
                     var shadow = 1f - luma;
@@ -108,9 +108,9 @@ public sealed class FilmGrain : IFilter
                         db += ValueNoise(fx + 11.7f, fy + 13.1f, seed + 503) * chroma;
                     }
 
-                    pixel.Red = (pixel.Red + dr).ToByte();
-                    pixel.Green = (pixel.Green + dg).ToByte();
-                    pixel.Blue = (pixel.Blue + db).ToByte();
+                    pixel.R = (pixel.R + dr).ToByte();
+                    pixel.G = (pixel.G + dg).ToByte();
+                    pixel.B = (pixel.B + db).ToByte();
                 }
             }
         );

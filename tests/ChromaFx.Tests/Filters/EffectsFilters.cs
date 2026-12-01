@@ -19,7 +19,7 @@ public class EffectsFilters : FilterTestBaseClass
         { "Replace-Black-For-White", new Replace(Color.Black, Color.White, 0.2f), default },
         { "Invert", new Invert(), default },
         { "Turbulence", new Turbulence(), default },
-        { "Pixellate-10", new Pixellate(10), default },
+        { "Pixelate-10", new Pixelate(10), default },
         { "SinWave", new SinWave(10f, 10f, Direction.LeftToRight), default },
         {
             "Duotone",
@@ -39,7 +39,7 @@ public class EffectsFilters : FilterTestBaseClass
         },
         { "Invert-Partial", new Invert(), new Rectangle(100, 100, 500, 500) },
         { "Turbulence-Partial", new Turbulence(), new Rectangle(100, 100, 500, 500) },
-        { "Pixellate-10-Partial", new Pixellate(10), new Rectangle(100, 100, 500, 500) },
+        { "Pixelate-10-Partial", new Pixelate(10), new Rectangle(100, 100, 500, 500) },
         {
             "SinWave-Partial",
             new SinWave(10f, 10f, Direction.LeftToRight),

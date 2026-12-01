@@ -73,10 +73,10 @@ internal readonly struct PixelSnapshot : IDisposable
         var c01 = this[x0, y1];
         var c11 = this[x1, y1];
         return new Color(
-            Bilerp(c00.Red, c10.Red, c01.Red, c11.Red, tx, ty),
-            Bilerp(c00.Green, c10.Green, c01.Green, c11.Green, tx, ty),
-            Bilerp(c00.Blue, c10.Blue, c01.Blue, c11.Blue, tx, ty),
-            Bilerp(c00.Alpha, c10.Alpha, c01.Alpha, c11.Alpha, tx, ty)
+            Bilerp(c00.R, c10.R, c01.R, c11.R, tx, ty),
+            Bilerp(c00.G, c10.G, c01.G, c11.G, tx, ty),
+            Bilerp(c00.B, c10.B, c01.B, c11.B, tx, ty),
+            Bilerp(c00.A, c10.A, c01.A, c11.A, tx, ty)
         );
     }
 

@@ -78,9 +78,9 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
                     var sheen = edge * amount;
                     var wrapDark = (1f - edge) * amount * 0.12f * (1f - luma);
 
-                    var r = src.Red * (1f - wrapDark) + sheen * 255f;
-                    var g = src.Green * (1f - wrapDark) + sheen * 250f;
-                    var b = src.Blue * (1f - wrapDark) + sheen * 255f;
+                    var r = src.R * (1f - wrapDark) + sheen * 255f;
+                    var g = src.G * (1f - wrapDark) + sheen * 250f;
+                    var b = src.B * (1f - wrapDark) + sheen * 255f;
                     // Extra jelly highlight on already-bright edges.
                     if (luma > 0.55f && edge > 0.2f)
                     {
@@ -90,7 +90,7 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
                         b += jelly * 60f;
                     }
 
-                    row[x] = new Color(ClampByte(r), ClampByte(g), ClampByte(b), src.Alpha);
+                    row[x] = new Color(ClampByte(r), ClampByte(g), ClampByte(b), src.A);
                 }
             }
         );
@@ -99,7 +99,7 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
     }
 
     private static float Luma(Color c) =>
-        (0.299f * c.Red + 0.587f * c.Green + 0.114f * c.Blue) / 255f;
+        (0.299f * c.R + 0.587f * c.G + 0.114f * c.B) / 255f;
 
     private static float LumaAt(PixelSnapshot image, int x, int y, int w, int h)
     {

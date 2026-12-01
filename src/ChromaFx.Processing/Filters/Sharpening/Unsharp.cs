@@ -72,10 +72,10 @@ public class Unsharp(int size, float constant) : IFilter
                     ref var p = ref dest[x];
                     var b = blur[x];
                     p = new Color(
-                        SaturatingAdd(p.Red, ScaleChannel(SaturatingSub(p.Red, b.Red), amount)),
-                        SaturatingAdd(p.Green, ScaleChannel(SaturatingSub(p.Green, b.Green), amount)),
-                        SaturatingAdd(p.Blue, ScaleChannel(SaturatingSub(p.Blue, b.Blue), amount)),
-                        SaturatingAdd(p.Alpha, ScaleChannel(SaturatingSub(p.Alpha, b.Alpha), 1f))
+                        SaturatingAdd(p.R, ScaleChannel(SaturatingSub(p.R, b.R), amount)),
+                        SaturatingAdd(p.G, ScaleChannel(SaturatingSub(p.G, b.G), amount)),
+                        SaturatingAdd(p.B, ScaleChannel(SaturatingSub(p.B, b.B), amount)),
+                        SaturatingAdd(p.A, ScaleChannel(SaturatingSub(p.A, b.A), 1f))
                     );
                 }
             }

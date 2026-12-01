@@ -27,11 +27,11 @@ namespace ChromaFx.Processing.Filters.ColorMatrix;
 /// Initializes a new instance of the <see cref="ColorMatrix"/> class.
 /// </remarks>
 /// <param name="matrix">The matrix.</param>
-public class ColorMatrix(Matrix5X5 matrix) : MatrixFilterBase
+public class ColorMatrix(Matrix5x5 matrix) : MatrixFilterBase
 {
     /// <summary>
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix { get; } = matrix;
+    public override Matrix5x5 Matrix { get; } = matrix;
 }

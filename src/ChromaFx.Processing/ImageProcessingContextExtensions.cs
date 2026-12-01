@@ -101,12 +101,12 @@ public static class ImageProcessingContextExtensions
     ) => context.Apply(new FilmGrain(amount, size, colorAmount, seed));
 
     /// <summary>
-    /// Pixellates the image.
+    /// Pixelates the image.
     /// </summary>
-    public static IImageProcessingContext Pixellate(
+    public static IImageProcessingContext Pixelate(
         this IImageProcessingContext context,
         int pixelSize
-    ) => context.Apply(new Pixellate(pixelSize));
+    ) => context.Apply(new Pixelate(pixelSize));
 
     /// <summary>
     /// Sepia tone.
@@ -555,6 +555,6 @@ public static class ImageProcessingContextExtensions
         this IImageProcessingContext context,
         int width,
         int height,
-        ResizeOptions options = ResizeOptions.UpperLeft
+        ResizeAnchor options = ResizeAnchor.UpperLeft
     ) => context.Apply(new ResizeCanvas(width, height, options));
 }

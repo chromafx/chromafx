@@ -66,7 +66,7 @@ internal sealed class ImageProcessingContext(Image image, Rectangle region)
 
     public IImageProcessingContext Gamma(float value) => Apply(new Gamma(value));
 
-    public IImageProcessingContext Grayscale() => Apply(new Greyscale709());
+    public IImageProcessingContext Grayscale() => Apply(new Grayscale709());
 
     public IImageProcessingContext GaussianBlur(float radius)
     {
@@ -80,7 +80,7 @@ internal sealed class ImageProcessingContext(Image image, Rectangle region)
         Apply(new Threshold(Color.Black, Color.White, threshold));
 
     public IImageProcessingContext DrawRectangle(Color color, bool filled, Rectangle bounds) =>
-        Apply(new Filters.Drawing.Rectangle(color, filled, bounds));
+        Apply(new Filters.Drawing.DrawRectangle(color, filled, bounds));
 
     public IImageProcessingContext DrawEllipse(Color color, bool filled, Rectangle bounds) =>
         Apply(

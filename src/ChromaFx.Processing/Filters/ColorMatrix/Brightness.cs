@@ -33,8 +33,8 @@ public class Brightness(float value) : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix { get; } =
-        new Matrix5X5(
+    public override Matrix5x5 Matrix { get; } =
+        new Matrix5x5(
             1f,
             0f,
             0f,

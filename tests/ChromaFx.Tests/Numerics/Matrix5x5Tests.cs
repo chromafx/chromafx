@@ -2,12 +2,12 @@
 
 namespace ChromaFx.Tests.Numerics;
 
-public class Matrix5X5Tests
+public class Matrix5x5Tests
 {
     [Fact]
     public void Addition()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             2,
             3,
@@ -34,7 +34,7 @@ public class Matrix5X5Tests
             2,
             5
         );
-        var second = new Matrix5X5(
+        var second = new Matrix5x5(
             3,
             5,
             0,
@@ -61,7 +61,7 @@ public class Matrix5X5Tests
             2,
             3
         );
-        var result = new Matrix5X5(
+        var result = new Matrix5x5(
             4,
             7,
             3,
@@ -97,7 +97,7 @@ public class Matrix5X5Tests
     [Fact]
     public void AreEqual()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             0,
             0,
@@ -124,7 +124,7 @@ public class Matrix5X5Tests
             0,
             1
         );
-        var second = new Matrix5X5(
+        var second = new Matrix5x5(
             1,
             0,
             0,
@@ -160,7 +160,7 @@ public class Matrix5X5Tests
     [Fact]
     public void AreNotEqual()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             0,
             0,
@@ -187,7 +187,7 @@ public class Matrix5X5Tests
             0,
             1
         );
-        var second = new Matrix5X5(
+        var second = new Matrix5x5(
             1,
             0,
             0,
@@ -223,7 +223,7 @@ public class Matrix5X5Tests
     [Fact]
     public void ConstructorAssignsProperties()
     {
-        var value = new Matrix5X5(
+        var value = new Matrix5x5(
             1,
             0,
             0,
@@ -280,7 +280,7 @@ public class Matrix5X5Tests
     [Fact]
     public void IsIdentity()
     {
-        var value = new Matrix5X5(
+        var value = new Matrix5x5(
             1,
             0,
             0,
@@ -307,13 +307,13 @@ public class Matrix5X5Tests
             0,
             1
         );
-        Assert.Equal(Matrix5X5.Identity, value);
+        Assert.Equal(Matrix5x5.Identity, value);
     }
 
     [Fact]
     public void Minus()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             2,
             3,
@@ -340,7 +340,7 @@ public class Matrix5X5Tests
             2,
             5
         );
-        var second = new Matrix5X5(
+        var second = new Matrix5x5(
             3,
             5,
             0,
@@ -367,7 +367,7 @@ public class Matrix5X5Tests
             2,
             3
         );
-        var result = new Matrix5X5(
+        var result = new Matrix5x5(
             -2,
             -3,
             3,
@@ -400,7 +400,7 @@ public class Matrix5X5Tests
     [Fact]
     public void Multiplication()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             2,
             3,
@@ -427,7 +427,7 @@ public class Matrix5X5Tests
             2,
             5
         );
-        var second = new Matrix5X5(
+        var second = new Matrix5x5(
             3,
             5,
             0,
@@ -454,7 +454,7 @@ public class Matrix5X5Tests
             2,
             3
         );
-        var result = new Matrix5X5(
+        var result = new Matrix5x5(
             29,
             55,
             71,
@@ -487,7 +487,7 @@ public class Matrix5X5Tests
     [Fact]
     public void MultiplicationFloat()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             2,
             3,
@@ -515,7 +515,7 @@ public class Matrix5X5Tests
             5
         );
         const float value = 2;
-        var result = new Matrix5X5(
+        var result = new Matrix5x5(
             2,
             4,
             6,
@@ -548,7 +548,7 @@ public class Matrix5X5Tests
     [Fact]
     public void Negation()
     {
-        var first = new Matrix5X5(
+        var first = new Matrix5x5(
             1,
             2,
             3,
@@ -575,7 +575,7 @@ public class Matrix5X5Tests
             2,
             5
         );
-        var result = new Matrix5X5(
+        var result = new Matrix5x5(
             -1,
             -2,
             -3,

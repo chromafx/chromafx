@@ -184,20 +184,20 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
                                 continue;
 
                             var pixel = sourceRow[xWeights.Left + xCount];
-                            values.X += pixel.Red * tempWeight;
-                            values.Y += pixel.Green * tempWeight;
-                            values.Z += pixel.Blue * tempWeight;
-                            values.W += pixel.Alpha * tempWeight;
+                            values.X += pixel.R * tempWeight;
+                            values.Y += pixel.G * tempWeight;
+                            values.Z += pixel.B * tempWeight;
+                            values.W += pixel.A * tempWeight;
                         }
                     }
 
                     values = Vector4.Clamp(values, Vector4.Zero, new Vector4(255, 255, 255, 255));
                     output[y * Width + x] = new Color
                     {
-                        Red = (byte)values.X,
-                        Green = (byte)values.Y,
-                        Blue = (byte)values.Z,
-                        Alpha = (byte)values.W,
+                        R = (byte)values.X,
+                        G = (byte)values.Y,
+                        B = (byte)values.Z,
+                        A = (byte)values.W,
                     };
                 }
             }
@@ -245,10 +245,10 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
                                 continue;
 
                             var pixel = sourceRowSpan[xWeights.Left + xCount];
-                            values.X += pixel.Red * (float)tempWeight;
-                            values.Y += pixel.Green * (float)tempWeight;
-                            values.Z += pixel.Blue * (float)tempWeight;
-                            values.W += pixel.Alpha * (float)tempWeight;
+                            values.X += pixel.R * (float)tempWeight;
+                            values.Y += pixel.G * (float)tempWeight;
+                            values.Z += pixel.B * (float)tempWeight;
+                            values.W += pixel.A * (float)tempWeight;
                         }
 
                         intermediate[row * Width + x] = values;
@@ -296,10 +296,10 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
                             );
                             output[y * Width + x] = new Color
                             {
-                                Red = (byte)values.X,
-                                Green = (byte)values.Y,
-                                Blue = (byte)values.Z,
-                                Alpha = (byte)values.W,
+                                R = (byte)values.X,
+                                G = (byte)values.Y,
+                                B = (byte)values.Z,
+                                A = (byte)values.W,
                             };
                         }
                     }

@@ -21,7 +21,7 @@ namespace ChromaFx.Core.Quantization;
 /// <summary>
 /// Shared palette helpers (nearest RGB).
 /// </summary>
-public static class Palette
+internal static class Palette
 {
     /// <summary>
     /// Returns the palette entry with the smallest squared RGB distance to (<paramref name="r"/>,<paramref name="g"/>,<paramref name="b"/>).
@@ -40,9 +40,9 @@ public static class Palette
         for (var i = 0; i < palette.Count; i++)
         {
             var c = palette[i];
-            var dr = r - c.Red;
-            var dg = g - c.Green;
-            var db = b - c.Blue;
+            var dr = r - c.R;
+            var dg = g - c.G;
+            var db = b - c.B;
             var d = dr * dr + dg * dg + db * db;
             if (d < bestDist)
             {

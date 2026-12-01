@@ -82,7 +82,7 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
                 for (var x = 0; x < w; x++)
                 {
                     var p = row[x];
-                    var luma = (0.299f * p.Red + 0.587f * p.Green + 0.114f * p.Blue) / 255f;
+                    var luma = (0.299f * p.R + 0.587f * p.G + 0.114f * p.B) / 255f;
                     var excess = luma - thresh;
                     if (excess <= 0f)
                         continue;
@@ -102,10 +102,10 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
                     for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                     {
                         ref var p = ref row[x];
-                        var luma = (0.299f * p.Red + 0.587f * p.Green + 0.114f * p.Blue) / 255f;
-                        var r = (float)p.Red;
-                        var g = (float)p.Green;
-                        var b = (float)p.Blue;
+                        var luma = (0.299f * p.R + 0.587f * p.G + 0.114f * p.B) / 255f;
+                        var r = (float)p.R;
+                        var g = (float)p.G;
+                        var b = (float)p.B;
 
                         // Push near-whites toward hard clip.
                         if (luma > thresh)
@@ -124,7 +124,7 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
                             b = Math.Min(255f, b + streak * 0.85f);
                         }
 
-                        p = new Color((byte)(r + 0.5f), (byte)(g + 0.5f), (byte)(b + 0.5f), p.Alpha);
+                        p = new Color((byte)(r + 0.5f), (byte)(g + 0.5f), (byte)(b + 0.5f), p.A);
                     }
                 }
             );

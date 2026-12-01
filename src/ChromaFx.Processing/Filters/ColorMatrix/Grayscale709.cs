@@ -20,10 +20,10 @@ using ChromaFx.Processing.Numerics;
 namespace ChromaFx.Processing.Filters.ColorMatrix;
 
 /// <summary>
-/// Greyscale 709 color matrix
+/// Grayscale 709 color matrix
 /// </summary>
 /// <seealso cref="MatrixFilterBase" />
-public class Greyscale709 : MatrixFilterBase
+public class Grayscale709 : MatrixFilterBase
 {
     /// <summary>
     /// Gets the matrix.
@@ -31,7 +31,7 @@ public class Greyscale709 : MatrixFilterBase
     /// <value>
     /// The matrix.
     /// </value>
-    public override Matrix5X5 Matrix =>
+    public override Matrix5x5 Matrix =>
         new(
             .2126f,
             .2126f,

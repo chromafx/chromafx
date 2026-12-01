@@ -22,10 +22,10 @@ public class ArraySpeedTests
         var testArray = new ColorStruct[10000];
         for (var x = 0; x < testArray.Length; ++x)
         {
-            testArray[x].Red *= 3;
-            testArray[x].Green *= 3;
-            testArray[x].Blue *= 3;
-            testArray[x].Alpha *= 3;
+            testArray[x].R *= 3;
+            testArray[x].G *= 3;
+            testArray[x].B *= 3;
+            testArray[x].A *= 3;
         }
     }
 

@@ -55,7 +55,7 @@ public sealed class Colorize(Color tint, float amount = 1f) : IFilter
                     var p = row[x];
                     Hsv hsv = p;
                     Color tinted = new Hsv(hue, sat, hsv.Value);
-                    tinted = new Color(tinted.Red, tinted.Green, tinted.Blue, p.Alpha);
+                    tinted = new Color(tinted.R, tinted.G, tinted.B, p.A);
                     if (amount >= 1f)
                     {
                         row[x] = tinted;
@@ -63,10 +63,10 @@ public sealed class Colorize(Color tint, float amount = 1f) : IFilter
                     }
 
                     row[x] = new Color(
-                        Lerp(p.Red, tinted.Red, amount),
-                        Lerp(p.Green, tinted.Green, amount),
-                        Lerp(p.Blue, tinted.Blue, amount),
-                        p.Alpha
+                        Lerp(p.R, tinted.R, amount),
+                        Lerp(p.G, tinted.G, amount),
+                        Lerp(p.B, tinted.B, amount),
+                        p.A
                     );
                 }
             }

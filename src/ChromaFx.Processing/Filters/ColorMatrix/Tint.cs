@@ -35,7 +35,7 @@ public class Tint : MatrixFilterBase
         // Boost green while easing red/blue (or the reverse for magenta).
         var green = 1f + amount * 0.5f;
         var redBlue = 1f - amount * 0.25f;
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             redBlue,
             0,
             0,
@@ -65,5 +65,5 @@ public class Tint : MatrixFilterBase
     }
 
     /// <inheritdoc />
-    public override Matrix5X5 Matrix { get; }
+    public override Matrix5x5 Matrix { get; }
 }

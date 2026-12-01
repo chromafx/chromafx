@@ -30,19 +30,19 @@ internal static class PixelArtBlend
         a == b
             ? a
             : new Color(
-                (byte)((a.Red + b.Red) / 2),
-                (byte)((a.Green + b.Green) / 2),
-                (byte)((a.Blue + b.Blue) / 2),
-                (byte)((a.Alpha + b.Alpha) / 2)
+                (byte)((a.R + b.R) / 2),
+                (byte)((a.G + b.G) / 2),
+                (byte)((a.B + b.B) / 2),
+                (byte)((a.A + b.A) / 2)
             );
 
     /// <summary>Average of four colors (SaI Q_INTERPOLATE).</summary>
     public static Color QInterpolate(Color a, Color b, Color c, Color d) =>
         new(
-            (byte)((a.Red + b.Red + c.Red + d.Red) / 4),
-            (byte)((a.Green + b.Green + c.Green + d.Green) / 4),
-            (byte)((a.Blue + b.Blue + c.Blue + d.Blue) / 4),
-            (byte)((a.Alpha + b.Alpha + c.Alpha + d.Alpha) / 4)
+            (byte)((a.R + b.R + c.R + d.R) / 4),
+            (byte)((a.G + b.G + c.G + d.G) / 4),
+            (byte)((a.B + b.B + c.B + d.B) / 4),
+            (byte)((a.A + b.A + c.A + d.A) / 4)
         );
 
     /// <summary>¾ of <paramref name="heavy"/> + ¼ of <paramref name="light"/>.</summary>

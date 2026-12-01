@@ -81,9 +81,9 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
                         for (var x = bx0; x < bx1; x++)
                         {
                             var p = row[x];
-                            sumR += p.Red;
-                            sumG += p.Green;
-                            sumB += p.Blue;
+                            sumR += p.R;
+                            sumG += p.G;
+                            sumB += p.B;
                             count++;
                         }
                     }
@@ -111,7 +111,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
                                 continue;
 
                             var src = srcRow[x];
-                            var yLuma = 0.299f * src.Red + 0.587f * src.Green + 0.114f * src.Blue;
+                            var yLuma = 0.299f * src.R + 0.587f * src.G + 0.114f * src.B;
                             // Mildly quantize luma inside the block (4 levels of crush with strength).
                             var qStep = 8f + amount * 24f;
                             var qY = MathF.Round(yLuma / qStep) * qStep;
@@ -128,7 +128,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
                                 (byte)(blockR + 0.5f),
                                 (byte)(blockG + 0.5f),
                                 (byte)(blockB + 0.5f),
-                                src.Alpha
+                                src.A
                             );
                             dstRow[x] = amount >= 1f ? crushed : Lerp(src, crushed, amount);
                         }
@@ -142,9 +142,9 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(
-            (byte)(a.Red + (b.Red - a.Red) * t + 0.5f),
-            (byte)(a.Green + (b.Green - a.Green) * t + 0.5f),
-            (byte)(a.Blue + (b.Blue - a.Blue) * t + 0.5f),
-            a.Alpha
+            (byte)(a.R + (b.R - a.R) * t + 0.5f),
+            (byte)(a.G + (b.G - a.G) * t + 0.5f),
+            (byte)(a.B + (b.B - a.B) * t + 0.5f),
+            a.A
         );
 }

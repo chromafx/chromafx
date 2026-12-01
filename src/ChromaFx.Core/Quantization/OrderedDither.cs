@@ -21,7 +21,7 @@ namespace ChromaFx.Core.Quantization;
 /// Callers choose scale / rounding so Quantize (~±32 at strength 1)
 /// and Retro (~±127.5 at strength 1) stay bit-identical to their prior formulas.
 /// </summary>
-public static class OrderedDither
+internal static class OrderedDither
 {
     /// <summary>
     /// Scale for Processing <c>Quantize</c> ordered dither:

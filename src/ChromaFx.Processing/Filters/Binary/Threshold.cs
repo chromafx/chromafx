@@ -61,7 +61,7 @@ public class Threshold(Color color1, Color color2, float threshold) : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
-        new Greyscale709().Apply(image, targetLocation);
+        new Grayscale709().Apply(image, targetLocation);
 
         Parallel.For(
             targetLocation.Bottom,
@@ -71,7 +71,7 @@ public class Threshold(Color color1, Color color2, float threshold) : IFilter
                 var row = image.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
-                    row[x] = row[x].Red / 255f >= ThresholdValue ? Color1 : Color2;
+                    row[x] = row[x].R / 255f >= ThresholdValue ? Color1 : Color2;
                 }
             }
         );

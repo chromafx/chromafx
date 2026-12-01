@@ -33,7 +33,7 @@ public class Contrast : MatrixFilterBase
     {
         Value = value;
         var tempValue = 0.5f * (1f - value);
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             value,
             0f,
             0f,
@@ -66,7 +66,7 @@ public class Contrast : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix { get; }
+    public override Matrix5x5 Matrix { get; }
 
     /// <summary>
     /// Gets the value.

@@ -68,7 +68,7 @@ public class AdaptiveThreshold(int apertureRadius, Color color1, Color color2, f
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        new Greyscale709().Apply(image, targetLocation);
+        new Grayscale709().Apply(image, targetLocation);
 
         var tempValues = FilterBufferPool.RentTightCopy(image);
         try
@@ -116,7 +116,7 @@ public class AdaptiveThreshold(int apertureRadius, Color color1, Color color2, f
         {
             var span = image.GetRowSpan(row);
             for (var x = left; x < right; ++x)
-                columns[x] += span[x].Red;
+                columns[x] += span[x].R;
         }
 
         long sum = 0;

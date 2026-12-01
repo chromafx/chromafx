@@ -50,15 +50,15 @@ internal static class MorphologyKernel
                         var start = Math.Max(0, x - radius);
                         var end = Math.Min(width, x + radius);
                         var first = src[start];
-                        byte r = first.Red,
-                            g = first.Green,
-                            b = first.Blue;
+                        byte r = first.R,
+                            g = first.G,
+                            b = first.B;
                         for (var i = start + 1; i < end; ++i)
                         {
                             var p = src[i];
-                            r = Pick(r, p.Red, max);
-                            g = Pick(g, p.Green, max);
-                            b = Pick(b, p.Blue, max);
+                            r = Pick(r, p.R, max);
+                            g = Pick(g, p.G, max);
+                            b = Pick(b, p.B, max);
                         }
 
                         dst[x] = new Color(r, g, b);
@@ -76,18 +76,18 @@ internal static class MorphologyKernel
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                     {
                         var first = horizontal[start * width + x];
-                        byte r = first.Red,
-                            g = first.Green,
-                            b = first.Blue;
+                        byte r = first.R,
+                            g = first.G,
+                            b = first.B;
                         for (var i = start + 1; i < end; ++i)
                         {
                             var p = horizontal[i * width + x];
-                            r = Pick(r, p.Red, max);
-                            g = Pick(g, p.Green, max);
-                            b = Pick(b, p.Blue, max);
+                            r = Pick(r, p.R, max);
+                            g = Pick(g, p.G, max);
+                            b = Pick(b, p.B, max);
                         }
 
-                        row[x] = new Color(r, g, b, source[y * width + x].Alpha);
+                        row[x] = new Color(r, g, b, source[y * width + x].A);
                     }
                 }
             );

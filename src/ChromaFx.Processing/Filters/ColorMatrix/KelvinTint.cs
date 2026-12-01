@@ -35,7 +35,7 @@ public class KelvinTint : MatrixFilterBase
     public KelvinTint(double kelvin)
     {
         var (red, green, blue) = WhiteBalance.HellandRgb(kelvin);
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             red / 255f,
             0,
             0,
@@ -65,7 +65,7 @@ public class KelvinTint : MatrixFilterBase
     }
 
     /// <inheritdoc />
-    public override Matrix5X5 Matrix { get; }
+    public override Matrix5x5 Matrix { get; }
 
     /// <summary>
     /// Common illuminant Kelvin presets.

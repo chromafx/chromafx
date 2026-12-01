@@ -31,7 +31,7 @@ public class LomographMatrix : MatrixFilterBase
     /// <value>
     /// The matrix.
     /// </value>
-    public override Matrix5X5 Matrix =>
+    public override Matrix5x5 Matrix =>
         new(
             1.5f,
             0f,

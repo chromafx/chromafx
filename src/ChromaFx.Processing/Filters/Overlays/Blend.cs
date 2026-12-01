@@ -135,11 +135,11 @@ public class Blend : IFilter
                     for (var x = 0; x < width; ++x)
                     {
                         var src = sourceRow[x];
-                        // Match prior Alpha-matrix bake: (byte)(src.Alpha * opacity), then blend.
+                        // Match prior Alpha-matrix bake: (byte)(src.A * opacity), then blend.
                         var scaledA =
                             opacity >= 1f
-                                ? src.Alpha
-                                : (byte)Math.Clamp(src.Alpha * opacity, 0f, 255f);
+                                ? src.A
+                                : (byte)Math.Clamp(src.A * opacity, 0f, 255f);
                         if (scaledA == 0)
                             continue;
                         if (scaledA == 255)
@@ -148,7 +148,7 @@ public class Blend : IFilter
                             continue;
                         }
 
-                        var blended = new Color(src.Red, src.Green, src.Blue, scaledA);
+                        var blended = new Color(src.R, src.G, src.B, scaledA);
                         var tempAlpha = scaledA / 255f;
                         targetRow[x] = targetRow[x] * (1f - tempAlpha) + blended * tempAlpha;
                     }
@@ -159,16 +159,16 @@ public class Blend : IFilter
                     {
                         var dst = targetRow[x];
                         var src = sourceRow[x];
-                        var factor = opacity * (src.Alpha / 255f);
+                        var factor = opacity * (src.A / 255f);
                         if (factor <= 0f)
                             continue;
 
                         var blended = BlendChannels(dst, src, mode);
                         targetRow[x] = new Color(
-                            Lerp(dst.Red, blended.Red, factor),
-                            Lerp(dst.Green, blended.Green, factor),
-                            Lerp(dst.Blue, blended.Blue, factor),
-                            dst.Alpha
+                            Lerp(dst.R, blended.R, factor),
+                            Lerp(dst.G, blended.G, factor),
+                            Lerp(dst.B, blended.B, factor),
+                            dst.A
                         );
                     }
                 }
@@ -192,34 +192,34 @@ public class Blend : IFilter
 
     private static Color Multiply(Color a, Color b) =>
         new(
-            Mul(a.Red, b.Red),
-            Mul(a.Green, b.Green),
-            Mul(a.Blue, b.Blue),
-            a.Alpha
+            Mul(a.R, b.R),
+            Mul(a.G, b.G),
+            Mul(a.B, b.B),
+            a.A
         );
 
     private static Color Screen(Color a, Color b) =>
         new(
-            Scr(a.Red, b.Red),
-            Scr(a.Green, b.Green),
-            Scr(a.Blue, b.Blue),
-            a.Alpha
+            Scr(a.R, b.R),
+            Scr(a.G, b.G),
+            Scr(a.B, b.B),
+            a.A
         );
 
     private static Color Overlay(Color a, Color b) =>
         new(
-            Ovl(a.Red, b.Red),
-            Ovl(a.Green, b.Green),
-            Ovl(a.Blue, b.Blue),
-            a.Alpha
+            Ovl(a.R, b.R),
+            Ovl(a.G, b.G),
+            Ovl(a.B, b.B),
+            a.A
         );
 
     private static Color SoftLight(Color a, Color b) =>
         new(
-            Soft(a.Red, b.Red),
-            Soft(a.Green, b.Green),
-            Soft(a.Blue, b.Blue),
-            a.Alpha
+            Soft(a.R, b.R),
+            Soft(a.G, b.G),
+            Soft(a.B, b.B),
+            a.A
         );
 
     private static byte Mul(byte a, byte b) => (byte)(a * b / 255);

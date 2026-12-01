@@ -72,9 +72,9 @@ internal static class TerminalArtSampling
 
                 var weight = rowOverlap * colOverlap;
                 var composited = CompositeOverBackground(row[sx], background);
-                sumR += composited.Red * weight;
-                sumG += composited.Green * weight;
-                sumB += composited.Blue * weight;
+                sumR += composited.R * weight;
+                sumG += composited.G * weight;
+                sumB += composited.B * weight;
                 area += weight;
             }
         }
@@ -92,17 +92,17 @@ internal static class TerminalArtSampling
 
     public static Color CompositeOverBackground(Color pixel, Color background)
     {
-        var alpha = pixel.Alpha;
+        var alpha = pixel.A;
         if (alpha == 255)
-            return new Color(pixel.Red, pixel.Green, pixel.Blue, 255);
+            return new Color(pixel.R, pixel.G, pixel.B, 255);
         if (alpha == 0)
-            return new Color(background.Red, background.Green, background.Blue, 255);
+            return new Color(background.R, background.G, background.B, 255);
 
         var inv = 255 - alpha;
         return new Color(
-            (byte)((pixel.Red * alpha + background.Red * inv) / 255),
-            (byte)((pixel.Green * alpha + background.Green * inv) / 255),
-            (byte)((pixel.Blue * alpha + background.Blue * inv) / 255),
+            (byte)((pixel.R * alpha + background.R * inv) / 255),
+            (byte)((pixel.G * alpha + background.G * inv) / 255),
+            (byte)((pixel.B * alpha + background.B * inv) / 255),
             255
         );
     }

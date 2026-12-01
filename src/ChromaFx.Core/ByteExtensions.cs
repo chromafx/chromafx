@@ -20,7 +20,7 @@ namespace ChromaFx.Core;
 /// <summary>
 /// Byte array extension methods
 /// </summary>
-public static class ByteExtensions
+internal static class ByteExtensions
 {
     /// <summary>
     /// Expands the array.

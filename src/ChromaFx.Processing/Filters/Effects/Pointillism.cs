@@ -125,9 +125,9 @@ public class Pointillism(int pointSize) : IFilter
             for (var x2 = minX; x2 < maxX; ++x2)
             {
                 var sample = copy[rowStart + x2];
-                rValue += sample.Red;
-                gValue += sample.Green;
-                bValue += sample.Blue;
+                rValue += sample.R;
+                gValue += sample.G;
+                bValue += sample.B;
                 ++numberPixels;
             }
         }

@@ -153,10 +153,10 @@ public sealed class Perspective(float horizontal = 0f, float vertical = 0f) : IF
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(
-            (byte)(a.Red + (b.Red - a.Red) * t + 0.5f),
-            (byte)(a.Green + (b.Green - a.Green) * t + 0.5f),
-            (byte)(a.Blue + (b.Blue - a.Blue) * t + 0.5f),
-            (byte)(a.Alpha + (b.Alpha - a.Alpha) * t + 0.5f)
+            (byte)(a.R + (b.R - a.R) * t + 0.5f),
+            (byte)(a.G + (b.G - a.G) * t + 0.5f),
+            (byte)(a.B + (b.B - a.B) * t + 0.5f),
+            (byte)(a.A + (b.A - a.A) * t + 0.5f)
         );
 }
 

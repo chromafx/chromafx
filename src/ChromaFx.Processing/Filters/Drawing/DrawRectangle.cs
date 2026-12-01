@@ -25,12 +25,12 @@ namespace ChromaFx.Processing.Filters.Drawing;
 /// </summary>
 /// <seealso cref="ShapeFilterBase"/>
 /// <remarks>
-/// Initializes a new instance of the <see cref="Rectangle"/> class.
+/// Initializes a new instance of the <see cref="DrawRectangle"/> class.
 /// </remarks>
 /// <param name="color">The color.</param>
 /// <param name="fill">if set to <c>true</c> [fill].</param>
 /// <param name="bounds">The bounds.</param>
-public class Rectangle(Color color, bool fill, Numerics.Rectangle bounds) : ShapeFilterBase(color)
+public class DrawRectangle(Color color, bool fill, Numerics.Rectangle bounds) : ShapeFilterBase(color)
 {
     /// <summary>
     /// Gets or sets the bounds.
@@ -39,7 +39,7 @@ public class Rectangle(Color color, bool fill, Numerics.Rectangle bounds) : Shap
     public Numerics.Rectangle Bounds { get; set; } = bounds;
 
     /// <summary>
-    /// Gets or sets a value indicating whether this <see cref="Rectangle"/> is fill.
+    /// Gets or sets a value indicating whether this <see cref="DrawRectangle"/> is fill.
     /// </summary>
     /// <value><c>true</c> if fill; otherwise, <c>false</c>.</value>
     public bool Fill { get; set; } = fill;

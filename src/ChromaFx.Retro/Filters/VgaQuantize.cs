@@ -83,7 +83,7 @@ public sealed class VgaQuantize(
             var row = image.GetRowSpan(y);
             for (var x = targetLocation.Left; x < targetLocation.Right; x++)
             {
-                if (row[x].Alpha == 0)
+                if (row[x].A == 0)
                     continue;
                 octree.AddColor(row[x]);
             }
@@ -104,7 +104,7 @@ public sealed class VgaQuantize(
         for (var i = 0; i < palette.Count; i++)
         {
             var c = palette[i];
-            palette[i] = new Color(Lut[c.Red], Lut[c.Green], Lut[c.Blue], c.Alpha);
+            palette[i] = new Color(Lut[c.R], Lut[c.G], Lut[c.B], c.A);
         }
 
         return ApplyRemap(image, targetLocation, octree, palette);
@@ -134,10 +134,10 @@ public sealed class VgaQuantize(
                     {
                         var bias = biases[(y & mask) * side + (x & mask)];
                         sample = new Color(
-                            (byte)Math.Clamp(pixel.Red + bias, 0, 255),
-                            (byte)Math.Clamp(pixel.Green + bias, 0, 255),
-                            (byte)Math.Clamp(pixel.Blue + bias, 0, 255),
-                            pixel.Alpha
+                            (byte)Math.Clamp(pixel.R + bias, 0, 255),
+                            (byte)Math.Clamp(pixel.G + bias, 0, 255),
+                            (byte)Math.Clamp(pixel.B + bias, 0, 255),
+                            pixel.A
                         );
                     }
                     else
@@ -146,9 +146,9 @@ public sealed class VgaQuantize(
                     }
 
                     var mapped = Map(octree, palette, sample);
-                    pixel.Red = mapped.Red;
-                    pixel.Green = mapped.Green;
-                    pixel.Blue = mapped.Blue;
+                    pixel.R = mapped.R;
+                    pixel.G = mapped.G;
+                    pixel.B = mapped.B;
                 }
             }
         );
@@ -162,11 +162,11 @@ public sealed class VgaQuantize(
         {
             idx = Math.Clamp(idx, 0, palette.Count - 1);
             var c = palette[idx];
-            return new Color(c.Red, c.Green, c.Blue, sample.Alpha);
+            return new Color(c.R, c.G, c.B, sample.A);
         }
 
-        var nearest = Palette.NearestRgb(palette, sample.Red, sample.Green, sample.Blue);
-        return new Color(nearest.Red, nearest.Green, nearest.Blue, sample.Alpha);
+        var nearest = Palette.NearestRgb(palette, sample.R, sample.G, sample.B);
+        return new Color(nearest.R, nearest.G, nearest.B, sample.A);
     }
 
     private static byte[] CreateLut()

@@ -92,8 +92,8 @@ public sealed class Fire(
                     for (var x = 0; x < w; x++)
                     {
                         var p = row[x];
-                        var luma = (0.299f * p.Red + 0.587f * p.Green + 0.114f * p.Blue) / 255f;
-                        var energy = luma * (1f - 0.35f * luma) * (p.Alpha / 255f);
+                        var luma = (0.299f * p.R + 0.587f * p.G + 0.114f * p.B) / 255f;
+                        var energy = luma * (1f - 0.35f * luma) * (p.A / 255f);
                         fuelSum[x] += energy;
                         fuelCount[x]++;
                     }
@@ -174,10 +174,10 @@ public sealed class Fire(
                         var fire = FirePalette(t);
                         ref var p = ref row[x];
                         // Screen-ish blend so flames sit on top.
-                        var r = Screen(p.Red, fire.Red, amount);
-                        var g = Screen(p.Green, fire.Green, amount);
-                        var b = Screen(p.Blue, fire.Blue, amount);
-                        p = new Color(r, g, b, p.Alpha);
+                        var r = Screen(p.R, fire.R, amount);
+                        var g = Screen(p.G, fire.G, amount);
+                        var b = Screen(p.B, fire.B, amount);
+                        p = new Color(r, g, b, p.A);
                     }
                 }
             );

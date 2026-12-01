@@ -55,7 +55,7 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
     public float Degrees { get; } = degrees;
 
     /// <summary>Fill for out-of-bounds samples (opaque black when ctor default).</summary>
-    public Color EmptyColor { get; } = emptyColor.IntData == 0 ? OpaqueBlack : emptyColor;
+    public Color EmptyColor { get; } = emptyColor.Packed == 0 ? OpaqueBlack : emptyColor;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
@@ -442,9 +442,9 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
 
     private static long SquaredRgbDistance(Color a, Color b)
     {
-        long dr = a.Red - b.Red;
-        long dg = a.Green - b.Green;
-        long db = a.Blue - b.Blue;
+        long dr = a.R - b.R;
+        long dg = a.G - b.G;
+        long db = a.B - b.B;
         return dr * dr + dg * dg + db * db;
     }
 

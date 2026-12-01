@@ -39,9 +39,9 @@ public class Logarithm : IFilter
         targetLocation = targetLocation.Normalize(image);
         var maxValue = GetMaxValue(image, targetLocation);
         // Match prior truncation of scale factors to byte before multiplying Log.
-        var scaleR = (byte)(255 / Math.Log(1f + maxValue.Red));
-        var scaleG = (byte)(255 / Math.Log(1f + maxValue.Green));
-        var scaleB = (byte)(255 / Math.Log(1f + maxValue.Blue));
+        var scaleR = (byte)(255 / Math.Log(1f + maxValue.R));
+        var scaleG = (byte)(255 / Math.Log(1f + maxValue.G));
+        var scaleB = (byte)(255 / Math.Log(1f + maxValue.B));
 
         var lutR = new byte[256];
         var lutG = new byte[256];
@@ -74,12 +74,12 @@ public class Logarithm : IFilter
             for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
             {
                 var pixel = row[x];
-                if (returnValue.Red < pixel.Red)
-                    returnValue.Red = pixel.Red;
-                if (returnValue.Green < pixel.Green)
-                    returnValue.Green = pixel.Green;
-                if (returnValue.Blue < pixel.Blue)
-                    returnValue.Blue = pixel.Blue;
+                if (returnValue.R < pixel.R)
+                    returnValue.R = pixel.R;
+                if (returnValue.G < pixel.G)
+                    returnValue.G = pixel.G;
+                if (returnValue.B < pixel.B)
+                    returnValue.B = pixel.B;
                 if (returnValue == Color.White)
                     return returnValue;
             }

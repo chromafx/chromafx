@@ -29,7 +29,7 @@ public class Tritanopia : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix =>
+    public override Matrix5x5 Matrix =>
         new(
             .95f,
             0f,

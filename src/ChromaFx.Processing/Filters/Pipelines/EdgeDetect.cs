@@ -30,6 +30,6 @@ public sealed class EdgeDetect : ProcessingPipelineBase
     public EdgeDetect()
         : base(false)
     {
-        AddFilter(new Greyscale709()).AddFilter(new LaplaceEdgeDetection());
+        AddFilter(new Grayscale709()).AddFilter(new LaplaceEdgeDetection());
     }
 }

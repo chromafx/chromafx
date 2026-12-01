@@ -27,8 +27,8 @@ public class ColorMatrixFilters : FilterTestBaseClass
         { "Brightness-50", new Brightness(.5f), default },
         { "Brightness--50", new Brightness(-.5f), default },
         { "GreenChannel", new GreenChannel(), default },
-        { "Greyscale601", new Greyscale601(), default },
-        { "Greyscale709", new Greyscale709(), default },
+        { "Grayscale601", new Grayscale601(), default },
+        { "Grayscale709", new Grayscale709(), default },
         { "LomographMatrix", new LomographMatrix(), default },
         { "PolaroidMatrix", new PolaroidMatrix(), default },
         { "RedChannel", new RedChannel(), default },
@@ -69,7 +69,7 @@ public class ColorMatrixFilters : FilterTestBaseClass
         {
             "ColorMatrix",
             new ColorMatrix(
-                new Matrix5X5(
+                new Matrix5x5(
                     1,
                     0,
                     1,
@@ -113,8 +113,8 @@ public class ColorMatrixFilters : FilterTestBaseClass
         { "Brightness-50-Partial", new Brightness(.5f), new Rectangle(100, 100, 500, 500) },
         { "Brightness--50-Partial", new Brightness(-.5f), new Rectangle(100, 100, 500, 500) },
         { "GreenChannel-Partial", new GreenChannel(), new Rectangle(100, 100, 500, 500) },
-        { "Greyscale601-Partial", new Greyscale601(), new Rectangle(100, 100, 500, 500) },
-        { "Greyscale709-Partial", new Greyscale709(), new Rectangle(100, 100, 500, 500) },
+        { "Grayscale601-Partial", new Grayscale601(), new Rectangle(100, 100, 500, 500) },
+        { "Grayscale709-Partial", new Grayscale709(), new Rectangle(100, 100, 500, 500) },
         { "Hue-90-Partial", new Hue(90), new Rectangle(100, 100, 500, 500) },
         { "Hue-180-Partial", new Hue(180), new Rectangle(100, 100, 500, 500) },
         { "Hue-270-Partial", new Hue(270), new Rectangle(100, 100, 500, 500) },
@@ -143,7 +143,7 @@ public class ColorMatrixFilters : FilterTestBaseClass
         {
             "ColorMatrix-Partial",
             new ColorMatrix(
-                new Matrix5X5(
+                new Matrix5x5(
                     1,
                     0,
                     1,

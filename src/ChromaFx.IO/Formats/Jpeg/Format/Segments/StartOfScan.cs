@@ -1156,9 +1156,9 @@ internal class StartOfScan : SegmentBase
                 if (col > xmax)
                     col = xmax;
                 var pixel = pixels[col + rowBase];
-                int r = pixel.Red;
-                int g = pixel.Green;
-                int b = pixel.Blue;
+                int r = pixel.R;
+                int g = pixel.G;
+                int b = pixel.B;
 
                 int index = 8 * j + i;
                 yData[index] = (YR * r + YG * g + YB * b + 32768) >> 16;

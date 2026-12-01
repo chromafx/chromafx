@@ -81,9 +81,9 @@ public struct YCbCr(double yLuminance, double cbChroma, double crChroma)
     public static implicit operator YCbCr(Color color)
     {
         color = color.Clamp();
-        var r = color.Red;
-        var g = color.Green;
-        var b = color.Blue;
+        var r = color.R;
+        var g = color.G;
+        var b = color.B;
 
         return new YCbCr(
             0.299 * r + 0.587 * g + 0.114 * b,

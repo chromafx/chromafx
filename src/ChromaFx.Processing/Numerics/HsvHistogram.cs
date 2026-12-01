@@ -111,7 +111,7 @@ public class HsvHistogram : IHistogram
             for (var y = 0; y < image.Height; ++y)
             {
                 var pixel = image.GetRowSpan(y)[x];
-                var tempHsv = (Hsv)new Color(pixel.Red, pixel.Green, pixel.Blue);
+                var tempHsv = (Hsv)new Color(pixel.R, pixel.G, pixel.B);
                 ++V[(int)(tempHsv.Value * 100)];
             }
         }

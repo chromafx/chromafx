@@ -43,7 +43,7 @@ public class Hue : MatrixFilterBase
         const float oneMinusLumR = 1f - lumR;
         const float oneMinusLumG = 1f - lumG;
         const float oneMinusLumB = 1f - lumB;
-        Matrix = new Matrix5X5(
+        Matrix = new Matrix5x5(
             (float)(lumR + cosRadians * oneMinusLumR - sinRadians * lumR), // M11
             (float)(lumR - cosRadians * lumR - sinRadians * 0.143), // M12
             (float)(lumR - cosRadians * lumR - sinRadians * oneMinusLumR), // M13
@@ -76,7 +76,7 @@ public class Hue : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix { get; } =
+    public override Matrix5x5 Matrix { get; } =
         new(
             1f,
             0f,

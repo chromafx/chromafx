@@ -21,14 +21,14 @@ using ChromaFx.Processing.Numerics;
 namespace ChromaFx.Processing.Filters.Effects;
 
 /// <summary>
-/// Pixellates an image
+/// Pixelates an image
 /// </summary>
 /// <seealso cref="IFilter"/>
 /// <remarks>
-/// Initializes a new instance of the <see cref="Pixellate"/> class.
+/// Initializes a new instance of the <see cref="Pixelate"/> class.
 /// </remarks>
 /// <param name="pixelSize">Size of the pixel.</param>
-public class Pixellate(int pixelSize) : IFilter
+public class Pixelate(int pixelSize) : IFilter
 {
     /// <summary>
     /// Gets or sets the size of the pixel.
@@ -77,9 +77,9 @@ public class Pixellate(int pixelSize) : IFilter
                         for (var x2 = minX; x2 < maxX; ++x2)
                         {
                             var tempPixel = source[rowStart + x2];
-                            rValue += tempPixel.Red;
-                            gValue += tempPixel.Green;
-                            bValue += tempPixel.Blue;
+                            rValue += tempPixel.R;
+                            gValue += tempPixel.G;
+                            bValue += tempPixel.B;
                             ++numberPixels;
                         }
                     }
@@ -93,9 +93,9 @@ public class Pixellate(int pixelSize) : IFilter
                         var row = image.GetRowSpan(y2);
                         for (var x2 = minX; x2 < maxX; ++x2)
                         {
-                            row[x2].Red = (byte)rValue;
-                            row[x2].Green = (byte)gValue;
-                            row[x2].Blue = (byte)bValue;
+                            row[x2].R = (byte)rValue;
+                            row[x2].G = (byte)gValue;
+                            row[x2].B = (byte)bValue;
                         }
                     }
                 }

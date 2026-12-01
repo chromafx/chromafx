@@ -56,13 +56,13 @@ public class Noise(byte amount) : IFilter
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    var r = pixel.Red + Random.ThreadSafeNext(-Amount, Amount);
-                    var g = pixel.Green + Random.ThreadSafeNext(-Amount, Amount);
-                    var b = pixel.Blue + Random.ThreadSafeNext(-Amount, Amount);
+                    var r = pixel.R + Random.ThreadSafeNext(-Amount, Amount);
+                    var g = pixel.G + Random.ThreadSafeNext(-Amount, Amount);
+                    var b = pixel.B + Random.ThreadSafeNext(-Amount, Amount);
 
-                    pixel.Red = r.ToByte();
-                    pixel.Green = g.ToByte();
-                    pixel.Blue = b.ToByte();
+                    pixel.R = r.ToByte();
+                    pixel.G = g.ToByte();
+                    pixel.B = b.ToByte();
                 }
             }
         );

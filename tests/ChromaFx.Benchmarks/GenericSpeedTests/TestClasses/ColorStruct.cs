@@ -12,22 +12,22 @@ namespace ChromaFx.Benchmarks.GenericSpeedTests.TestClasses;
 public struct ColorStruct : IEquatable<ColorStruct>
 {
     [FieldOffset(0)]
-    public int IntData;
+    public int Packed;
 
     [FieldOffset(0)]
-    public uint UIntData;
+    public uint UPacked;
 
     [FieldOffset(0)]
-    public byte Red;
+    public byte R;
 
     [FieldOffset(1)]
-    public byte Green;
+    public byte G;
 
     [FieldOffset(2)]
-    public byte Blue;
+    public byte B;
 
     [FieldOffset(3)]
-    public byte Alpha;
+    public byte A;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ColorStruct"/> struct.
@@ -78,12 +78,12 @@ public struct ColorStruct : IEquatable<ColorStruct>
         {
             throw new ArgumentException("Hex value is not convertible");
         }
-        IntData = 0;
-        UIntData = 0;
-        Red = Convert.ToByte(hex.Substring(2, 2), 16);
-        Green = Convert.ToByte(hex.Substring(4, 2), 16);
-        Blue = Convert.ToByte(hex.Substring(6, 2), 16);
-        Alpha = Convert.ToByte(hex[..2], 16);
+        Packed = 0;
+        UPacked = 0;
+        R = Convert.ToByte(hex.Substring(2, 2), 16);
+        G = Convert.ToByte(hex.Substring(4, 2), 16);
+        B = Convert.ToByte(hex.Substring(6, 2), 16);
+        A = Convert.ToByte(hex[..2], 16);
     }
 
     /// <summary>
@@ -92,12 +92,12 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <param name="vector">The vector.</param>
     public ColorStruct(byte[] vector)
     {
-        IntData = 0;
-        UIntData = 0;
-        Red = vector[0];
-        Green = vector[1];
-        Blue = vector[2];
-        Alpha = vector[3];
+        Packed = 0;
+        UPacked = 0;
+        R = vector[0];
+        G = vector[1];
+        B = vector[2];
+        A = vector[3];
     }
 
     /// <summary>
@@ -106,12 +106,12 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <param name="data">The data.</param>
     public ColorStruct(int data)
     {
-        Red = 0;
-        Green = 0;
-        Blue = 0;
-        Alpha = 0;
-        UIntData = 0;
-        IntData = data;
+        R = 0;
+        G = 0;
+        B = 0;
+        A = 0;
+        UPacked = 0;
+        Packed = data;
     }
 
     /// <summary>
@@ -120,12 +120,12 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <param name="data">The data.</param>
     public ColorStruct(uint data)
     {
-        Red = 0;
-        Green = 0;
-        Blue = 0;
-        Alpha = 0;
-        IntData = 0;
-        UIntData = data;
+        R = 0;
+        G = 0;
+        B = 0;
+        A = 0;
+        Packed = 0;
+        UPacked = data;
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <returns>The result of the conversion.</returns>
     public static implicit operator byte[](ColorStruct color)
     {
-        return [color.Red, color.Green, color.Blue, color.Alpha];
+        return [color.R, color.G, color.B, color.A];
     }
 
     /// <summary>
@@ -186,7 +186,7 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <returns>The result of the conversion.</returns>
     public static implicit operator int(ColorStruct color)
     {
-        return color.IntData;
+        return color.Packed;
     }
 
     /// <summary>
@@ -197,10 +197,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static implicit operator Vector4(ColorStruct color)
     {
         return new Vector4(
-            color.Red / 255f,
-            color.Green / 255f,
-            color.Blue / 255f,
-            color.Alpha / 255f
+            color.R / 255f,
+            color.G / 255f,
+            color.B / 255f,
+            color.A / 255f
         );
     }
 
@@ -213,10 +213,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator -(ColorStruct color1, ColorStruct color2)
     {
         return new ColorStruct(
-            (byte)(color1.Red - color2.Red),
-            (byte)(color1.Green - color2.Green),
-            (byte)(color1.Blue - color2.Blue),
-            (byte)(color1.Alpha - color2.Alpha)
+            (byte)(color1.R - color2.R),
+            (byte)(color1.G - color2.G),
+            (byte)(color1.B - color2.B),
+            (byte)(color1.A - color2.A)
         );
     }
 
@@ -229,10 +229,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator -(ColorStruct color1, byte factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red - factor),
-            (byte)(color1.Green - factor),
-            (byte)(color1.Blue - factor),
-            (byte)(color1.Alpha - factor)
+            (byte)(color1.R - factor),
+            (byte)(color1.G - factor),
+            (byte)(color1.B - factor),
+            (byte)(color1.A - factor)
         );
     }
 
@@ -245,10 +245,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator -(byte factor, ColorStruct color1)
     {
         return new ColorStruct(
-            (byte)(factor - color1.Red),
-            (byte)(factor - color1.Green),
-            (byte)(factor - color1.Blue),
-            (byte)(factor - color1.Alpha)
+            (byte)(factor - color1.R),
+            (byte)(factor - color1.G),
+            (byte)(factor - color1.B),
+            (byte)(factor - color1.A)
         );
     }
 
@@ -282,10 +282,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator %(ColorStruct color1, byte factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red % factor),
-            (byte)(color1.Green % factor),
-            (byte)(color1.Blue % factor),
-            (byte)(color1.Alpha % factor)
+            (byte)(color1.R % factor),
+            (byte)(color1.G % factor),
+            (byte)(color1.B % factor),
+            (byte)(color1.A % factor)
         );
     }
 
@@ -298,10 +298,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator %(ColorStruct color1, ColorStruct color2)
     {
         return new ColorStruct(
-            (byte)(color1.Red % color2.Red),
-            (byte)(color1.Green % color2.Green),
-            (byte)(color1.Blue % color2.Blue),
-            (byte)(color1.Alpha % color2.Alpha)
+            (byte)(color1.R % color2.R),
+            (byte)(color1.G % color2.G),
+            (byte)(color1.B % color2.B),
+            (byte)(color1.A % color2.A)
         );
     }
 
@@ -314,10 +314,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator *(ColorStruct color1, ColorStruct color2)
     {
         return new ColorStruct(
-            (byte)(color1.Red * color2.Red),
-            (byte)(color1.Green * color2.Green),
-            (byte)(color1.Blue * color2.Blue),
-            (byte)(color1.Alpha * color2.Alpha)
+            (byte)(color1.R * color2.R),
+            (byte)(color1.G * color2.G),
+            (byte)(color1.B * color2.B),
+            (byte)(color1.A * color2.A)
         );
     }
 
@@ -330,10 +330,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator *(ColorStruct color1, float factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red * factor),
-            (byte)(color1.Green * factor),
-            (byte)(color1.Blue * factor),
-            (byte)(color1.Alpha * factor)
+            (byte)(color1.R * factor),
+            (byte)(color1.G * factor),
+            (byte)(color1.B * factor),
+            (byte)(color1.A * factor)
         );
     }
 
@@ -357,10 +357,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator *(ColorStruct color1, byte factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red * factor),
-            (byte)(color1.Green * factor),
-            (byte)(color1.Blue * factor),
-            (byte)(color1.Alpha * factor)
+            (byte)(color1.R * factor),
+            (byte)(color1.G * factor),
+            (byte)(color1.B * factor),
+            (byte)(color1.A * factor)
         );
     }
 
@@ -384,10 +384,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator /(ColorStruct color1, ColorStruct color2)
     {
         return new ColorStruct(
-            (byte)(color1.Red / color2.Red),
-            (byte)(color1.Green / color2.Green),
-            (byte)(color1.Blue / color2.Blue),
-            (byte)(color1.Alpha / color2.Alpha)
+            (byte)(color1.R / color2.R),
+            (byte)(color1.G / color2.G),
+            (byte)(color1.B / color2.B),
+            (byte)(color1.A / color2.A)
         );
     }
 
@@ -400,10 +400,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator /(ColorStruct color1, byte factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red / factor),
-            (byte)(color1.Green / factor),
-            (byte)(color1.Blue / factor),
-            (byte)(color1.Alpha / factor)
+            (byte)(color1.R / factor),
+            (byte)(color1.G / factor),
+            (byte)(color1.B / factor),
+            (byte)(color1.A / factor)
         );
     }
 
@@ -416,10 +416,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator /(ColorStruct color1, float factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red / factor),
-            (byte)(color1.Green / factor),
-            (byte)(color1.Blue / factor),
-            (byte)(color1.Alpha / factor)
+            (byte)(color1.R / factor),
+            (byte)(color1.G / factor),
+            (byte)(color1.B / factor),
+            (byte)(color1.A / factor)
         );
     }
 
@@ -432,10 +432,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator +(ColorStruct color1, ColorStruct color2)
     {
         return new ColorStruct(
-            (byte)(color1.Red + color2.Red),
-            (byte)(color1.Green + color2.Green),
-            (byte)(color1.Blue + color2.Blue),
-            (byte)(color1.Alpha + color2.Alpha)
+            (byte)(color1.R + color2.R),
+            (byte)(color1.G + color2.G),
+            (byte)(color1.B + color2.B),
+            (byte)(color1.A + color2.A)
         );
     }
 
@@ -448,10 +448,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public static ColorStruct operator +(ColorStruct color1, byte factor)
     {
         return new ColorStruct(
-            (byte)(color1.Red + factor),
-            (byte)(color1.Green + factor),
-            (byte)(color1.Blue + factor),
-            (byte)(color1.Alpha + factor)
+            (byte)(color1.R + factor),
+            (byte)(color1.G + factor),
+            (byte)(color1.B + factor),
+            (byte)(color1.A + factor)
         );
     }
 
@@ -485,10 +485,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// <returns>This</returns>
     public ColorStruct Clamp(byte min = 0, byte max = 255)
     {
-        Red = Math.Clamp(Red, min, max);
-        Green = Math.Clamp(Green, min, max);
-        Blue = Math.Clamp(Blue, min, max);
-        Alpha = Math.Clamp(Alpha, min, max);
+        R = Math.Clamp(R, min, max);
+        G = Math.Clamp(G, min, max);
+        B = Math.Clamp(B, min, max);
+        A = Math.Clamp(A, min, max);
         return this;
     }
 
@@ -501,10 +501,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// </returns>
     public readonly bool Equals(ColorStruct other)
     {
-        return other.Alpha == Alpha
-            && other.Red == Red
-            && other.Green == Green
-            && other.Blue == Blue;
+        return other.A == A
+            && other.R == R
+            && other.G == G
+            && other.B == B;
     }
 
     /// <summary>
@@ -528,10 +528,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// </returns>
     public override readonly int GetHashCode()
     {
-        var hash = Red.GetHashCode();
-        hash = ComputeHash(hash, Green);
-        hash = ComputeHash(hash, Blue);
-        return ComputeHash(hash, Alpha);
+        var hash = R.GetHashCode();
+        hash = ComputeHash(hash, G);
+        hash = ComputeHash(hash, B);
+        return ComputeHash(hash, A);
     }
 
     /// <summary>
@@ -543,10 +543,10 @@ public struct ColorStruct : IEquatable<ColorStruct>
     public readonly ColorStruct Lerp(ColorStruct color, float amount)
     {
         return new ColorStruct(
-            Red.Lerp(color.Red, amount),
-            Green.Lerp(color.Green, amount),
-            Blue.Lerp(color.Blue, amount),
-            Alpha.Lerp(color.Alpha, amount)
+            R.Lerp(color.R, amount),
+            G.Lerp(color.G, amount),
+            B.Lerp(color.B, amount),
+            A.Lerp(color.A, amount)
         );
     }
 
@@ -554,7 +554,7 @@ public struct ColorStruct : IEquatable<ColorStruct>
     /// Returns a <see cref="string"/> that represents this instance.
     /// </summary>
     /// <returns>A <see cref="string"/> that represents this instance.</returns>
-    public override readonly string ToString() => $"({Red},{Green},{Blue},{Alpha})";
+    public override readonly string ToString() => $"({R},{G},{B},{A})";
 
     /// <summary>
     /// Computes the hash.

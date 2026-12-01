@@ -128,33 +128,25 @@ public partial class Image
     public int Stride => _buffer.Stride;
 
     /// <summary>
-    /// Gets the owned pixel buffer.
-    /// </summary>
-    public PixelBuffer Buffer => _buffer;
-
-    /// <summary>
     /// Gets or sets the width.
     /// </summary>
     public int Width { get; private set; }
 
     /// <summary>
+    /// Fills every logical pixel with <paramref name="color"/>.
+    /// </summary>
+    public void Fill(Color color) => _buffer.Fill(color);
+
+    /// <summary>
     /// Recreates the image object using the new data (copied into owned storage).
     /// </summary>
-    /// <param name="width">The new width.</param>
-    /// <param name="height">The new height.</param>
-    /// <param name="data">The new pixel data.</param>
-    /// <returns>this</returns>
-    public Image ReCreate(int width, int height, Color[] data) =>
+    internal Image ReCreate(int width, int height, Color[] data) =>
         ReCreate(width, height, data is null ? default : data.AsSpan());
 
     /// <summary>
     /// Recreates the image object using the new data (copied into owned storage).
     /// </summary>
-    /// <param name="width">The new width.</param>
-    /// <param name="height">The new height.</param>
-    /// <param name="data">The new pixel data.</param>
-    /// <returns>this</returns>
-    public Image ReCreate(int width, int height, ReadOnlySpan<Color> data)
+    internal Image ReCreate(int width, int height, ReadOnlySpan<Color> data)
     {
         Width = width < 1 ? 1 : width;
         Height = height < 1 ? 1 : height;
@@ -169,10 +161,7 @@ public partial class Image
     /// <summary>
     /// Recreates the image object using the new width and height.
     /// </summary>
-    /// <param name="width">The new width.</param>
-    /// <param name="height">The new height.</param>
-    /// <returns>this</returns>
-    public Image ReCreate(int width, int height)
+    internal Image ReCreate(int width, int height)
     {
         Width = width < 1 ? 1 : width;
         Height = height < 1 ? 1 : height;

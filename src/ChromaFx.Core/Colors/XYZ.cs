@@ -86,9 +86,9 @@ public struct Xyz(double x, double y, double z) : IEquatable<Xyz>, IColorSpace
     /// <returns>The result of the conversion.</returns>
     public static implicit operator Xyz(Color color)
     {
-        var r = PivotRgb(color.Red / 255.0);
-        var g = PivotRgb(color.Green / 255.0);
-        var b = PivotRgb(color.Blue / 255.0);
+        var r = PivotRgb(color.R / 255.0);
+        var g = PivotRgb(color.G / 255.0);
+        var b = PivotRgb(color.B / 255.0);
         return new Xyz(
             r * 0.4124 + g * 0.3576 + b * 0.1805,
             r * 0.2126 + g * 0.7152 + b * 0.0722,

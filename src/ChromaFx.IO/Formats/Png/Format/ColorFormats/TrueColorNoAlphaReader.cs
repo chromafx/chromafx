@@ -57,13 +57,13 @@ internal class TrueColorNoAlphaReader : IColorReader
 
             for (var pixelIndex = 0; pixelIndex < header.Width; pixelIndex++)
             {
-                row[pixelIndex].Red = scanline[scanlineIndex];
+                row[pixelIndex].R = scanline[scanlineIndex];
                 scanlineIndex += bytesPerChannel;
-                row[pixelIndex].Green = scanline[scanlineIndex];
+                row[pixelIndex].G = scanline[scanlineIndex];
                 scanlineIndex += bytesPerChannel;
-                row[pixelIndex].Blue = scanline[scanlineIndex];
+                row[pixelIndex].B = scanline[scanlineIndex];
                 scanlineIndex += bytesPerChannel;
-                row[pixelIndex].Alpha = 255;
+                row[pixelIndex].A = 255;
             }
         }
         finally

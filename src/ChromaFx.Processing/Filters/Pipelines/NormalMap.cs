@@ -71,8 +71,8 @@ public class NormalMap(XDirection xDirection, YDirection yDirection) : IFilter
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     var tempVector = new Vector3(
-                        rowX[x].Red / 255f,
-                        rowY[x].Red / 255f,
+                        rowX[x].R / 255f,
+                        rowY[x].R / 255f,
                         1f
                     );
 
@@ -84,9 +84,9 @@ public class NormalMap(XDirection xDirection, YDirection yDirection) : IFilter
                     );
                     tempVector /= 2.0f;
 
-                    row[x].Red = (byte)(tempVector.X * 255);
-                    row[x].Green = (byte)(tempVector.Y * 255);
-                    row[x].Blue = (byte)(tempVector.Z * 255);
+                    row[x].R = (byte)(tempVector.X * 255);
+                    row[x].G = (byte)(tempVector.Y * 255);
+                    row[x].B = (byte)(tempVector.Z * 255);
                 }
             }
         );

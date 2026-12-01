@@ -385,7 +385,7 @@ public class EagleSaISyntheticTests
         {
             var row = image.GetRowSpan(y);
             for (var x = 0; x < image.Width; ++x)
-                Assert.Equal(255, row[x].Alpha);
+                Assert.Equal(255, row[x].A);
         }
     }
 }
@@ -474,7 +474,7 @@ public class RotateSpriteSyntheticTests
         {
             var row = image.GetRowSpan(y);
             for (var x = 0; x < image.Width; ++x)
-                Assert.Equal(255, row[x].Alpha);
+                Assert.Equal(255, row[x].A);
         }
     }
 
@@ -547,7 +547,7 @@ public class RotateSpriteSyntheticTests
         {
             var row = image.GetRowSpan(y);
             for (var x = 0; x < image.Width; ++x)
-                Assert.Equal(255, row[x].Alpha);
+                Assert.Equal(255, row[x].A);
         }
     }
 }

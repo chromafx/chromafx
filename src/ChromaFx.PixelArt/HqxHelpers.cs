@@ -31,9 +31,9 @@ internal static class HqxHelpers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint ToYuv(Color c)
     {
-        int r = c.Red;
-        int g = c.Green;
-        int b = c.Blue;
+        int r = c.R;
+        int g = c.G;
+        int b = c.B;
         var rg = r - g;
         var bg = b - g;
         var y = (uint)((299 * rg + 1000 * g + 114 * bg) / 1000);
@@ -59,19 +59,19 @@ internal static class HqxHelpers
     /// <summary>(c1·w1 + c2·w2) ≫ s</summary>
     public static Color Interp2(Color c1, int w1, Color c2, int w2, int s) =>
         new(
-            (byte)((c1.Red * w1 + c2.Red * w2) >> s),
-            (byte)((c1.Green * w1 + c2.Green * w2) >> s),
-            (byte)((c1.Blue * w1 + c2.Blue * w2) >> s),
-            (byte)((c1.Alpha * w1 + c2.Alpha * w2) >> s)
+            (byte)((c1.R * w1 + c2.R * w2) >> s),
+            (byte)((c1.G * w1 + c2.G * w2) >> s),
+            (byte)((c1.B * w1 + c2.B * w2) >> s),
+            (byte)((c1.A * w1 + c2.A * w2) >> s)
         );
 
     /// <summary>(c1·w1 + c2·w2 + c3·w3) ≫ s</summary>
     public static Color Interp3(Color c1, int w1, Color c2, int w2, Color c3, int w3, int s) =>
         new(
-            (byte)((c1.Red * w1 + c2.Red * w2 + c3.Red * w3) >> s),
-            (byte)((c1.Green * w1 + c2.Green * w2 + c3.Green * w3) >> s),
-            (byte)((c1.Blue * w1 + c2.Blue * w2 + c3.Blue * w3) >> s),
-            (byte)((c1.Alpha * w1 + c2.Alpha * w2 + c3.Alpha * w3) >> s)
+            (byte)((c1.R * w1 + c2.R * w2 + c3.R * w3) >> s),
+            (byte)((c1.G * w1 + c2.G * w2 + c3.G * w3) >> s),
+            (byte)((c1.B * w1 + c2.B * w2 + c3.B * w3) >> s),
+            (byte)((c1.A * w1 + c2.A * w2 + c3.A * w3) >> s)
         );
 
     /// <summary>

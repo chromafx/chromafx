@@ -83,7 +83,7 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
                     var uy = dy * invCorner;
                     var red = source.SampleNearest(x - ux * shift, y - uy * shift);
                     var blue = source.SampleNearest(x + ux * shift, y + uy * shift);
-                    var aberrated = new Color(red.Red, center.Green, blue.Blue, center.Alpha);
+                    var aberrated = new Color(red.R, center.G, blue.B, center.A);
                     row[x] = blend >= 1f ? aberrated : Lerp(center, aberrated, blend);
                 }
             }
@@ -95,9 +95,9 @@ public sealed class ChromaticAberration(float amount = 3f, float strength = 1f) 
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(
-            (byte)(a.Red + (b.Red - a.Red) * t + 0.5f),
-            (byte)(a.Green + (b.Green - a.Green) * t + 0.5f),
-            (byte)(a.Blue + (b.Blue - a.Blue) * t + 0.5f),
-            a.Alpha
+            (byte)(a.R + (b.R - a.R) * t + 0.5f),
+            (byte)(a.G + (b.G - a.G) * t + 0.5f),
+            (byte)(a.B + (b.B - a.B) * t + 0.5f),
+            a.A
         );
 }

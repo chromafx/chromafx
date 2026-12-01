@@ -29,7 +29,7 @@ public class Deuteranopia : MatrixFilterBase
     /// Gets the matrix.
     /// </summary>
     /// <value>The matrix.</value>
-    public override Matrix5X5 Matrix =>
+    public override Matrix5x5 Matrix =>
         new(
             .625f,
             .7f,

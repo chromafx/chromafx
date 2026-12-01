@@ -84,9 +84,9 @@ public static class ColorDifference
 
     private static void ToLab(Color color, out double l, out double a, out double b)
     {
-        var r = SrgbToLinear[color.Red];
-        var g = SrgbToLinear[color.Green];
-        var bl = SrgbToLinear[color.Blue];
+        var r = SrgbToLinear[color.R];
+        var g = SrgbToLinear[color.G];
+        var bl = SrgbToLinear[color.B];
         var x = r * 0.4124 + g * 0.3576 + bl * 0.1805;
         var y = r * 0.2126 + g * 0.7152 + bl * 0.0722;
         var z = r * 0.0193 + g * 0.1192 + bl * 0.9505;

@@ -198,10 +198,10 @@ internal static class TgaCodec
             {
                 var color = row[x];
                 var o = x * 4;
-                rowBytes[o] = color.Blue;
-                rowBytes[o + 1] = color.Green;
-                rowBytes[o + 2] = color.Red;
-                rowBytes[o + 3] = color.Alpha;
+                rowBytes[o] = color.B;
+                rowBytes[o + 1] = color.G;
+                rowBytes[o + 2] = color.R;
+                rowBytes[o + 3] = color.A;
             }
 
             writer.Write(rowBytes);

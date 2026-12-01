@@ -69,7 +69,7 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
-        new Greyscale709().Apply(image, targetLocation);
+        new Grayscale709().Apply(image, targetLocation);
         var result = FilterBufferPool.RentTightCopy(image);
         try
         {
@@ -91,7 +91,7 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
                     var resultRow = y * image.Width;
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                     {
-                        if (row[x].Red >= Threshold1)
+                        if (row[x].R >= Threshold1)
                             result[resultRow + x] = Color1;
                     }
                 }
@@ -159,7 +159,7 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
         var index = y * width + x;
         if (result[index] == Color1)
             return;
-        if (image.GetRowSpan(y)[x].Red <= Threshold2)
+        if (image.GetRowSpan(y)[x].R <= Threshold2)
             return;
 
         result[index] = Color1;

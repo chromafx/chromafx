@@ -48,12 +48,12 @@ public sealed class Duotone(Color shadow, Color highlight) : IFilter
                 for (var x = targetLocation.Left; x < targetLocation.Right; x++)
                 {
                     var p = row[x];
-                    var t = (p.Red * 0.2126f + p.Green * 0.7152f + p.Blue * 0.0722f) / 255f;
+                    var t = (p.R * 0.2126f + p.G * 0.7152f + p.B * 0.0722f) / 255f;
                     row[x] = new Color(
-                        Lerp(shadow.Red, highlight.Red, t),
-                        Lerp(shadow.Green, highlight.Green, t),
-                        Lerp(shadow.Blue, highlight.Blue, t),
-                        p.Alpha
+                        Lerp(shadow.R, highlight.R, t),
+                        Lerp(shadow.G, highlight.G, t),
+                        Lerp(shadow.B, highlight.B, t),
+                        p.A
                     );
                 }
             }

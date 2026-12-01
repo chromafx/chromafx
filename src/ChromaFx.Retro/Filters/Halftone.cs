@@ -82,7 +82,7 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
                 {
                     var src = source[x, y];
                     // BT.601 luma → ink coverage (darker = more ink).
-                    var luma = (0.299f * src.Red + 0.587f * src.Green + 0.114f * src.Blue) / 255f;
+                    var luma = (0.299f * src.R + 0.587f * src.G + 0.114f * src.B) / 255f;
                     var coverage = 1f - luma;
 
                     var xr = x * cos + y * sin;
@@ -101,7 +101,7 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
                         (byte)(255 - ink),
                         (byte)(255 - ink),
                         (byte)(255 - ink),
-                        src.Alpha
+                        src.A
                     );
 
                     row[x] = amount >= 1f ? screened : Lerp(src, screened, amount);
@@ -128,9 +128,9 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
 
     private static Color Lerp(Color a, Color b, float t) =>
         new(
-            (byte)(a.Red + (b.Red - a.Red) * t + 0.5f),
-            (byte)(a.Green + (b.Green - a.Green) * t + 0.5f),
-            (byte)(a.Blue + (b.Blue - a.Blue) * t + 0.5f),
-            a.Alpha
+            (byte)(a.R + (b.R - a.R) * t + 0.5f),
+            (byte)(a.G + (b.G - a.G) * t + 0.5f),
+            (byte)(a.B + (b.B - a.B) * t + 0.5f),
+            a.A
         );
 }

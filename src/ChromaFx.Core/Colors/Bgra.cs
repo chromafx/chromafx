@@ -64,7 +64,7 @@ public struct Bgra(byte blue, byte green, byte red, byte alpha = 255)
     /// <returns>The result of the conversion.</returns>
     public static implicit operator Bgra(Color color)
     {
-        return new Bgra(color.Blue, color.Green, color.Red, color.Alpha);
+        return new Bgra(color.B, color.G, color.R, color.A);
     }
 
     /// <summary>

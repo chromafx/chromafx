@@ -124,8 +124,8 @@ public struct Hsv(double hue, double saturation, double value) : IEquatable<Hsv>
     public static implicit operator Hsv(Color color)
     {
         double hue = 0;
-        double max = Math.Max(color.Red, Math.Max(color.Green, color.Blue));
-        double min = Math.Min(color.Red, Math.Min(color.Green, color.Blue));
+        double max = Math.Max(color.R, Math.Max(color.G, color.B));
+        double min = Math.Min(color.R, Math.Min(color.G, color.B));
         double value;
         if (Math.Abs(min - max) < Epsilon)
         {
@@ -134,16 +134,16 @@ public struct Hsv(double hue, double saturation, double value) : IEquatable<Hsv>
         else
         {
             double c;
-            if (Math.Abs(color.Red - min) < Epsilon)
-                c = color.Green - color.Blue;
-            else if (Math.Abs(color.Blue - min) < Epsilon)
-                c = color.Red - color.Green;
+            if (Math.Abs(color.R - min) < Epsilon)
+                c = color.G - color.B;
+            else if (Math.Abs(color.B - min) < Epsilon)
+                c = color.R - color.G;
             else
-                c = color.Blue - color.Red;
+                c = color.B - color.R;
             double d;
-            if (Math.Abs(color.Red - min) < Epsilon)
+            if (Math.Abs(color.R - min) < Epsilon)
                 d = 3;
-            else if (Math.Abs(color.Blue - min) < Epsilon)
+            else if (Math.Abs(color.B - min) < Epsilon)
                 d = 1;
             else
                 d = 5;

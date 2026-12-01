@@ -92,8 +92,8 @@ public class Turbulence(int roughness = 8, float power = 0.02f, int seed = 25123
                 {
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                     {
-                        var xDistortion = x + xNoise.GetRowSpan(y)[x].Red * Power;
-                        var yDistortion = y + yNoise.GetRowSpan(y)[x].Red * Power;
+                        var xDistortion = x + xNoise.GetRowSpan(y)[x].R * Power;
+                        var yDistortion = y + yNoise.GetRowSpan(y)[x].R * Power;
                         var x1 = (int)xDistortion.Clamp(0, image.Width - 1);
                         var y1 = (int)yDistortion.Clamp(0, image.Height - 1);
                         result[y * image.Width + x] = image.GetRowSpan(y1)[x1];

@@ -114,18 +114,18 @@ public class BoxBlur : ConvolutionBase
                         for (var yi = y0; yi <= y1; ++yi)
                         {
                             var p = temp[yi * stride + x];
-                            sumR += p.Red;
-                            sumG += p.Green;
-                            sumB += p.Blue;
+                            sumR += p.R;
+                            sumG += p.G;
+                            sumB += p.B;
                             ++count;
                         }
 
                         ref var outPx = ref dstRow[x];
-                        outPx.Red = (byte)(sumR / count);
-                        outPx.Green = (byte)(sumG / count);
-                        outPx.Blue = (byte)(sumB / count);
+                        outPx.R = (byte)(sumR / count);
+                        outPx.G = (byte)(sumG / count);
+                        outPx.B = (byte)(sumB / count);
                         // Match horizontal pass: keep the destination alpha (not blurred).
-                        outPx.Alpha = temp[y * stride + x].Alpha;
+                        outPx.A = temp[y * stride + x].A;
                     }
                 }
             );
@@ -157,27 +157,27 @@ public class BoxBlur : ConvolutionBase
         for (var xi = 0; xi <= x1; ++xi)
         {
             var p = src[xi];
-            sumR += p.Red;
-            sumG += p.Green;
-            sumB += p.Blue;
+            sumR += p.R;
+            sumG += p.G;
+            sumB += p.B;
             ++count;
         }
 
         for (var x = 0; x < width; ++x)
         {
-            dst[x].Red = (byte)(sumR / count);
-            dst[x].Green = (byte)(sumG / count);
-            dst[x].Blue = (byte)(sumB / count);
-            dst[x].Alpha = src[x].Alpha;
+            dst[x].R = (byte)(sumR / count);
+            dst[x].G = (byte)(sumG / count);
+            dst[x].B = (byte)(sumB / count);
+            dst[x].A = src[x].A;
 
             // Advance window to center x+1: remove (x - radius), add (x + 1 + radius)
             var remove = x - radius;
             if (remove >= 0)
             {
                 var p = src[remove];
-                sumR -= p.Red;
-                sumG -= p.Green;
-                sumB -= p.Blue;
+                sumR -= p.R;
+                sumG -= p.G;
+                sumB -= p.B;
                 --count;
             }
 
@@ -185,9 +185,9 @@ public class BoxBlur : ConvolutionBase
             if (add < width)
             {
                 var p = src[add];
-                sumR += p.Red;
-                sumG += p.Green;
-                sumB += p.Blue;
+                sumR += p.R;
+                sumG += p.G;
+                sumB += p.B;
                 ++count;
             }
         }

@@ -76,12 +76,12 @@ public sealed class OilPaint(int radius = 3, int levels = 20) : IFilter
                                 for (var xx = x0; xx <= x1; xx++)
                                 {
                                     var p = source[srcRow + xx];
-                                    var intensity = (p.Red + p.Green + p.Blue) / 3;
+                                    var intensity = (p.R + p.G + p.B) / 3;
                                     var bin = intensity * (bins - 1) / 255;
                                     counts[bin]++;
-                                    sumR[bin] += p.Red;
-                                    sumG[bin] += p.Green;
-                                    sumB[bin] += p.Blue;
+                                    sumR[bin] += p.R;
+                                    sumG[bin] += p.G;
+                                    sumB[bin] += p.B;
                                 }
                             }
 
@@ -97,7 +97,7 @@ public sealed class OilPaint(int radius = 3, int levels = 20) : IFilter
                                 (byte)(sumR[best] / n),
                                 (byte)(sumG[best] / n),
                                 (byte)(sumB[best] / n),
-                                source[y * width + x].Alpha
+                                source[y * width + x].A
                             );
                         }
                     }

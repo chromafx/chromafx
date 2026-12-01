@@ -107,10 +107,10 @@ public class Median(int apertureRadius) : IFilter
             var columns = Math.Min(x + radius, right) - Math.Max(x - radius, left);
             var k = columns * (rowEnd - rowStart) / 2;
             ref var target = ref tempValues[y * image.Width + x];
-            target.Red = Select(histogram[..256], ref median[0], ref below[0], k);
-            target.Green = Select(histogram.Slice(256, 256), ref median[1], ref below[1], k);
-            target.Blue = Select(histogram.Slice(512, 256), ref median[2], ref below[2], k);
-            target.Alpha = image.GetRowSpan(y)[x].Alpha;
+            target.R = Select(histogram[..256], ref median[0], ref below[0], k);
+            target.G = Select(histogram.Slice(256, 256), ref median[1], ref below[1], k);
+            target.B = Select(histogram.Slice(512, 256), ref median[2], ref below[2], k);
+            target.A = image.GetRowSpan(y)[x].A;
         }
     }
 
@@ -128,14 +128,14 @@ public class Median(int apertureRadius) : IFilter
         for (var y = rowStart; y < rowEnd; ++y)
         {
             var pixel = image.GetRowSpan(y)[x];
-            histogram[pixel.Red] += delta;
-            histogram[256 + pixel.Green] += delta;
-            histogram[512 + pixel.Blue] += delta;
-            if (pixel.Red < median[0])
+            histogram[pixel.R] += delta;
+            histogram[256 + pixel.G] += delta;
+            histogram[512 + pixel.B] += delta;
+            if (pixel.R < median[0])
                 below[0] += delta;
-            if (pixel.Green < median[1])
+            if (pixel.G < median[1])
                 below[1] += delta;
-            if (pixel.Blue < median[2])
+            if (pixel.B < median[2])
                 below[2] += delta;
         }
     }

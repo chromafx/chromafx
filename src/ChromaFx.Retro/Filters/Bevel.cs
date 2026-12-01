@@ -166,18 +166,18 @@ public sealed class Bevel(
         if (darken)
         {
             return new Color(
-                (byte)(c.Red * (1f - amount) + 0.5f),
-                (byte)(c.Green * (1f - amount) + 0.5f),
-                (byte)(c.Blue * (1f - amount) + 0.5f),
-                c.Alpha
+                (byte)(c.R * (1f - amount) + 0.5f),
+                (byte)(c.G * (1f - amount) + 0.5f),
+                (byte)(c.B * (1f - amount) + 0.5f),
+                c.A
             );
         }
 
         return new Color(
-            (byte)(c.Red + (255 - c.Red) * amount + 0.5f),
-            (byte)(c.Green + (255 - c.Green) * amount + 0.5f),
-            (byte)(c.Blue + (255 - c.Blue) * amount + 0.5f),
-            c.Alpha
+            (byte)(c.R + (255 - c.R) * amount + 0.5f),
+            (byte)(c.G + (255 - c.G) * amount + 0.5f),
+            (byte)(c.B + (255 - c.B) * amount + 0.5f),
+            c.A
         );
     }
 }
