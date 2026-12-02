@@ -276,10 +276,10 @@ public partial struct Color : IEquatable<Color>
     /// <summary>Per-channel divide (normalized).</summary>
     public static Color operator /(Color color1, Color color2) =>
         new(
-            color2.R == 0 ? color1.R : (byte)(color1.R / 255f / (color2.R / 255f) * 255f),
-            color2.G == 0 ? color1.G : (byte)(color1.G / 255f / (color2.G / 255f) * 255f),
-            color2.B == 0 ? color1.B : (byte)(color1.B / 255f / (color2.B / 255f) * 255f),
-            color2.A == 0 ? color1.A : (byte)(color1.A / 255f / (color2.A / 255f) * 255f)
+            color2.R == 0 ? color1.R : (color1.R / 255f / (color2.R / 255f) * 255f).ToByte(),
+            color2.G == 0 ? color1.G : (color1.G / 255f / (color2.G / 255f) * 255f).ToByte(),
+            color2.B == 0 ? color1.B : (color1.B / 255f / (color2.B / 255f) * 255f).ToByte(),
+            color2.A == 0 ? color1.A : (color1.A / 255f / (color2.A / 255f) * 255f).ToByte()
         );
 
     /// <summary>Per-channel divide by a byte factor (normalized).</summary>
