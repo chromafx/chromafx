@@ -1,6 +1,6 @@
 # Native codecs sample
 
-**WebP / AVIF / JPEG XL** still + animated round-trip smoke via opt-in `ChromaFx.Native` (NuGet **0.6.7+**).
+**WebP / AVIF / JPEG XL** still + animated round-trip smoke via opt-in `ChromaFx.Native` (NuGet **0.6.7+**; still metadata bags from **0.7.0**).
 
 ```bash
 # Build RID binaries once (same as NativeCodecTests)

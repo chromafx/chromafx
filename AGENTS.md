@@ -7,7 +7,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | Path | Role |
 |------|------|
 | `src/ChromaFx.Core` | Image (+ `Metadata`), Color (`R`/`G`/`B`/`A`/`Packed`), Animation, `ImageSimilarity`, `ColorDifference` (CIE76), exceptions; color spaces in `ChromaFx.Core.Colors`; shared `Quantization/` (`OrderedDitherMethod` public; `Octree` / `OrderedDither` / `Palette` internal) |
-| `src/ChromaFx.IO` | Formats, encoders, Load/Save; `ImageMetadataIO` (JPEG/PNG on NuGet; still TIFF + Native WebP/AVIF/JXL Unreleased); `ManagedFormats` ids + `ImageFormats` registry (GIF encode uses Core octree) |
+| `src/ChromaFx.IO` | Formats, encoders, Load/Save; `ImageMetadataIO` (JPEG/PNG/TIFF + Native still WebP/AVIF/JXL); `ManagedFormats` ids + `ImageFormats` registry (GIF encode uses Core octree) |
 | `src/ChromaFx.Processing` | Filters, Mutate/Clone, numerics; `IFilter` / `Quantize` / `DitherMethod` in `ChromaFx.Processing.Filters`; resampling enum `ResamplingFilter` + `ResamplingKernels.Create` in `…Filters.Resampling` |
 | `src/ChromaFx.PixelArt` | Opt-in Scale2x / Scale3x / Hq2x–4x / CleanEdge / Eagle / SaI and RotateSprite / CleanEdgeRotate (not in meta-package) |
 | `src/ChromaFx.Retro` | Opt-in retro palettes + Bayer, UI/mode helpers, Millennium + classic FX + plasma/fire (not in meta-package) |

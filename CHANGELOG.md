@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-02
+
+Soft-freeze reshape plus DecodeLimits, still metadata, Terminal Sixel, and related security/perf work since 0.6.7. See [migration](https://chromafx.net/guide/migration.html).
+
 ### Added
 - **Path `Save`/`SaveAsync` with `ImageFormatKey`** — encode by registry key then write atomically (extension optional for codec selection), matching stream overloads.
 - **`DecodeLimits`** — process-wide `Default` / `SafeDefault` (32M pixels, 256 MiB input, 16 MiB chunks, 10k frames) plus `Push` / per-call `Image.Load`/`Animation.Load` overloads; managed codecs and Native wrappers honor the ambient limits.
