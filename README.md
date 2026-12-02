@@ -147,7 +147,7 @@ Modifications and ongoing maintenance by Ho Tzin Mein (2023–2026).
 
 ## Status
 
-NuGet **0.7.0**. ChromaLab **v0.5.0**.
+NuGet **0.7.0**. ChromaLab **v0.6.0**.
 
 ## Contributing
 Contributions, bug reports, and suggestions are welcome.
