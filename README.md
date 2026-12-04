@@ -14,7 +14,7 @@ A lean, managed alternative for .NET apps that need image processing without nat
 - Explicit `Mutate` / `Clone` processing API with a pipeline-friendly fluent context
 - Typed encoders (`JpegEncoder`, `PngEncoder`, …) and a public `ImageFormats` registry for extensions
 - `Load` / `LoadAsync` from path, stream, `byte[]`, memory, or span; matching `Save` / `SaveAsync`
-- `DecodeLimits` for untrusted input (default 32M pixels / 256 MiB) — tighten per call or via `DecodeLimits.Default`
+- `DecodeLimits` for untrusted input (default 32M pixels / 128M anim total / 256 MiB) — tighten per call or via `DecodeLimits.Default`
 - Terminal rendering (`ChromaFx.Processing.Terminal`) — ASCII/ANSI art plus Kitty, iTerm2, and Sixel inline images; HTML art in `ChromaFx.Processing.HtmlArt`
 - Adaptive `Quantize` in Processing (`DitherMethod`, shared Core octree with GIF encode)
 - Opt-in packs: [`PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/), [`Retro`](https://www.nuget.org/packages/ChromaFx.Retro/), [`Native`](https://www.nuget.org/packages/ChromaFx.Native/) (WebP / AVIF / JPEG XL) — see Packages below
@@ -93,20 +93,20 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 ### API notes
 
 - Prefer the `ChromaFx` meta-package (`ChromaFx.Core` + `.IO` + `.Processing`). Add PixelArt / Retro / Native packs separately (see Packages).
-- **Decode limits:** untrusted bytes use `DecodeLimits.Default` (32M pixels, 256 MiB input, 16 MiB chunks, 10k frames). Override per call (`Image.Load(stream, limits)`) or `using (DecodeLimits.Push(limits))`. Hostile decode failures throw `ImageException`.
+- **Decode limits:** untrusted bytes use `DecodeLimits.Default` (32M pixels per frame, 128M total animation pixels, 256 MiB input, 16 MiB chunks, 10k frames). Override per call (`Image.Load(stream, limits)`) or `using (DecodeLimits.Push(limits))`. Hostile decode failures throw `ImageException`.
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
 - Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Greyscale` alias, …); primary greyscale op is `Grayscale()`; escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.
 - JPEG/PNG/TIFF and Native still WebP/AVIF/JPEG XL decode apply EXIF orientation where available and preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1**.
 - Format ids are `ImageFormatKey` values (the name, compared ordinal-ignore-case). `ManagedFormats` names the managed codecs. `NativeFormats` in `ChromaFx.Native` names WebP, AVIF, and JPEG XL. `Save(stream, key)` uses the last registered format's encoder. A missing key throws.
 - `Animation` delays are GIF centiseconds (`GetFrameDelayCs` / `SetFrameDelayCs` / `FrameDelaysCs` / `DelayCs`); `GetFrameDelay`/`SetFrameDelay` use `TimeSpan`.
-- Path `Save` / `SaveAsync` use the last registered format that accepts the extension (plugins can override built-ins). `ImageFormats.TryGetFormat` looks up by id and returns the first match.
+- Path `Save` / `SaveAsync` use the last registered format that accepts the extension (plugins can override built-ins), or take an `ImageFormatKey` like the stream overloads (encode then atomic replace; extension optional for codec selection). `ImageFormats.TryGetFormat` looks up by id and returns the first match.
 - Meta-package injects common usings via `buildTransitive/ChromaFx.props`.
 - Pack with `dotnet pack` (not on every local build).
 
 ### Migration (breaking)
 
-These older APIs are **removed** (not obsolete). **0.6.5 filter renames** (`Constrict` → `Erode`, `Sepiatone` → `Sepia`, `XOr` → `Xor`, `*Channel` / `*Matrix` / `*Base`, …) are listed in [CHANGELOG.md](CHANGELOG.md) and the [migration guide](https://chromafx.net/guide/migration.html).
+These older APIs are **removed** (not obsolete). Full tables (including **0.6.5** filter renames and the **0.7.0** soft-freeze reshape) live in [CHANGELOG.md](CHANGELOG.md) and the [migration guide](https://chromafx.net/guide/migration.html).
 
 | Removed | Use instead |
 |---------|-------------|
@@ -126,6 +126,11 @@ These older APIs are **removed** (not obsolete). **0.6.5 filter renames** (`Cons
 | `Scale2xHelpers.ApplyPasses(image, n)` | `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, n)` |
 | Public format types as the only API | Prefer `ImageFormats` / typed encoders (built-in `*Format` types are internal) |
 | `Temperature` | `KelvinTint` (same Helland math; illuminant tint, not white balance). Pair with `Tint` for green↔magenta; use `WhiteBalance` / `AutoWhiteBalance` for photographic correction |
+| `Color` channels `Red`/`Green`/`Blue`/`Alpha`; `IntData` | `R`/`G`/`B`/`A`; `Packed` |
+| `Color.RedColor` / `Grey*` | `Color.Red` / `Gray*` |
+| `Image.Buffer` / public `PixelBuffer` | `GetRowSpan` / `PixelSpan` / `Fill` |
+| `Animation.Delay` / short delay APIs | `DelayCs` / `*Cs`; `GetFrameDelay`/`SetFrameDelay` → `TimeSpan` |
+| Affine `Scale`; `Pixellate`; `Greyscale709`/`601`; drawing `Rectangle` | `AffineScale`; `Pixelate`; `Grayscale*`; `DrawRectangle` |
 
 ## Requirements
 - .NET 10 SDK

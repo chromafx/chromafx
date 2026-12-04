@@ -6,9 +6,9 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 
 | Path | Role |
 |------|------|
-| `src/ChromaFx.Core` | Image (+ `Metadata`), Color (`R`/`G`/`B`/`A`/`Packed`), Animation, `ImageSimilarity`, `ColorDifference` (CIE76), exceptions; color spaces in `ChromaFx.Core.Colors`; shared `Quantization/` (`OrderedDitherMethod` public; `Octree` / `OrderedDither` / `Palette` internal) |
-| `src/ChromaFx.IO` | Formats, encoders, Load/Save; `ImageMetadataIO` (JPEG/PNG/TIFF + Native still WebP/AVIF/JXL); `ManagedFormats` ids + `ImageFormats` registry (GIF encode uses Core octree) |
-| `src/ChromaFx.Processing` | Filters, Mutate/Clone, numerics; `IFilter` / `Quantize` / `DitherMethod` in `ChromaFx.Processing.Filters`; resampling enum `ResamplingFilter` + `ResamplingKernels.Create` in `…Filters.Resampling` |
+| `src/ChromaFx.Core` | Image (+ `Metadata`), Color (`R`/`G`/`B`/`A`/`Packed`), Animation, `DecodeLimits`, `ImageSimilarity`, `ColorDifference` (CIE76), exceptions; color spaces in `ChromaFx.Core.Colors`; shared `Quantization/` (`OrderedDitherMethod` public; `Octree` / `OrderedDither` / `Palette` internal) |
+| `src/ChromaFx.IO` | Formats, encoders, Load/Save (honor ambient/`DecodeLimits`); `ImageMetadataIO` (JPEG/PNG/TIFF + Native still WebP/AVIF/JXL); `ManagedFormats` ids + `ImageFormats` registry (GIF encode uses Core octree) |
+| `src/ChromaFx.Processing` | Filters, Mutate/Clone, numerics; `IFilter` / `Quantize` / `DitherMethod` in `ChromaFx.Processing.Filters`; resampling via public `ResamplingFilter` enum in `…Filters.Resampling` (kernel types internal) |
 | `src/ChromaFx.PixelArt` | Opt-in Scale2x / Scale3x / Hq2x–4x / CleanEdge / Eagle / SaI and RotateSprite / CleanEdgeRotate (not in meta-package) |
 | `src/ChromaFx.Retro` | Opt-in retro palettes + Bayer, UI/mode helpers, Millennium + classic FX + plasma/fire (not in meta-package) |
 | `src/ChromaFx.Native` | Opt-in WebP/AVIF/JPEG XL still + animated (not in meta-package; `native/build.sh`) |
@@ -19,7 +19,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `samples/PixelArt` | PixelArt upscalers → PNG out |
 | `samples/NativeCodecs` | Native WebP/AVIF/JXL still + animated round-trip (needs `native/build.sh`) |
 
-This repository is the library only. Sibling folders in the local workspace (`chromafx-site`, `github-org`) are documented in the workspace root `AGENTS.md`.
+This repository is the library only. Sibling folders in the local workspace (`chromafx-site`, `chromalab`, `github-org`) are documented in the workspace root `AGENTS.md`.
 
 Shared TFMs/version: `Directory.Build.props` (`GeneratePackageOnBuild` is off — use `dotnet pack` when needed). SDK pin: `global.json`. After a `vX.Y.Z` tag ships, bump locals in the same file to `(X.Y.Z+1)-local` and the non-tag CI line in `.github/workflows/dotnet.yml` to `(X.Y.Z+1)-ci.$GITHUB_RUN_NUMBER`. Leave `PackageReleaseNotes` describing the last shipped tag until the next release.
 
