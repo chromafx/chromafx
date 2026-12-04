@@ -9,6 +9,8 @@ LIBWEBP_TAG="v1.6.0"
 LIBAVIF_TAG="v1.3.0"
 # libavif v1.3.0 pins this; seed ext/dav1d so we can patch MSVC stdatomic (VS 2026).
 DAV1D_TAG="1.5.1"
+# libavif v1.3.0 LocalAom.cmake AVIF_AOM_GIT_TAG — seed ext/aom to skip googlesource FetchContent.
+LIBAOM_VER="3.12.1"
 LIBJXL_TAG="v0.12.0"
 
 host_rid() {
@@ -251,6 +253,24 @@ clone() {
   git -C "$dest" checkout --detach "${tag}^{}"
 }
 
+# Seed libavif/ext/aom from the official release tarball so CMake does not FetchContent
+# https://aomedia.googlesource.com/aom/+archive/… (flaky on CI).
+seed_libaom_ext() {
+  local dest="$CACHE/libavif/ext/aom"
+  if [[ -f "$dest/CMakeLists.txt" ]]; then
+    return 0
+  fi
+  local tmp="$CACHE/aom-src"
+  rm -rf "$tmp" "$dest"
+  mkdir -p "$tmp" "$(dirname "$dest")"
+  echo "fetching libaom $LIBAOM_VER (aom-releases; avoid googlesource FetchContent)"
+  curl -fsSL -o "$tmp/libaom.tgz" \
+    "https://storage.googleapis.com/aom-releases/libaom-${LIBAOM_VER}.tar.gz"
+  tar -xzf "$tmp/libaom.tgz" -C "$tmp"
+  mv "$tmp/libaom-${LIBAOM_VER}" "$dest"
+  rm -rf "$tmp"
+}
+
 copy_shared() {
   local search="$1" stem="$2"
   local found=""
@@ -343,6 +363,9 @@ clone "https://github.com/AOMediaCodec/libavif.git" "$LIBAVIF_TAG" "$CACHE/libav
 # Prefer ext/dav1d so libavif skips FetchContent; patch for MSVC 19.52+ (C7780 on
 # undefined __has_include_next). Upstream: videolan/dav1d a34e0685 (after 1.5.1).
 clone "https://github.com/videolan/dav1d.git" "$DAV1D_TAG" "$CACHE/libavif/ext/dav1d"
+# Prefer ext/aom so libavif skips FetchContent of aomedia.googlesource.com archives.
+seed_libaom_ext
+
 DAV1D_STDATOMIC="$CACHE/libavif/ext/dav1d/include/compat/msvc/stdatomic.h"
 if [[ -f "$DAV1D_STDATOMIC" ]] && ! grep -q '#define __has_include_next' "$DAV1D_STDATOMIC"; then
   python3 - "$DAV1D_STDATOMIC" <<'PY'

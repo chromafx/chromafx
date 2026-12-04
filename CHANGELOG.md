@@ -24,6 +24,7 @@ Soft-freeze follow-up, DecodeLimits hardening (including native ambient caps), b
 - **`ImageMetadata.Exif`** clones on get and set (opaque bag contract unchanged).
 - **Path `Save`/`SaveAsync`:** encode directly into a temp `FileStream`, then atomic `File.Move` (no full encoded payload in a `MemoryStream`); shared `EncodeToFileAtomically` helper.
 - **Perf (bit-identical):** NormalMap one clone; Unsharp/SnnBlur pooled snapshots; Glow/Vignette row hoist; Flip NearestNeighbor row remap; JPEG DQT span write; GIF octree / PNG IDAT / Native read uninitialized or pooled buffers; PixelArt upscalers + rotation pool via `FilterBufferPool`; FractalNoise luma buffer (no full Perlin `Image`); Sixel sample/encode scratch pooled.
+- **Native build:** seed `libavif/ext/aom` from `storage.googleapis.com/aom-releases` so CI does not FetchContent flaky `aomedia.googlesource.com` archives.
 
 ### Removed
 - **Breaking:** `Processing.Numerics.Rectangle.Top` / `Bottom` → `MaxY` / `MinY` (same Vector4 layout; y-down).
