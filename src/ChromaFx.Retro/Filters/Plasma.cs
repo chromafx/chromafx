@@ -48,8 +48,8 @@ public sealed class Plasma(float strength = 1f, float scale = 0.08f, float time 
         var t = Time;
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

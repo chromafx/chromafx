@@ -5,7 +5,7 @@ namespace ChromaFx.Processing.Numerics;
 /// <summary>
 /// Contains distance related utilities
 /// </summary>
-public static class Distance
+internal static class Distance
 {
     /// <summary>
     /// Gets the Euclidean distance between two colors

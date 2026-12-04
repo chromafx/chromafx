@@ -86,8 +86,8 @@ public class Turbulence(int roughness = 8, float power = 0.02f, int seed = 25123
                 Seed * 2
             );
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)

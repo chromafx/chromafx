@@ -64,8 +64,8 @@ public class Threshold(Color color1, Color color2, float threshold) : IFilter
         new Grayscale709().Apply(image, targetLocation);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

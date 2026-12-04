@@ -28,8 +28,11 @@ namespace ChromaFx.Processing.Filters.Effects;
 /// <param name="levels">Intensity bins (2–256). Default 20.</param>
 public sealed class OilPaint(int radius = 3, int levels = 20) : IFilter
 {
+    /// <summary>Maximum neighborhood radius (DoS guard).</summary>
+    public const int MaxRadius = 256;
+
     /// <summary>Gets the neighborhood radius.</summary>
-    public int Radius { get; } = radius;
+    public int Radius { get; } = Math.Clamp(radius, 1, MaxRadius);
 
     /// <summary>Gets the intensity bin count.</summary>
     public int Levels { get; } = levels;
@@ -37,7 +40,7 @@ public sealed class OilPaint(int radius = 3, int levels = 20) : IFilter
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
-        var rad = Math.Max(1, Radius);
+        var rad = Math.Clamp(Radius, 1, MaxRadius);
         var bins = Math.Clamp(Levels, 2, 256);
         targetLocation = targetLocation.Normalize(image);
         var source = FilterBufferPool.RentTightCopy(image);

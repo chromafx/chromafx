@@ -68,7 +68,7 @@ public class Logarithm : IFilter
     private static Color GetMaxValue(Image image, Rectangle targetLocation)
     {
         var returnValue = new Color(0);
-        for (var y = targetLocation.Bottom; y < targetLocation.Top; ++y)
+        for (var y = targetLocation.MinY; y < targetLocation.MaxY; ++y)
         {
             var row = image.GetRowSpan(y);
             for (var x = targetLocation.Left; x < targetLocation.Right; ++x)

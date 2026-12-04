@@ -66,8 +66,8 @@ public class Glow(Color color, float xRadius, float yRadius) : IFilter
         var maxDistance = (float)Math.Sqrt(tempX * tempX + tempY * tempY);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)

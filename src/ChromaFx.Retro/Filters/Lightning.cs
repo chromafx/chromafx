@@ -82,8 +82,8 @@ public sealed class Lightning(int seed = 42, float strength = 0.9f, int bolts = 
             }
 
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     var row = image.GetRowSpan(y);

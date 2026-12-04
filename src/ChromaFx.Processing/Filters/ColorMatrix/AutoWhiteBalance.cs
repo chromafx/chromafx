@@ -104,8 +104,8 @@ public sealed class AutoWhiteBalance : IFilter
             sumG = 0,
             sumB = 0;
         var count = 0;
-        // Rectangle uses Bottom..Top (y increases downward; Bottom is the smaller y).
-        for (var y = bounds.Bottom; y < bounds.Top; y++)
+        // Rectangle uses MinY..MaxY (y increases downward; MinY is the smaller y).
+        for (var y = bounds.MinY; y < bounds.MaxY; y++)
         {
             var row = image.GetRowSpan(y);
             for (var x = bounds.Left; x < bounds.Right; x++)
@@ -137,7 +137,7 @@ public sealed class AutoWhiteBalance : IFilter
     {
         // Collect luminance samples for percentile, then average RGB among bright pixels.
         var luminances = new List<byte>(Math.Max(64, bounds.Width * bounds.Height / 4));
-        for (var y = bounds.Bottom; y < bounds.Top; y++)
+        for (var y = bounds.MinY; y < bounds.MaxY; y++)
         {
             var row = image.GetRowSpan(y);
             for (var x = bounds.Left; x < bounds.Right; x++)
@@ -164,7 +164,7 @@ public sealed class AutoWhiteBalance : IFilter
             sumG = 0,
             sumB = 0;
         var count = 0;
-        for (var y = bounds.Bottom; y < bounds.Top; y++)
+        for (var y = bounds.MinY; y < bounds.MaxY; y++)
         {
             var row = image.GetRowSpan(y);
             for (var x = bounds.Left; x < bounds.Right; x++)

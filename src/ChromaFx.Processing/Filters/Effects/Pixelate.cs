@@ -52,10 +52,10 @@ public class Pixelate(int pixelSize) : IFilter
         var source = FilterBufferPool.RentTightCopy(image);
         try
         {
-            for (var y = targetLocation.Bottom; y < targetLocation.Top; y += PixelSize)
+            for (var y = targetLocation.MinY; y < targetLocation.MaxY; y += PixelSize)
             {
-                var minY = Math.Clamp(y - half, targetLocation.Bottom, targetLocation.Top - 1);
-                var maxY = Math.Clamp(y + half, targetLocation.Bottom, targetLocation.Top);
+                var minY = Math.Clamp(y - half, targetLocation.MinY, targetLocation.MaxY - 1);
+                var maxY = Math.Clamp(y + half, targetLocation.MinY, targetLocation.MaxY);
                 if (maxY <= minY)
                     maxY = minY + 1;
 

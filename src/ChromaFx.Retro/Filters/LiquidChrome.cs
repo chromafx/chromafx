@@ -52,8 +52,8 @@ public sealed class LiquidChrome(float strength = 1f) : IFilter
         var inv = 1f / MathF.Sqrt(cx * cx + cy * cy + 1e-6f);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

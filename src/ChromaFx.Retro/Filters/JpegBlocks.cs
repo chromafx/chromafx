@@ -57,7 +57,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
 
         // Process block grid covering the target (and full image for clean averages).
         var x0 = targetLocation.Left / bs * bs;
-        var y0 = targetLocation.Bottom / bs * bs;
+        var y0 = targetLocation.MinY / bs * bs;
 
         Parallel.For(
             0,
@@ -65,7 +65,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
             by =>
             {
                 var by0 = y0 + by * bs;
-                if (by0 >= h || by0 >= targetLocation.Top)
+                if (by0 >= h || by0 >= targetLocation.MaxY)
                     return;
 
                 for (var bx0 = x0; bx0 < w && bx0 < targetLocation.Right; bx0 += bs)
@@ -101,7 +101,7 @@ public sealed class JpegBlocks(int blockSize = 8, float strength = 0.85f) : IFil
 
                     for (var y = by0; y < by1; y++)
                     {
-                        if (y < targetLocation.Bottom || y >= targetLocation.Top)
+                        if (y < targetLocation.MinY || y >= targetLocation.MaxY)
                             continue;
                         var srcRow = source.Row(y);
                         var dstRow = image.GetRowSpan(y);

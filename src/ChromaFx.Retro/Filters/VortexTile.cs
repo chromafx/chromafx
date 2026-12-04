@@ -57,8 +57,8 @@ public sealed class VortexTile(
         var zoom = Math.Clamp(Zoom, 0.25f, 4f);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

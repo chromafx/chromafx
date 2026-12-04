@@ -557,4 +557,62 @@ public static class ImageProcessingContextExtensions
         int height,
         ResizeAnchor options = ResizeAnchor.UpperLeft
     ) => context.Apply(new ResizeCanvas(width, height, options));
+
+    /// <summary>
+    /// Applies a black-and-white (high-contrast) matrix.
+    /// </summary>
+    public static IImageProcessingContext BlackWhite(this IImageProcessingContext context) =>
+        context.Apply(new BlackWhite());
+
+    /// <summary>
+    /// Keeps the red channel only.
+    /// </summary>
+    public static IImageProcessingContext RedChannel(this IImageProcessingContext context) =>
+        context.Apply(new RedChannel());
+
+    /// <summary>
+    /// Keeps the green channel only.
+    /// </summary>
+    public static IImageProcessingContext GreenChannel(this IImageProcessingContext context) =>
+        context.Apply(new GreenChannel());
+
+    /// <summary>
+    /// Keeps the blue channel only.
+    /// </summary>
+    public static IImageProcessingContext BlueChannel(this IImageProcessingContext context) =>
+        context.Apply(new BlueChannel());
+
+    /// <summary>
+    /// Applies a custom 5×5 color matrix.
+    /// </summary>
+    public static IImageProcessingContext ColorMatrix(
+        this IImageProcessingContext context,
+        Matrix5x5 matrix
+    ) => context.Apply(new ColorMatrix(matrix));
+
+    /// <summary>
+    /// Replaces <paramref name="source"/> with <paramref name="target"/> within <paramref name="epsilon"/>.
+    /// </summary>
+    public static IImageProcessingContext Replace(
+        this IImageProcessingContext context,
+        Color source,
+        Color target,
+        float epsilon = 0f
+    ) => context.Apply(new Replace(source, target, epsilon));
+
+    /// <summary>
+    /// Rec. 601 grayscale matrix (fluent <see cref="IImageProcessingContext.Grayscale"/> uses Rec. 709).
+    /// </summary>
+    public static IImageProcessingContext Grayscale601(this IImageProcessingContext context) =>
+        context.Apply(new Grayscale601());
+
+    /// <summary>
+    /// Threshold with custom replacement colors.
+    /// </summary>
+    public static IImageProcessingContext Threshold(
+        this IImageProcessingContext context,
+        Color color1,
+        Color color2,
+        float threshold
+    ) => context.Apply(new Threshold(color1, color2, threshold));
 }

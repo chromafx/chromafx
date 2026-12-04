@@ -107,8 +107,8 @@ public class Blend : IFilter
     {
         targetLocation = targetLocation.Normalize(image);
         var height = Math.Min(
-            targetLocation.Top - targetLocation.Bottom,
-            SourceLocation.Top - SourceLocation.Bottom
+            targetLocation.MaxY - targetLocation.MinY,
+            SourceLocation.MaxY - SourceLocation.MinY
         );
         if (height <= 0)
             return image;
@@ -118,8 +118,8 @@ public class Blend : IFilter
         var opacity = Math.Clamp(Alpha, 0f, 1f);
         var targetLeft = targetLocation.Left;
         var sourceLeft = SourceLocation.Left;
-        var targetBottom = targetLocation.Bottom;
-        var sourceBottom = SourceLocation.Bottom;
+        var targetBottom = targetLocation.MinY;
+        var sourceBottom = SourceLocation.MinY;
         var overlay = Image;
 
         FilterParallelism.ForRows(

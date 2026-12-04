@@ -49,8 +49,8 @@ public sealed class PlasticWrap(float strength = 0.75f) : IFilter
         var h = image.Height;
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

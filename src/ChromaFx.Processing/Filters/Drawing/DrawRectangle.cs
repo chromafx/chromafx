@@ -71,8 +71,8 @@ public class DrawRectangle(Color color, bool fill, Numerics.Rectangle bounds) : 
     private Image DrawFilledRectangle(Image image, Numerics.Rectangle targetLocation)
     {
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
@@ -91,19 +91,19 @@ public class DrawRectangle(Color color, bool fill, Numerics.Rectangle bounds) : 
     /// <returns>The resulting image</returns>
     private Image DrawRectangleOutline(Image image, Numerics.Rectangle targetLocation)
     {
-        new Line(Color, Bounds.Left, Bounds.Bottom, Bounds.Right, Bounds.Bottom).Apply(
+        new Line(Color, Bounds.Left, Bounds.MinY, Bounds.Right, Bounds.MinY).Apply(
             image,
             targetLocation
         );
-        new Line(Color, Bounds.Left, Bounds.Top, Bounds.Right, Bounds.Top).Apply(
+        new Line(Color, Bounds.Left, Bounds.MaxY, Bounds.Right, Bounds.MaxY).Apply(
             image,
             targetLocation
         );
-        new Line(Color, Bounds.Left, Bounds.Bottom, Bounds.Left, Bounds.Top).Apply(
+        new Line(Color, Bounds.Left, Bounds.MinY, Bounds.Left, Bounds.MaxY).Apply(
             image,
             targetLocation
         );
-        new Line(Color, Bounds.Right, Bounds.Bottom, Bounds.Right, Bounds.Top).Apply(
+        new Line(Color, Bounds.Right, Bounds.MinY, Bounds.Right, Bounds.MaxY).Apply(
             image,
             targetLocation
         );

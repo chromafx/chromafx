@@ -31,11 +31,14 @@ namespace ChromaFx.Processing.Filters.Smoothing;
 /// <param name="apertureRadius">The aperture radius.</param>
 public class Median(int apertureRadius) : IFilter
 {
+    /// <summary>Maximum aperture radius (DoS guard; matches other neighborhood filters).</summary>
+    public const int MaxApertureRadius = 256;
+
     /// <summary>
     /// Gets or sets the aperture radius.
     /// </summary>
     /// <value>The aperture radius.</value>
-    public int ApertureRadius { get; set; } = apertureRadius;
+    public int ApertureRadius { get; set; } = Math.Clamp(apertureRadius, 0, MaxApertureRadius);
 
     /// <summary>
     /// Applies the filter to the specified image.
@@ -45,14 +48,14 @@ public class Median(int apertureRadius) : IFilter
     /// <returns>The image</returns>
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
-        if (ApertureRadius <= 0)
+        var radius = Math.Clamp(ApertureRadius, 0, MaxApertureRadius);
+        if (radius <= 0)
             return image;
 
         targetLocation = targetLocation.Normalize(image);
         var tempValues = FilterBufferPool.RentTightCopy(image);
         try
         {
-            var radius = ApertureRadius;
             FilterParallelism.ForRows(
                 targetLocation,
                 y => ApplyRow(image, tempValues, targetLocation, y, radius)
@@ -84,8 +87,8 @@ public class Median(int apertureRadius) : IFilter
         histogram.Clear();
         median.Clear();
         below.Clear();
-        var rowStart = Math.Max(y - radius, targetLocation.Bottom);
-        var rowEnd = Math.Min(y + radius, targetLocation.Top);
+        var rowStart = Math.Max(y - radius, targetLocation.MinY);
+        var rowEnd = Math.Min(y + radius, targetLocation.MaxY);
         var left = targetLocation.Left;
         var right = targetLocation.Right;
         var end = Math.Min(left + radius, right);

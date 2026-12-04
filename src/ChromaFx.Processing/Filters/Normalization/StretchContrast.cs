@@ -50,8 +50,8 @@ public class StretchContrast : IFilter
         }
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y).Slice(targetLocation.Left, targetLocation.Width);

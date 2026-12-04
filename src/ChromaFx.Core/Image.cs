@@ -93,13 +93,24 @@ public partial class Image
         ArgumentNullException.ThrowIfNull(image);
         ReCreate(image.Width, image.Height);
         CopyPixelsFrom(image);
-        Metadata = image.Metadata.Clone();
+        SetMetadata(image.Metadata);
     }
 
     /// <summary>
-    /// Optional EXIF / XMP bag. Survives <see cref="Clone"/>; codecs may preserve on JPEG/PNG round-trip.
+    /// Optional EXIF / XMP bag (never null). Survives <see cref="Clone"/>; codecs may preserve on still round-trip.
     /// </summary>
-    public ImageMetadata Metadata { get; set; } = new();
+    public ImageMetadata Metadata { get; private set; } = new();
+
+    /// <summary>
+    /// Replaces <see cref="Metadata"/> with a clone of <paramref name="metadata"/> (or an empty bag when null).
+    /// </summary>
+    public void SetMetadata(ImageMetadata metadata) =>
+        Metadata = metadata is null ? new() : metadata.Clone();
+
+    /// <summary>
+    /// Clears EXIF / XMP to an empty bag.
+    /// </summary>
+    public void ClearMetadata() => Metadata = new();
 
     /// <summary>
     /// Gets the center.

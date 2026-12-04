@@ -96,8 +96,8 @@ public class Polygon(Color color, bool fill, params Vector2[] points) : ShapeFil
                 maxY = ys[i];
         }
 
-        minY = Math.Max(minY, targetLocation.Bottom);
-        maxY = Math.Min(maxY, targetLocation.Top - 1);
+        minY = Math.Max(minY, targetLocation.MinY);
+        maxY = Math.Min(maxY, targetLocation.MaxY - 1);
         if (minY > maxY)
             return image;
 

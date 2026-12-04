@@ -66,8 +66,8 @@ public class AdaptiveEqualize(int radius, Func<IHistogram> histogram = null) : I
             {
                 var radius = Radius;
                 Parallel.For(
-                    targetLocation.Bottom,
-                    targetLocation.Top,
+                    targetLocation.MinY,
+                    targetLocation.MaxY,
                     y => EqualizeRow(image, tempValues, targetLocation, y, radius)
                 );
                 return image;
@@ -79,8 +79,8 @@ public class AdaptiveEqualize(int radius, Func<IHistogram> histogram = null) : I
             var maxColors = apertureSide * apertureSide;
 
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 () =>
                     (
                         Histogram: Histogram(),

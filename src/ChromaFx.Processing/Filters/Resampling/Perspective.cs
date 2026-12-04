@@ -48,21 +48,21 @@ public sealed class Perspective(float horizontal = 0f, float vertical = 0f) : IF
         // dest corners (TL, TR, BR, BL) in image space
         Span<(float X, float Y)> dest =
         [
-            (targetLocation.Left, targetLocation.Top),
-            (targetLocation.Right - 1, targetLocation.Top),
-            (targetLocation.Right - 1, targetLocation.Bottom - 1),
-            (targetLocation.Left, targetLocation.Bottom - 1),
+            (targetLocation.Left, targetLocation.MaxY),
+            (targetLocation.Right - 1, targetLocation.MaxY),
+            (targetLocation.Right - 1, targetLocation.MinY - 1),
+            (targetLocation.Left, targetLocation.MinY - 1),
         ];
         // source sampling corners: pinch top by hx, left by vy
         Span<(float X, float Y)> src =
         [
-            (targetLocation.Left + Math.Max(0, hx), targetLocation.Top + Math.Max(0, vy)),
-            (targetLocation.Right - 1 - Math.Max(0, hx), targetLocation.Top + Math.Max(0, -vy)),
+            (targetLocation.Left + Math.Max(0, hx), targetLocation.MaxY + Math.Max(0, vy)),
+            (targetLocation.Right - 1 - Math.Max(0, hx), targetLocation.MaxY + Math.Max(0, -vy)),
             (
                 targetLocation.Right - 1 - Math.Max(0, -hx),
-                targetLocation.Bottom - 1 - Math.Max(0, -vy)
+                targetLocation.MinY - 1 - Math.Max(0, -vy)
             ),
-            (targetLocation.Left + Math.Max(0, -hx), targetLocation.Bottom - 1 - Math.Max(0, vy)),
+            (targetLocation.Left + Math.Max(0, -hx), targetLocation.MinY - 1 - Math.Max(0, vy)),
         ];
 
         // Homography maps dest → src for inverse sampling (stack; no per-Apply heap matrix).

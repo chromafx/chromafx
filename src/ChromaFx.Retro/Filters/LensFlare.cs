@@ -67,8 +67,8 @@ public sealed class LensFlare(float centerX = 0.32f, float centerY = 0.28f, floa
         var scale = MathF.Min(w, h);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

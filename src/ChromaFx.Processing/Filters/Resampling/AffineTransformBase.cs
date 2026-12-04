@@ -86,9 +86,9 @@ public abstract class AffineTransformBase : IFilter
 
             var clampMax = new Vector4(255, 255, 255, 255);
             FilterParallelism.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
-                (targetLocation.Top - targetLocation.Bottom)
+                targetLocation.MinY,
+                targetLocation.MaxY,
+                (targetLocation.MaxY - targetLocation.MinY)
                     * (targetLocation.Right - targetLocation.Left),
                 y =>
                 {

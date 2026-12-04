@@ -52,8 +52,8 @@ public class Jitter(int amount) : IFilter
         try
         {
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     var destRow = image.GetRowSpan(y);
@@ -66,8 +66,8 @@ public class Jitter(int amount) : IFilter
                             : newX >= targetLocation.Right ? targetLocation.Right - 1
                             : newX;
                         newY =
-                            newY < targetLocation.Bottom ? targetLocation.Bottom
-                            : newY >= targetLocation.Top ? targetLocation.Top - 1
+                            newY < targetLocation.MinY ? targetLocation.MinY
+                            : newY >= targetLocation.MaxY ? targetLocation.MaxY - 1
                             : newY;
 
                         destRow[x] = source[newY * image.Width + newX];

@@ -38,7 +38,7 @@ public class Crop : IFilter
         var width = targetLocation.Width;
         var height = targetLocation.Height;
         var left = targetLocation.Left;
-        var bottom = targetLocation.Bottom;
+        var bottom = targetLocation.MinY;
         var sourceWidth = image.Width;
 
         // Snapshot before ReCreate replaces storage.

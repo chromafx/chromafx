@@ -73,7 +73,7 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
         var result = FilterBufferPool.RentTightCopy(image);
         try
         {
-            for (var y = targetLocation.Bottom; y < targetLocation.Top; ++y)
+            for (var y = targetLocation.MinY; y < targetLocation.MaxY; ++y)
                 result
                     .AsSpan(
                         y * image.Width + targetLocation.Left,
@@ -83,8 +83,8 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
 
             // Mark strong edges first (parallel-safe: each pixel written once).
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     var row = image.GetRowSpan(y);
@@ -98,7 +98,7 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
             );
 
             // Hysteresis flood from strong edges — serial to avoid races on result.
-            for (var y = targetLocation.Bottom; y < targetLocation.Top; ++y)
+            for (var y = targetLocation.MinY; y < targetLocation.MaxY; ++y)
             {
                 var resultRow = y * image.Width;
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
@@ -151,8 +151,8 @@ public class NonMaximalSuppression(Color color1, Color color2, float threshold1,
         if (
             x < targetLocation.Left
             || x >= targetLocation.Right
-            || y < targetLocation.Bottom
-            || y >= targetLocation.Top
+            || y < targetLocation.MinY
+            || y >= targetLocation.MaxY
         )
             return;
 

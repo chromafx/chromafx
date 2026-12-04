@@ -24,8 +24,8 @@ internal static class FilterParallelism
 
     internal static void ForRows(Rectangle region, Action<int> processRow)
     {
-        var pixelCount = (region.Top - region.Bottom) * (region.Right - region.Left);
-        For(region.Bottom, region.Top, pixelCount, processRow);
+        var pixelCount = (region.MaxY - region.MinY) * (region.Right - region.Left);
+        For(region.MinY, region.MaxY, pixelCount, processRow);
     }
 
     /// <summary>

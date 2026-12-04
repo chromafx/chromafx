@@ -61,8 +61,8 @@ public sealed class GlassLens(
         var rimAmt = Math.Clamp(Rim, 0f, 1f);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

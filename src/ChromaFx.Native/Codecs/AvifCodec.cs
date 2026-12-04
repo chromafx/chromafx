@@ -307,9 +307,10 @@ internal static class AvifCodec
     )
     {
         var meta = new ImageMetadata();
-        if (exifPtr != null && exifSize > 0)
+        var maxChunk = DecodeLimits.Current.MaxChunkBytes;
+        if (exifPtr != null && exifSize > 0 && exifSize <= (nuint)maxChunk)
             meta.Exif = new ReadOnlySpan<byte>(exifPtr, checked((int)exifSize)).ToArray();
-        if (xmpPtr != null && xmpSize > 0)
+        if (xmpPtr != null && xmpSize > 0 && xmpSize <= (nuint)maxChunk)
             meta.Xmp = Encoding.UTF8.GetString(new ReadOnlySpan<byte>(xmpPtr, checked((int)xmpSize)));
         return meta;
     }

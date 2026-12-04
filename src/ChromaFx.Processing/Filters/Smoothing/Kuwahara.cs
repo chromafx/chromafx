@@ -33,11 +33,14 @@ namespace ChromaFx.Processing.Filters.Smoothing;
 /// <param name="apertureRadius">The aperture radius.</param>
 public class Kuwahara(int apertureRadius) : IFilter
 {
+    /// <summary>Maximum aperture radius (DoS guard).</summary>
+    public const int MaxApertureRadius = 256;
+
     /// <summary>
     /// Gets or sets the aperture radius.
     /// </summary>
     /// <value>The aperture radius.</value>
-    public int ApertureRadius { get; set; } = apertureRadius;
+    public int ApertureRadius { get; set; } = Math.Clamp(apertureRadius, 0, MaxApertureRadius);
 
     /// <summary>
     /// Applies the filter to the specified image.
@@ -47,18 +50,18 @@ public class Kuwahara(int apertureRadius) : IFilter
     /// <returns>The image</returns>
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
-        if (ApertureRadius <= 0)
+        var radius = Math.Clamp(ApertureRadius, 0, MaxApertureRadius);
+        if (radius <= 0)
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var radius = ApertureRadius;
         var width = image.Width;
         var result = FilterBufferPool.RentTightCopy(image);
         try
         {
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 () => new long[10 * (width + 1)],
                 (y, _, prefix) =>
                 {

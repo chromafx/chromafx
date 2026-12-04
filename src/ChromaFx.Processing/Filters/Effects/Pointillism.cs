@@ -64,21 +64,21 @@ public class Pointillism(int pointSize) : IFilter
                 new Vector2(0, 0)
             );
 
-            for (var y = targetLocation.Bottom; y < targetLocation.Top; y += pointSize2)
+            for (var y = targetLocation.MinY; y < targetLocation.MaxY; y += pointSize2)
             {
                 for (var x = targetLocation.Left; x < targetLocation.Right; x += pointSize2)
                 {
                     PaintDot(image, copy, ellipseDrawer, targetLocation, x, y);
                 }
             }
-            for (var y = targetLocation.Bottom + PointSize; y < targetLocation.Top; y += pointSize2)
+            for (var y = targetLocation.MinY + PointSize; y < targetLocation.MaxY; y += pointSize2)
             {
                 for (var x = targetLocation.Left + PointSize; x < targetLocation.Right; x += pointSize2)
                 {
                     PaintDot(image, copy, ellipseDrawer, targetLocation, x, y);
                 }
             }
-            for (var y = targetLocation.Bottom; y < targetLocation.Top; y += pointSize2)
+            for (var y = targetLocation.MinY; y < targetLocation.MaxY; y += pointSize2)
             {
                 var tempY = y + new SysRandom(y).Next(-PointSize, PointSize);
                 for (var x = targetLocation.Left + PointSize; x < targetLocation.Right; x += pointSize2)
@@ -105,8 +105,8 @@ public class Pointillism(int pointSize) : IFilter
         int y
     )
     {
-        var minY = Math.Clamp(y - PointSize, targetLocation.Bottom, targetLocation.Top - 1);
-        var maxY = Math.Clamp(y + PointSize, targetLocation.Bottom, targetLocation.Top);
+        var minY = Math.Clamp(y - PointSize, targetLocation.MinY, targetLocation.MaxY - 1);
+        var maxY = Math.Clamp(y + PointSize, targetLocation.MinY, targetLocation.MaxY);
         if (maxY <= minY)
             maxY = minY + 1;
 

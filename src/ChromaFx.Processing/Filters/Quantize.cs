@@ -55,7 +55,7 @@ public sealed class Quantize(
         var bits = Math.Max(1, Octree.BitsNeeded(colors));
 
         var octree = new Octree(bits);
-        for (var y = targetLocation.Bottom; y < targetLocation.Top; y++)
+        for (var y = targetLocation.MinY; y < targetLocation.MaxY; y++)
         {
             var row = image.GetRowSpan(y);
             for (var x = targetLocation.Left; x < targetLocation.Right; x++)
@@ -176,7 +176,7 @@ public sealed class Quantize(
         {
             for (var y = 0; y < h; y++)
             {
-                var row = image.GetRowSpan(target.Bottom + y);
+                var row = image.GetRowSpan(target.MinY + y);
                 for (var x = 0; x < w; x++)
                 {
                     var px = target.Left + x;

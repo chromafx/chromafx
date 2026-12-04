@@ -61,8 +61,8 @@ public class NormalMap(XDirection xDirection, YDirection yDirection) : IFilter
             YDirection == YDirection.TopToBottom ? Direction.TopToBottom : Direction.BottomToTop
         ).Apply(image.Clone(), targetLocation);
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

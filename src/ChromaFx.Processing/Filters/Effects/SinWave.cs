@@ -64,8 +64,8 @@ public class SinWave(float amplitude, float frequency, Direction direction) : IF
         try
         {
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)

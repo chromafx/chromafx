@@ -75,8 +75,8 @@ public class AdaptiveThreshold(int apertureRadius, Color color1, Color color2, f
         {
             var radius = ApertureRadius;
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 () => new long[image.Width],
                 (y, _, columns) =>
                 {
@@ -108,8 +108,8 @@ public class AdaptiveThreshold(int apertureRadius, Color color1, Color color2, f
     {
         var left = targetLocation.Left;
         var right = targetLocation.Right;
-        var rowStart = Math.Max(y - radius, targetLocation.Bottom);
-        var rowEnd = Math.Min(y + radius, targetLocation.Top);
+        var rowStart = Math.Max(y - radius, targetLocation.MinY);
+        var rowEnd = Math.Min(y + radius, targetLocation.MaxY);
         var rows = rowEnd - rowStart;
         Array.Clear(columns);
         for (var row = rowStart; row < rowEnd; ++row)

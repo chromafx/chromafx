@@ -48,8 +48,8 @@ public class Noise(byte amount) : IFilter
         targetLocation = targetLocation.Normalize(image);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

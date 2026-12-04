@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Fluent helpers:** `BlackWhite`, `RedChannel` / `GreenChannel` / `BlueChannel`, `ColorMatrix(Matrix5x5)`, `Replace`, `Grayscale601`, `Threshold(color1, color2, threshold)`.
+- **`Image.SetMetadata` / `ClearMetadata`** — `Image.Metadata` is get-only (never null); assign via these helpers.
+- **Solarize** BenchmarkDotNet smoke bench.
+
+### Changed
+- **Security:** WebP RIFF EXIF/XMP and Native AVIF/JXL metadata copies honor `DecodeLimits.MaxChunkBytes`; `ExifOrientation` JPEG APP1 / PNG chunk caps use ambient `MaxChunkBytes` (not hardcoded). Neighborhood filter radii capped at 256 (`Median` / `SnnBlur` / `Kuwahara` / `OilPaint`). Expanded `HostileDecodeTests` (MaxWidth/Height, animation MaxFrames, BMP `height == int.MinValue`, truncated TGA).
+- **`Rectangle.Clamp`** returns a new value (no mutate-and-return-this).
+- **`ImageMetadata.Exif`** clones on get and set (opaque bag contract unchanged).
+
+### Removed
+- **Breaking:** `Processing.Numerics.Rectangle.Top` / `Bottom` → `MaxY` / `MinY` (same Vector4 layout; y-down).
+- **Breaking:** `Processing.Numerics.Distance` is **internal**.
+- **Breaking:** `Image.Metadata` setter removed — use `SetMetadata` / `ClearMetadata`.
+
 ## [0.7.0] — 2026-12-02
 
 Soft-freeze reshape plus DecodeLimits, still metadata, Terminal Sixel, and related security/perf work since 0.6.7. See [migration](https://chromafx.net/guide/migration.html).

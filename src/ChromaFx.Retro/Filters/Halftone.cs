@@ -73,8 +73,8 @@ public sealed class Halftone(int cellSize = 6, float angleDegrees = 45f, float s
         var maxRadius = half * MathF.Sqrt(2f);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

@@ -218,7 +218,7 @@ internal static class ImageMetadataIO
     {
         if (image is null || meta is null || meta.IsEmpty)
             return;
-        image.Metadata = meta;
+        image.SetMetadata(meta);
     }
 
     /// <summary>
@@ -262,6 +262,12 @@ internal static class ImageMetadataIO
             var type2 = data[offset + 2];
             var type3 = data[offset + 3];
             var payload = data.Slice(offset + 8, size);
+
+            if (size > DecodeLimits.Current.MaxChunkBytes)
+            {
+                offset += 8 + size + (size & 1);
+                continue;
+            }
 
             if (type0 == (byte)'E' && type1 == (byte)'X' && type2 == (byte)'I' && type3 == (byte)'F')
             {

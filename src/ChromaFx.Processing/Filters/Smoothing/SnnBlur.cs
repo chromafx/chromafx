@@ -30,11 +30,14 @@ namespace ChromaFx.Processing.Filters.Smoothing;
 /// <param name="apertureRadius">The aperture radius.</param>
 public class SnnBlur(int apertureRadius) : IFilter
 {
+    /// <summary>Maximum aperture radius (DoS guard).</summary>
+    public const int MaxApertureRadius = 256;
+
     /// <summary>
     /// Gets or sets the aperture radius.
     /// </summary>
     /// <value>The aperture radius.</value>
-    public int ApertureRadius { get; set; } = apertureRadius;
+    public int ApertureRadius { get; set; } = Math.Clamp(apertureRadius, 0, MaxApertureRadius);
 
     /// <summary>
     /// Applies the filter to the specified image.
@@ -44,18 +47,19 @@ public class SnnBlur(int apertureRadius) : IFilter
     /// <returns>The image</returns>
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
-        if (ApertureRadius <= 0)
+        var radius = Math.Clamp(ApertureRadius, 0, MaxApertureRadius);
+        if (radius <= 0)
             return image;
 
         targetLocation = targetLocation.Normalize(image);
         var tempValues = FilterBufferPool.RentTightCopy(image);
         try
         {
-            var apertureMin = -ApertureRadius;
-            var apertureMax = ApertureRadius;
+            var apertureMin = -radius;
+            var apertureMax = radius;
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
@@ -84,10 +88,10 @@ public class SnnBlur(int apertureRadius) : IFilter
                                 var tempY2 = y - y2;
 
                                 if (
-                                    tempY1 < targetLocation.Bottom
-                                    || tempY1 >= targetLocation.Top
-                                    || tempY2 < targetLocation.Bottom
-                                    || tempY2 >= targetLocation.Top
+                                    tempY1 < targetLocation.MinY
+                                    || tempY1 >= targetLocation.MaxY
+                                    || tempY2 < targetLocation.MinY
+                                    || tempY2 >= targetLocation.MaxY
                                 )
                                     continue;
 

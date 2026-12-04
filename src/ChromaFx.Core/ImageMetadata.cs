@@ -17,16 +17,24 @@
 namespace ChromaFx.Core;
 
 /// <summary>
-/// Optional still-image metadata (EXIF TIFF IFD bytes and/or XMP packet).
-/// Decode may populate these; encode may write them back (JPEG/PNG/TIFF/WebP).
+/// Optional still-image metadata (opaque EXIF TIFF IFD bytes and/or XMP packet).
+/// Decode may populate these; encode may write them back (JPEG/PNG/TIFF/WebP/AVIF/JXL).
 /// Orientation tag 274 is rewritten to 1 on write because pixels are already upright.
+/// EXIF must be a TIFF IFD payload (<c>II</c>/<c>MM</c>), without the JPEG <c>Exif\0\0</c> prefix.
 /// </summary>
 public sealed class ImageMetadata
 {
+    private byte[] _exif;
+
     /// <summary>
     /// Raw TIFF EXIF payload (starts with <c>II</c> or <c>MM</c>), without the JPEG <c>Exif\0\0</c> prefix.
+    /// Setter clones the array; getter returns a defensive copy.
     /// </summary>
-    public byte[] Exif { get; set; }
+    public byte[] Exif
+    {
+        get => _exif is null ? null : (byte[])_exif.Clone();
+        set => _exif = value is null ? null : (byte[])value.Clone();
+    }
 
     /// <summary>
     /// XMP packet as UTF-8 text (may include <c>xpacket</c> wrapper).
@@ -37,7 +45,7 @@ public sealed class ImageMetadata
     /// True when neither EXIF nor XMP is set.
     /// </summary>
     public bool IsEmpty =>
-        (Exif is null || Exif.Length == 0) && string.IsNullOrEmpty(Xmp);
+        (_exif is null || _exif.Length == 0) && string.IsNullOrEmpty(Xmp);
 
     /// <summary>
     /// Deep-copies EXIF bytes and XMP string.
@@ -45,7 +53,7 @@ public sealed class ImageMetadata
     public ImageMetadata Clone() =>
         new()
         {
-            Exif = Exif is null ? null : (byte[])Exif.Clone(),
+            Exif = _exif,
             Xmp = Xmp,
         };
 }

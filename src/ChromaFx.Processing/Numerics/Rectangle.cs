@@ -10,7 +10,9 @@ namespace ChromaFx.Processing.Numerics;
 /// Prefer the <c>(x, y, width, height)</c> constructor: <c>x</c>/<c>y</c> are the top-left corner
 /// in pixel space (y increases downward), matching typical image layouts.
 /// <see cref="Left"/>/<see cref="Right"/>/<see cref="Width"/>/<see cref="Height"/> follow that box;
-/// <see cref="Top"/>/<see cref="Bottom"/> map to the stored Vector4 corners used by filters.
+/// <see cref="MinY"/>/<see cref="MaxY"/> map to the stored Vector4 corners used by filters:
+/// <see cref="MinY"/> is the smaller y (top edge on screen, inclusive) and <see cref="MaxY"/> is the
+/// larger y (bottom edge on screen, exclusive upper bound).
 /// </remarks>
 /// <param name="value">The value.</param>
 public struct Rectangle(Vector4 value) : IEquatable<Rectangle>
@@ -26,16 +28,16 @@ public struct Rectangle(Vector4 value) : IEquatable<Rectangle>
         : this(new Vector4(x, y, x + width, y + height)) { }
 
     /// <summary>
-    /// Gets the bottom.
+    /// Gets the minimum y (inclusive; y increases downward).
     /// </summary>
-    /// <value>The bottom.</value>
-    public readonly int Bottom => (int)Data.Y;
+    /// <value>The smaller y coordinate.</value>
+    public readonly int MinY => (int)Data.Y;
 
     /// <summary>
     /// Gets the center.
     /// </summary>
     /// <value>The center.</value>
-    public readonly Vector2 Center => new((Left + Right) >> 1, (Top + Bottom) >> 1);
+    public readonly Vector2 Center => new((Left + Right) >> 1, (MinY + MaxY) >> 1);
 
     /// <summary>
     /// Gets the height.
@@ -56,10 +58,10 @@ public struct Rectangle(Vector4 value) : IEquatable<Rectangle>
     public readonly int Right => (int)Data.Z;
 
     /// <summary>
-    /// Gets the top.
+    /// Gets the maximum y (exclusive upper bound; y increases downward).
     /// </summary>
-    /// <value>The top.</value>
-    public readonly int Top => (int)Data.W;
+    /// <value>The larger y coordinate.</value>
+    public readonly int MaxY => (int)Data.W;
 
     /// <summary>
     /// Gets the width.
@@ -99,32 +101,34 @@ public struct Rectangle(Vector4 value) : IEquatable<Rectangle>
     /// Clamps based on the specified image.
     /// </summary>
     /// <param name="image">The image.</param>
-    /// <returns>The resulting clamped rectangle</returns>
-    public Rectangle Clamp(Image image)
+    /// <returns>A new clamped rectangle; this instance is unchanged.</returns>
+    public readonly Rectangle Clamp(Image image)
     {
-        Data = new Vector4(
-            Data.X < 0 ? 0 : Data.X,
-            Data.Y < 0 ? 0 : Data.Y,
-            Data.Z > image.Width ? image.Width : Data.Z,
-            Data.W > image.Height ? image.Height : Data.W
+        return new Rectangle(
+            new Vector4(
+                Data.X < 0 ? 0 : Data.X,
+                Data.Y < 0 ? 0 : Data.Y,
+                Data.Z > image.Width ? image.Width : Data.Z,
+                Data.W > image.Height ? image.Height : Data.W
+            )
         );
-        return this;
     }
 
     /// <summary>
     /// Clamps based on the specified Rectangle.
     /// </summary>
     /// <param name="image">The image.</param>
-    /// <returns>The resulting clamped rectangle</returns>
-    public Rectangle Clamp(Rectangle image)
+    /// <returns>A new clamped rectangle; this instance is unchanged.</returns>
+    public readonly Rectangle Clamp(Rectangle image)
     {
-        Data = new Vector4(
-            Data.X < image.Left ? image.Left : Data.X,
-            Data.Y < image.Bottom ? image.Bottom : Data.Y,
-            Data.Z > image.Right ? image.Right : Data.Z,
-            Data.W > image.Top ? image.Top : Data.W
+        return new Rectangle(
+            new Vector4(
+                Data.X < image.Left ? image.Left : Data.X,
+                Data.Y < image.MinY ? image.MinY : Data.Y,
+                Data.Z > image.Right ? image.Right : Data.Z,
+                Data.W > image.MaxY ? image.MaxY : Data.W
+            )
         );
-        return this;
     }
 
     /// <summary>
@@ -135,7 +139,7 @@ public struct Rectangle(Vector4 value) : IEquatable<Rectangle>
     /// <returns>True if it does, false otherwise</returns>
     public readonly bool Contains(int x, int y)
     {
-        return Left <= x && Right > x && Top > y && Bottom <= y;
+        return Left <= x && Right > x && MaxY > y && MinY <= y;
     }
 
     /// <summary>

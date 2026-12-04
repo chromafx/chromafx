@@ -51,9 +51,9 @@ public abstract class ArithmeticFilterBase(Image secondImage) : IFilter
         int srcHeight = SecondImage.Height;
         int left = targetLocation.Left;
         int right = targetLocation.Right;
-        int bottom = targetLocation.Bottom;
+        int bottom = targetLocation.MinY;
         // Match legacy guard: skip rows where y >= SecondImage.Height (absolute), not relative to bottom.
-        int top = Math.Min(targetLocation.Top, srcHeight);
+        int top = Math.Min(targetLocation.MaxY, srcHeight);
         int overlapWidth = Math.Min(right - left, srcWidth);
 
         if (overlapWidth <= 0 || top <= bottom)

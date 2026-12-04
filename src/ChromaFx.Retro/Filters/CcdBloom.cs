@@ -94,8 +94,8 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
 
             // Pass 2: harsh clip on bright pixels + add streak (partial target supported).
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     var row = image.GetRowSpan(y);

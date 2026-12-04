@@ -131,6 +131,7 @@ These older APIs are **removed** (not obsolete). Full tables (including **0.6.5*
 | `Image.Buffer` / public `PixelBuffer` | `GetRowSpan` / `PixelSpan` / `Fill` |
 | `Animation.Delay` / short delay APIs | `DelayCs` / `*Cs`; `GetFrameDelay`/`SetFrameDelay` → `TimeSpan` |
 | Affine `Scale`; `Pixellate`; `Greyscale709`/`601`; drawing `Rectangle` | `AffineScale`; `Pixelate`; `Grayscale*`; `DrawRectangle` |
+| `Rectangle.Top` / `Bottom`; `Image.Metadata` setter; `Numerics.Distance` | `MaxY` / `MinY`; `SetMetadata` / `ClearMetadata`; **internal** |
 
 ## Requirements
 - .NET 10 SDK

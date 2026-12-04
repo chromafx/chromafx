@@ -55,7 +55,7 @@ internal static class ExifOrientation
                     continue;
                 }
 
-                if (payload is < 14 or > 1024 * 1024)
+                if (payload is < 14 || payload > DecodeLimits.Current.MaxChunkBytes)
                 {
                     stream.Seek(payload, SeekOrigin.Current);
                     continue;
@@ -102,7 +102,7 @@ internal static class ExifOrientation
             while (TryFill(stream, header))
             {
                 var length = BinaryPrimitives.ReadInt32BigEndian(header);
-                if (length < 0 || length > 16 * 1024 * 1024)
+                if (length < 0 || length > DecodeLimits.Current.MaxChunkBytes)
                     return 1;
                 var exif =
                     header[4] == (byte)'e'
@@ -162,7 +162,7 @@ internal static class ExifOrientation
             _ => ApplyScatter(image, orientation, width, height),
         };
 
-        dest.Metadata = image.Metadata.Clone();
+        dest.SetMetadata(image.Metadata);
         return dest;
     }
 

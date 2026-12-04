@@ -35,8 +35,8 @@ internal static class MorphologyKernel
         var horizontal = FilterBufferPool.RentColor(width * height);
         try
         {
-            var rowStart = Math.Max(0, targetLocation.Bottom - radius);
-            var rowEnd = Math.Min(height, targetLocation.Top + radius - 1);
+            var rowStart = Math.Max(0, targetLocation.MinY - radius);
+            var rowEnd = Math.Min(height, targetLocation.MaxY + radius - 1);
             FilterParallelism.For(
                 rowStart,
                 rowEnd,

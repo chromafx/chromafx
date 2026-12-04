@@ -68,8 +68,8 @@ public sealed class PageCurl(
         var band = Math.Max(8f, MathF.Min(w, h) * 0.12f);
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

@@ -62,8 +62,8 @@ public class Equalize(IHistogram histogram = null) : IFilter
             }
 
             Parallel.For(
-                targetLocation.Bottom,
-                targetLocation.Top,
+                targetLocation.MinY,
+                targetLocation.MaxY,
                 y =>
                 {
                     var row = image.GetRowSpan(y).Slice(targetLocation.Left, targetLocation.Width);
@@ -75,8 +75,8 @@ public class Equalize(IHistogram histogram = null) : IFilter
         }
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);

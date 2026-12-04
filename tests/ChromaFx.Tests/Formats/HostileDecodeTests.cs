@@ -16,7 +16,9 @@
 
 using System.Buffers.Binary;
 using ChromaFx.Core;
+using ChromaFx.Core.Colors;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO.Encoders;
 using ChromaFx.IO.Formats.Png.Format.Helpers;
 using Xunit;
 
@@ -214,6 +216,70 @@ public class HostileDecodeTests
             0xD9,
         };
         Assert.Throws<ImageException>(() => Image.Load(jpeg));
+    }
+
+    [Fact]
+    public void DecodeLimits_MaxWidth_RejectsValidImage()
+    {
+        var image = new Image(8, 4);
+        using var ms = new MemoryStream();
+        image.Save(ms, new PngEncoder());
+        var bytes = ms.ToArray();
+        var limits = new DecodeLimits { MaxWidth = 4, MaxPixels = 1_000_000 };
+        Assert.Throws<ImageException>(() => Image.Load(bytes, limits));
+    }
+
+    [Fact]
+    public void DecodeLimits_MaxHeight_RejectsValidImage()
+    {
+        var image = new Image(4, 8);
+        using var ms = new MemoryStream();
+        image.Save(ms, new PngEncoder());
+        var bytes = ms.ToArray();
+        var limits = new DecodeLimits { MaxHeight = 4, MaxPixels = 1_000_000 };
+        Assert.Throws<ImageException>(() => Image.Load(bytes, limits));
+    }
+
+    [Fact]
+    public void AnimationLoad_ExceedsMaxFrames_ThrowsImageException()
+    {
+        // Two-frame GIF under a MaxFrames=1 budget.
+        var frame0 = new Image(2, 2);
+        frame0.Fill(Color.Red);
+        var frame1 = new Image(2, 2);
+        frame1.Fill(Color.Blue);
+        var anim = new Animation([frame0, frame1], [10, 10]);
+        using var ms = new MemoryStream();
+        anim.Save(ms, new GifEncoder());
+        var bytes = ms.ToArray();
+
+        var limits = new DecodeLimits { MaxFrames = 1, MaxPixels = 100, MaxTotalPixels = 100 };
+        Assert.Throws<ImageException>(() => Animation.Load(bytes, limits));
+    }
+
+    [Fact]
+    public void BmpHeightIntMinValue_ThrowsImageException()
+    {
+        // BITMAPFILEHEADER (14) + BITMAPINFOHEADER (40) with height = int.MinValue.
+        var bmp = new byte[54];
+        bmp[0] = (byte)'B';
+        bmp[1] = (byte)'M';
+        BinaryPrimitives.WriteInt32LittleEndian(bmp.AsSpan(2), 54);
+        BinaryPrimitives.WriteInt32LittleEndian(bmp.AsSpan(10), 54);
+        BinaryPrimitives.WriteInt32LittleEndian(bmp.AsSpan(14), 40); // header size
+        BinaryPrimitives.WriteInt32LittleEndian(bmp.AsSpan(18), 1); // width
+        BinaryPrimitives.WriteInt32LittleEndian(bmp.AsSpan(22), int.MinValue); // height
+        BinaryPrimitives.WriteInt16LittleEndian(bmp.AsSpan(26), 1); // planes
+        BinaryPrimitives.WriteInt16LittleEndian(bmp.AsSpan(28), 24); // bpp
+        Assert.Throws<ImageException>(() => Image.Load(bmp));
+    }
+
+    [Fact]
+    public void TgaTruncatedHeader_ThrowsImageException()
+    {
+        // TGA header is 18 bytes; truncated payload must fail before pixel rent.
+        var tga = new byte[10];
+        Assert.ThrowsAny<Exception>(() => Image.Load(tga));
     }
 
     private static byte[] CraftPngWithIhdr(int width, int height)

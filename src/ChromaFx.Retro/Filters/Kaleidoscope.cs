@@ -50,8 +50,8 @@ public sealed class Kaleidoscope(int segments = 8, float centerX = 0.5f, float c
         var sector = MathF.PI * 2f / n;
 
         Parallel.For(
-            targetLocation.Bottom,
-            targetLocation.Top,
+            targetLocation.MinY,
+            targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);
