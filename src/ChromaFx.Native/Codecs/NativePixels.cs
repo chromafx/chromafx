@@ -52,7 +52,7 @@ internal static class NativePixels
             limits.EnsureInputBytes(remaining);
             if (remaining > int.MaxValue)
                 throw new ImageException("Image is too large to decode.");
-            var buffer = new byte[(int)remaining];
+            var buffer = GC.AllocateUninitializedArray<byte>((int)remaining);
             stream.ReadExactly(buffer);
             return new ArraySegment<byte>(buffer);
         }
@@ -71,7 +71,10 @@ internal static class NativePixels
         if (MemoryMarshal.TryGetArray(writer.WrittenMemory, out var written) && written.Array is not null)
             return written;
 
-        return new ArraySegment<byte>(writer.WrittenSpan.ToArray());
+        // WrittenMemory should almost always be array-backed; copy only as a last resort.
+        var copy = GC.AllocateUninitializedArray<byte>(writer.WrittenCount);
+        writer.WrittenSpan.CopyTo(copy);
+        return new ArraySegment<byte>(copy);
     }
 
     internal static byte[] RentTight(Image image, out int length)

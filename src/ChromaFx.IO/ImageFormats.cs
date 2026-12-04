@@ -173,9 +173,7 @@ public static class ImageFormats
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(image);
         var format = ResolveImageEncoder(fileName);
-        using var buffer = new MemoryStream();
-        Encode(buffer, image, format);
-        WriteAtomically(fileName, buffer);
+        EncodeToFileAtomically(fileName, stream => Encode(stream, image, format));
     }
 
     internal static void Encode(string fileName, Animation animation)
@@ -184,9 +182,7 @@ public static class ImageFormats
         ArgumentNullException.ThrowIfNull(animation);
         if (TryResolveAnimationEncoder(fileName, out var format))
         {
-            using var buffer = new MemoryStream();
-            Encode(buffer, animation, format);
-            WriteAtomically(fileName, buffer);
+            EncodeToFileAtomically(fileName, stream => Encode(stream, animation, format));
             return;
         }
 
@@ -196,16 +192,31 @@ public static class ImageFormats
         Encode(fileName, animation[0]);
     }
 
-    private static void WriteAtomically(string fileName, MemoryStream buffer)
+    /// <summary>
+    /// Encodes into a temp file then atomically replaces <paramref name="fileName"/>.
+    /// </summary>
+    internal static void EncodeToFileAtomically(string fileName, Action<Stream> encode)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentNullException.ThrowIfNull(encode);
         new FileInfo(fileName).Directory?.Create();
         var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            if (buffer.TryGetBuffer(out var segment))
-                File.WriteAllBytes(tempPath, segment.AsSpan(0, (int)buffer.Length));
-            else
-                File.WriteAllBytes(tempPath, buffer.ToArray());
+            using (
+                var stream = new FileStream(
+                    tempPath,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.None,
+                    bufferSize: 65536,
+                    FileOptions.SequentialScan
+                )
+            )
+            {
+                encode(stream);
+            }
+
             File.Move(tempPath, fileName, overwrite: true);
         }
         finally

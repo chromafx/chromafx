@@ -75,7 +75,7 @@ public abstract class AffineTransformBase : IFilter
     /// <param name="image">The image.</param>
     /// <param name="targetLocation">The target location.</param>
     /// <returns>The image</returns>
-    public Image Apply(Image image, Rectangle targetLocation = default)
+    public virtual Image Apply(Image image, Rectangle targetLocation = default)
     {
         Filter.Precompute(image.Width, image.Height, Width, Height);
         targetLocation = targetLocation.Normalize(image);

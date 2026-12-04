@@ -43,9 +43,10 @@ public static class ImageIOExtensions
         ArgumentNullException.ThrowIfNull(image);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(encoder);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, image, encoder);
-        WriteAtomically(fileName, buffer);
+        ImageFormats.EncodeToFileAtomically(
+            fileName,
+            stream => ImageFormats.Encode(stream, image, encoder)
+        );
     }
 
     /// <summary>
@@ -56,37 +57,10 @@ public static class ImageIOExtensions
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, image, format);
-        WriteAtomically(fileName, buffer);
-    }
-
-    private static void WriteAtomically(string fileName, MemoryStream buffer)
-    {
-        new FileInfo(fileName).Directory?.Create();
-        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            if (buffer.TryGetBuffer(out var segment))
-                File.WriteAllBytes(tempPath, segment.AsSpan(0, (int)buffer.Length));
-            else
-                File.WriteAllBytes(tempPath, buffer.ToArray());
-            File.Move(tempPath, fileName, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch
-                {
-                    // Best-effort cleanup.
-                }
-            }
-        }
+        ImageFormats.EncodeToFileAtomically(
+            fileName,
+            stream => ImageFormats.Encode(stream, image, format)
+        );
     }
 
     /// <summary>
@@ -111,10 +85,10 @@ public static class ImageIOExtensions
     }
 
     /// <summary>
-    /// Asynchronously saves the image to a file path (sync encode, async write).
-    /// Format is inferred from the extension.
+    /// Asynchronously saves the image to a file path (sync encode to a temp file on a worker,
+    /// then atomic replace). Format is inferred from the extension.
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Image image,
         string fileName,
         CancellationToken cancellationToken = default
@@ -122,17 +96,21 @@ public static class ImageIOExtensions
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, image, fileName);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ImageFormats.Encode(fileName, image);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
     /// Asynchronously saves the image to a file path using the specified encoder
-    /// (sync encode, async write).
+    /// (sync encode to a temp file on a worker, then atomic replace).
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Image image,
         string fileName,
         IImageEncoder encoder,
@@ -142,17 +120,22 @@ public static class ImageIOExtensions
         ArgumentNullException.ThrowIfNull(image);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(encoder);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, image, encoder);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                image.Save(fileName, encoder);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
     /// Asynchronously saves the image to a file path using the last registered encoder for
-    /// <paramref name="format"/> (sync encode, async write; extension ignored for codec selection).
+    /// <paramref name="format"/> (sync encode to a temp file on a worker, then atomic replace;
+    /// extension ignored for codec selection).
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Image image,
         string fileName,
         ImageFormatKey format,
@@ -161,10 +144,14 @@ public static class ImageIOExtensions
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, image, format);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                image.Save(fileName, format);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -202,49 +189,6 @@ public static class ImageIOExtensions
         using var buffer = new MemoryStream();
         ImageFormats.Encode(buffer, image, format);
         await CopyBufferAsync(buffer, stream, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task WriteBufferAsync(
-        MemoryStream buffer,
-        string fileName,
-        CancellationToken cancellationToken
-    )
-    {
-        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            if (buffer.TryGetBuffer(out var segment))
-            {
-                await File.WriteAllBytesAsync(
-                        tempPath,
-                        segment.AsMemory(0, (int)buffer.Length),
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                await File.WriteAllBytesAsync(tempPath, buffer.ToArray(), cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(tempPath, fileName, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch
-                {
-                    // Best-effort cleanup.
-                }
-            }
-        }
     }
 
     private static async Task CopyBufferAsync(

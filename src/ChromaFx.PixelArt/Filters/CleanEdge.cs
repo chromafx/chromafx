@@ -75,31 +75,38 @@ public class CleanEdge : IFilter
 
         var srcW = image.Width;
         var srcH = image.Height;
-        var src = new Color[srcW * srcH];
-        for (var y = 0; y < srcH; ++y)
-            image.GetRowSpan(y).CopyTo(src.AsSpan(y * srcW, srcW));
-
+        var src = PixelArtSampler.CopyTight(image);
         var dstW = srcW * Scale;
         var dstH = srcH * Scale;
-        var output = new Color[dstW * dstH];
-        var highest = new Vector3(
-            HighestColor.R / 255f,
-            HighestColor.G / 255f,
-            HighestColor.B / 255f
-        );
+        var len = checked(dstW * dstH);
+        var output = PixelArtSampler.RentOutput(len);
+        try
+        {
+            var highest = new Vector3(
+                HighestColor.R / 255f,
+                HighestColor.G / 255f,
+                HighestColor.B / 255f
+            );
 
-        CleanEdgeCore.Upscale(
-            src,
-            srcW,
-            srcH,
-            output,
-            Scale,
-            highest,
-            SimilarThreshold,
-            LineWidth
-        );
+            CleanEdgeCore.Upscale(
+                src,
+                srcW,
+                srcH,
+                output,
+                Scale,
+                highest,
+                SimilarThreshold,
+                LineWidth
+            );
 
-        image.ReCreate(dstW, dstH, output);
+            image.ReCreate(dstW, dstH, output.AsSpan(0, len));
+        }
+        finally
+        {
+            PixelArtSampler.Return(output);
+            PixelArtSampler.Return(src);
+        }
+
         return image;
     }
 }

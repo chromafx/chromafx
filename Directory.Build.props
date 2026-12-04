@@ -7,7 +7,7 @@
 
     <!--
       Single version line for all projects.
-      Local / unset CI: 0.7.1-local (after last tagged 0.7.0; never publish this)
+      Local / unset CI: 0.7.1-local (until v0.7.1 ships, then bump to 0.7.2-local; never publish this)
       CI non-tag (master/PR): set /p:Version=0.7.1-ci.$GITHUB_RUN_NUMBER (not published)
       Tags vX.Y.Z: set /p:Version=X.Y.Z (strip leading v) — only tags publish to nuget.org
     -->
@@ -15,6 +15,6 @@
 
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://chromafx.net</PackageProjectUrl>
-    <PackageReleaseNotes>0.7.0: Soft-freeze API reshape (Color R/G/B/A/Packed, Image Fill, helpers internal); DecodeLimits; still TIFF/WebP/AVIF/JXL Metadata; Terminal Sixel + cell metrics. See CHANGELOG.md / migration. API may still change before 1.0 (0.x).</PackageReleaseNotes>
+    <PackageReleaseNotes>0.7.1: Soft-freeze follow-up (Rectangle MinY/MaxY, Metadata Set/Clear, BlockArtOptions); DecodeLimits gaps + native ambient caps; streaming path Save; bit-identical perf. See CHANGELOG.md / migration. API may still change before 1.0 (0.x).</PackageReleaseNotes>
   </PropertyGroup>
 </Project>

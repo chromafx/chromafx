@@ -34,8 +34,19 @@ public class Super2xSaI : IFilter
         if (image.Width <= 0 || image.Height <= 0)
             return image;
 
+        var dstW = checked(image.Width * 2);
+        var dstH = checked(image.Height * 2);
+        var len = checked(dstW * dstH);
         var output = Upscale(image);
-        image.ReCreate(checked(image.Width * 2), checked(image.Height * 2), output);
+        try
+        {
+            image.ReCreate(dstW, dstH, output.AsSpan(0, len));
+        }
+        finally
+        {
+            PixelArtSampler.Return(output);
+        }
+
         return image;
     }
 
@@ -44,7 +55,7 @@ public class Super2xSaI : IFilter
         var srcW = image.Width;
         var srcH = image.Height;
         var dstW = checked(srcW * 2);
-        var output = new Color[checked(dstW * srcH * 2)];
+        var output = PixelArtSampler.RentOutput(checked(dstW * srcH * 2));
 
         for (var y = 0; y < srcH; ++y)
         {

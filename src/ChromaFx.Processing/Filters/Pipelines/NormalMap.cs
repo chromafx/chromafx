@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,19 +54,21 @@ public class NormalMap(XDirection xDirection, YDirection yDirection) : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
-        var tempImageX = new BumpMap(
+        // One clone for Y bump; X bump mutates <paramref name="image"/> in place (was two clones).
+        var tempImageY = new Image(image);
+        new BumpMap(
             XDirection == XDirection.LeftToRight ? Direction.LeftToRight : Direction.RightToLeft
-        ).Apply(image.Clone(), targetLocation);
-        var tempImageY = new BumpMap(
+        ).Apply(image, targetLocation);
+        new BumpMap(
             YDirection == YDirection.TopToBottom ? Direction.TopToBottom : Direction.BottomToTop
-        ).Apply(image.Clone(), targetLocation);
+        ).Apply(tempImageY, targetLocation);
         Parallel.For(
             targetLocation.MinY,
             targetLocation.MaxY,
             y =>
             {
                 var row = image.GetRowSpan(y);
-                var rowX = tempImageX.GetRowSpan(y);
+                var rowX = row; // image now holds X bump
                 var rowY = tempImageY.GetRowSpan(y);
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {

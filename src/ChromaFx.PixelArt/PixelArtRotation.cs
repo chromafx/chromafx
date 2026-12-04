@@ -166,7 +166,8 @@ internal static class PixelArtRotation
         int height
     )
     {
-        var rotated = new Color[buf.Length];
+        var len = checked(width * height);
+        var rotated = PixelArtSampler.RentOutput(len);
         for (var y = 0; y < height; ++y)
         {
             for (var x = 0; x < width; ++x)
@@ -182,9 +183,10 @@ internal static class PixelArtRotation
         int height
     )
     {
-        var rotated = new Color[buf.Length];
-        for (var i = 0; i < buf.Length; ++i)
-            rotated[buf.Length - 1 - i] = buf[i];
+        var len = checked(width * height);
+        var rotated = PixelArtSampler.RentOutput(len);
+        for (var i = 0; i < len; ++i)
+            rotated[len - 1 - i] = buf[i];
         return (width, height, rotated);
     }
 
@@ -195,6 +197,13 @@ internal static class PixelArtRotation
     )
     {
         var (w, h, r90) = Rotate90(buf, width, height);
-        return Rotate180(r90, w, h);
+        try
+        {
+            return Rotate180(r90, w, h);
+        }
+        finally
+        {
+            PixelArtSampler.Return(r90);
+        }
     }
 }

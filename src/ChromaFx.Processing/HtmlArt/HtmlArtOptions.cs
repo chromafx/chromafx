@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Terminal;
 
 namespace ChromaFx.Processing.HtmlArt;
@@ -22,21 +21,8 @@ namespace ChromaFx.Processing.HtmlArt;
 /// <summary>
 /// Options for rendering an image as fixed-width colored HTML art.
 /// </summary>
-public sealed class HtmlArtOptions : TerminalArtOptions
+public sealed class HtmlArtOptions : BlockArtOptions
 {
-    /// <summary>
-    /// When true (default), each character is an upper half block with
-    /// CSS <c>color</c> (top) and <c>background-color</c> (bottom), doubling
-    /// vertical resolution. When false, each character is a full block
-    /// (<c>█</c>) with foreground color only.
-    /// </summary>
-    public bool UseHalfBlocks { get; set; } = true;
-
-    /// <summary>
-    /// Color under transparent pixels and letterbox padding. Defaults to black.
-    /// </summary>
-    public Color BackgroundColor { get; set; } = new(0, 0, 0, 255);
-
     /// <summary>
     /// When true (default), wrap the grid in a monospace <c>&lt;pre&gt;</c>.
     /// </summary>

@@ -76,7 +76,7 @@ internal sealed class OctreeQuantizer
 
     private byte[] Process(Image image)
     {
-        var quantizedPixels = new byte[image.Width * image.Height];
+        var quantizedPixels = GC.AllocateUninitializedArray<byte>(image.Width * image.Height);
         Parallel.For(
             0,
             image.Height,

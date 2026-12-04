@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -63,22 +63,36 @@ public class Glow(Color color, float xRadius, float yRadius) : IFilter
         targetLocation = targetLocation.Normalize(image);
         var tempX = XRadius * image.Width;
         var tempY = YRadius * image.Height;
-        var maxDistance = (float)Math.Sqrt(tempX * tempX + tempY * tempY);
+        var maxDistance = MathF.Sqrt(tempX * tempX + tempY * tempY);
+        var center = image.Center;
+        var cx = center.X;
+        var cy = center.Y;
+        var glow = (Vector4)Color;
+        var left = targetLocation.Left;
+        var right = targetLocation.Right;
 
         Parallel.For(
             targetLocation.MinY,
             targetLocation.MaxY,
             y =>
             {
-                for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
+                var row = image.GetRowSpan(y);
+                var dy = y - cy;
+                var dySq = dy * dy;
+                for (var x = left; x < right; ++x)
                 {
-                    var distance = Vector2.Distance(image.Center, new Vector2(x, y));
-                    var sourceColor = (Vector4)image.GetRowSpan(y)[x];
-                    var result = Vector4.Lerp(Color, sourceColor, .5f * (distance / maxDistance));
+                    var dx = x - cx;
+                    var distance = MathF.Sqrt(dx * dx + dySq);
+                    var sourceColor = (Vector4)row[x];
+                    var result = Vector4.Lerp(
+                        glow,
+                        sourceColor,
+                        .5f * (distance / maxDistance)
+                    );
                     var tempAlpha = result.W;
                     result = sourceColor * (1 - tempAlpha) + result * sourceColor * tempAlpha;
 
-                    image.GetRowSpan(y)[x] = result;
+                    row[x] = result;
                 }
             }
         );

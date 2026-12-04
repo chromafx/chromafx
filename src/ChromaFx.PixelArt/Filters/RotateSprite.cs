@@ -69,63 +69,92 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
 
         var srcW = image.Width;
         var srcH = image.Height;
-        var source = CopyTight(image);
-
-        if (PixelArtRotation.IsCardinal(angle))
+        var source = PixelArtSampler.CopyTight(image);
+        try
         {
-            var (cardW, cardH, cardinal) = PixelArtRotation.ApplyCardinal(
-                source,
+            if (PixelArtRotation.IsCardinal(angle))
+            {
+                var (cardW, cardH, cardinal) = PixelArtRotation.ApplyCardinal(
+                    source,
+                    srcW,
+                    srcH,
+                    angle
+                );
+                try
+                {
+                    image.ReCreate(cardW, cardH, cardinal.AsSpan(0, cardW * cardH));
+                }
+                finally
+                {
+                    PixelArtSampler.Return(cardinal);
+                }
+
+                return image;
+            }
+
+            var radians = angle * (MathF.PI / 180f);
+            // Forward (positive) rotation for AABB; sampling uses inverse (−angle).
+            var sin = MathF.Sin(radians);
+            var cos = MathF.Cos(radians);
+            var (minX, minY, outW, outH) = PixelArtRotation.ComputeRotatedBounds(
                 srcW,
                 srcH,
-                angle
+                sin,
+                cos
             );
-            image.ReCreate(cardW, cardH, cardinal);
+
+            var (scaled, scaledW, scaledH) = UpscaleByFactor(source, srcW, srcH, ScaleFactor);
+            try
+            {
+                var (ox, oy) = FindBestOffset(
+                    scaled,
+                    scaledW,
+                    scaledH,
+                    srcW,
+                    srcH,
+                    outW,
+                    outH,
+                    minX,
+                    minY,
+                    radians
+                );
+                var resultBuf = RotateAndDownscale(
+                    scaled,
+                    scaledW,
+                    scaledH,
+                    srcW,
+                    srcH,
+                    outW,
+                    outH,
+                    minX,
+                    minY,
+                    radians,
+                    ox,
+                    oy,
+                    EmptyColor
+                );
+                try
+                {
+                    CorrectDetails(resultBuf, outW, outH, source, srcW, srcH, minX, minY, radians);
+                    image.ReCreate(outW, outH, resultBuf.AsSpan(0, outW * outH));
+                }
+                finally
+                {
+                    PixelArtSampler.Return(resultBuf);
+                }
+            }
+            finally
+            {
+                if (!ReferenceEquals(scaled, source))
+                    PixelArtSampler.Return(scaled);
+            }
+
             return image;
         }
-
-        var radians = angle * (MathF.PI / 180f);
-        // Forward (positive) rotation for AABB; sampling uses inverse (−angle).
-        var sin = MathF.Sin(radians);
-        var cos = MathF.Cos(radians);
-        var (minX, minY, outW, outH) = PixelArtRotation.ComputeRotatedBounds(
-            srcW,
-            srcH,
-            sin,
-            cos
-        );
-
-        var (scaled, scaledW, scaledH) = UpscaleByFactor(source, srcW, srcH, ScaleFactor);
-        var (ox, oy) = FindBestOffset(
-            scaled,
-            scaledW,
-            scaledH,
-            srcW,
-            srcH,
-            outW,
-            outH,
-            minX,
-            minY,
-            radians
-        );
-        var resultBuf = RotateAndDownscale(
-            scaled,
-            scaledW,
-            scaledH,
-            srcW,
-            srcH,
-            outW,
-            outH,
-            minX,
-            minY,
-            radians,
-            ox,
-            oy,
-            EmptyColor
-        );
-        CorrectDetails(resultBuf, outW, outH, source, srcW, srcH, minX, minY, radians);
-
-        image.ReCreate(outW, outH, resultBuf);
-        return image;
+        finally
+        {
+            PixelArtSampler.Return(source);
+        }
     }
 
     /// <summary>Three similarity-Scale2x passes → 8× (choose pixels, never blend).</summary>
@@ -139,9 +168,14 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
         var buf = source;
         var w = width;
         var h = height;
+        var owned = false;
         for (var current = 1; current < factor; current *= 2)
         {
-            buf = Upscale2xSimilar(buf, w, h);
+            var next = Upscale2xSimilar(buf, w, h);
+            if (owned)
+                PixelArtSampler.Return(buf);
+            buf = next;
+            owned = true;
             w *= 2;
             h *= 2;
         }
@@ -152,7 +186,7 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
     private static Color[] Upscale2xSimilar(Color[] source, int srcW, int srcH)
     {
         var dstW = srcW * 2;
-        var output = new Color[dstW * srcH * 2];
+        var output = PixelArtSampler.RentOutput(checked(dstW * srcH * 2));
 
         for (var y = 0; y < srcH; ++y)
         {
@@ -276,7 +310,7 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
         var upCy = scaledH / 2;
         var srcCx = srcW / 2.0;
         var srcCy = srcH / 2.0;
-        var output = new Color[outW * outH];
+        var output = PixelArtSampler.RentOutput(checked(outW * outH));
 
         for (var y = 0; y < outH; ++y)
         {
@@ -448,11 +482,4 @@ public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
         return dr * dr + dg * dg + db * db;
     }
 
-    private static Color[] CopyTight(Image image)
-    {
-        var buf = new Color[image.Width * image.Height];
-        for (var y = 0; y < image.Height; ++y)
-            image.GetRowSpan(y).CopyTo(buf.AsSpan(y * image.Width, image.Width));
-        return buf;
-    }
 }

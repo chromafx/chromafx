@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Buffers;
 using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
@@ -85,35 +86,54 @@ public static class SixelGraphics
             maxHeight,
             sizeMode
         );
-        var samples = SamplePixels(image, width, height);
-
-        var octree = new Octree(Octree.BitsNeeded(maxColors));
-        for (var i = 0; i < samples.Length; i++)
+        var sampleCount = checked(width * height);
+        var samples = FilterBufferPool.RentColor(sampleCount);
+        var indices = ArrayPool<byte>.Shared.Rent(sampleCount);
+        var opaque = ArrayPool<bool>.Shared.Rent(sampleCount);
+        try
         {
-            if (samples[i].A >= OpacityThreshold)
-                octree.AddColor(samples[i]);
+            SamplePixels(image, width, height, samples.AsSpan(0, sampleCount));
+
+            var octree = new Octree(Octree.BitsNeeded(maxColors));
+            for (var i = 0; i < sampleCount; i++)
+            {
+                if (samples[i].A >= OpacityThreshold)
+                    octree.AddColor(samples[i]);
+            }
+
+            if (octree.Leaves == 0)
+                return;
+
+            var palette = octree.Palettize(Math.Min(maxColors, octree.Leaves));
+            if (palette.Count == 0)
+                return;
+
+            opaque.AsSpan(0, sampleCount).Clear();
+            for (var i = 0; i < sampleCount; i++)
+            {
+                var pixel = samples[i];
+                if (pixel.A < OpacityThreshold)
+                    continue;
+
+                opaque[i] = true;
+                indices[i] = (byte)MapIndex(octree, palette, pixel);
+            }
+
+            Encode(
+                destination,
+                palette,
+                indices.AsSpan(0, sampleCount),
+                opaque.AsSpan(0, sampleCount),
+                width,
+                height
+            );
         }
-
-        if (octree.Leaves == 0)
-            return;
-
-        var palette = octree.Palettize(Math.Min(maxColors, octree.Leaves));
-        if (palette.Count == 0)
-            return;
-
-        var indices = new byte[samples.Length];
-        var opaque = new bool[samples.Length];
-        for (var i = 0; i < samples.Length; i++)
+        finally
         {
-            var pixel = samples[i];
-            if (pixel.A < OpacityThreshold)
-                continue;
-
-            opaque[i] = true;
-            indices[i] = (byte)MapIndex(octree, palette, pixel);
+            FilterBufferPool.Return(samples);
+            ArrayPool<byte>.Shared.Return(indices);
+            ArrayPool<bool>.Shared.Return(opaque);
         }
-
-        Encode(destination, palette, indices, opaque, width, height);
     }
 
     private static void Validate(
@@ -158,29 +178,26 @@ public static class SixelGraphics
         );
     }
 
-    private static Color[] SamplePixels(Image image, int width, int height)
+    private static void SamplePixels(Image image, int width, int height, Span<Color> samples)
     {
-        var samples = new Color[width * height];
         if (width == image.Width && height == image.Height)
         {
             for (var y = 0; y < height; y++)
-                image.GetRowSpan(y).CopyTo(samples.AsSpan(y * width, width));
-            return samples;
+                image.GetRowSpan(y).CopyTo(samples.Slice(y * width, width));
+            return;
         }
 
         for (var y = 0; y < height; y++)
         {
             var srcY = Math.Min(image.Height - 1, y * image.Height / height);
             var srcRow = image.GetRowSpan(srcY);
-            var dest = samples.AsSpan(y * width, width);
+            var dest = samples.Slice(y * width, width);
             for (var x = 0; x < width; x++)
             {
                 var srcX = Math.Min(image.Width - 1, x * image.Width / width);
                 dest[x] = srcRow[srcX];
             }
         }
-
-        return samples;
     }
 
     private static int MapIndex(Octree octree, List<Color> palette, Color sample)
@@ -215,8 +232,8 @@ public static class SixelGraphics
     private static void Encode(
         StringBuilder destination,
         List<Color> palette,
-        byte[] indices,
-        bool[] opaque,
+        ReadOnlySpan<byte> indices,
+        ReadOnlySpan<bool> opaque,
         int width,
         int height
     )
@@ -243,53 +260,63 @@ public static class SixelGraphics
         }
 
         var paletteLen = palette.Count;
-        var sixels = new byte[paletteLen * width];
-        var colorsUsed = new bool[paletteLen];
-        var bands = (height + 5) / 6;
-
-        for (var band = 0; band < bands; band++)
+        var sixelLen = checked(paletteLen * width);
+        var sixels = ArrayPool<byte>.Shared.Rent(sixelLen);
+        var colorsUsed = ArrayPool<bool>.Shared.Rent(paletteLen);
+        try
         {
-            for (var colorIndex = 0; colorIndex < paletteLen; colorIndex++)
-            {
-                if (!colorsUsed[colorIndex])
-                    continue;
-                sixels.AsSpan(colorIndex * width, width).Clear();
-                colorsUsed[colorIndex] = false;
-            }
+            colorsUsed.AsSpan(0, paletteLen).Clear();
+            var bands = (height + 5) / 6;
 
-            var y0 = band * 6;
-            var yMax = Math.Min(y0 + 6, height);
-            for (var y = y0; y < yMax; y++)
+            for (var band = 0; band < bands; band++)
             {
-                var bit = (byte)(1 << (y - y0));
-                var row = y * width;
-                for (var x = 0; x < width; x++)
+                for (var colorIndex = 0; colorIndex < paletteLen; colorIndex++)
                 {
-                    var pixelIdx = row + x;
-                    if (!opaque[pixelIdx])
+                    if (!colorsUsed[colorIndex])
+                        continue;
+                    sixels.AsSpan(colorIndex * width, width).Clear();
+                    colorsUsed[colorIndex] = false;
+                }
+
+                var y0 = band * 6;
+                var yMax = Math.Min(y0 + 6, height);
+                for (var y = y0; y < yMax; y++)
+                {
+                    var bit = (byte)(1 << (y - y0));
+                    var row = y * width;
+                    for (var x = 0; x < width; x++)
+                    {
+                        var pixelIdx = row + x;
+                        if (!opaque[pixelIdx])
+                            continue;
+
+                        var colorIndex = indices[pixelIdx];
+                        sixels[colorIndex * width + x] |= bit;
+                        colorsUsed[colorIndex] = true;
+                    }
+                }
+
+                for (var colorIndex = 0; colorIndex < paletteLen; colorIndex++)
+                {
+                    if (!colorsUsed[colorIndex])
                         continue;
 
-                    var colorIndex = indices[pixelIdx];
-                    sixels[colorIndex * width + x] |= bit;
-                    colorsUsed[colorIndex] = true;
+                    destination.Append('#');
+                    destination.Append(colorIndex);
+                    AppendSixelRow(destination, sixels.AsSpan(colorIndex * width, width));
+                    destination.Append('$');
                 }
+
+                destination.Append('-');
             }
 
-            for (var colorIndex = 0; colorIndex < paletteLen; colorIndex++)
-            {
-                if (!colorsUsed[colorIndex])
-                    continue;
-
-                destination.Append('#');
-                destination.Append(colorIndex);
-                AppendSixelRow(destination, sixels.AsSpan(colorIndex * width, width));
-                destination.Append('$');
-            }
-
-            destination.Append('-');
+            destination.Append("\u001b\\");
         }
-
-        destination.Append("\u001b\\");
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(sixels);
+            ArrayPool<bool>.Shared.Return(colorsUsed);
+        }
     }
 
     private static void AppendSixelRow(StringBuilder destination, ReadOnlySpan<byte> row)

@@ -44,9 +44,10 @@ public static class AnimationIOExtensions
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(encoder);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, animation, encoder);
-        WriteAtomically(fileName, buffer);
+        ImageFormats.EncodeToFileAtomically(
+            fileName,
+            stream => ImageFormats.Encode(stream, animation, encoder)
+        );
     }
 
     /// <summary>
@@ -57,37 +58,10 @@ public static class AnimationIOExtensions
     {
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, animation, format);
-        WriteAtomically(fileName, buffer);
-    }
-
-    private static void WriteAtomically(string fileName, MemoryStream buffer)
-    {
-        new FileInfo(fileName).Directory?.Create();
-        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            if (buffer.TryGetBuffer(out var segment))
-                File.WriteAllBytes(tempPath, segment.AsSpan(0, (int)buffer.Length));
-            else
-                File.WriteAllBytes(tempPath, buffer.ToArray());
-            File.Move(tempPath, fileName, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch
-                {
-                    // Best-effort cleanup.
-                }
-            }
-        }
+        ImageFormats.EncodeToFileAtomically(
+            fileName,
+            stream => ImageFormats.Encode(stream, animation, format)
+        );
     }
 
     /// <summary>
@@ -112,10 +86,10 @@ public static class AnimationIOExtensions
     }
 
     /// <summary>
-    /// Asynchronously saves the animation to a file path (sync encode, async write).
-    /// Format is inferred from the extension.
+    /// Asynchronously saves the animation to a file path (sync encode to a temp file on a worker,
+    /// then atomic replace). Format is inferred from the extension.
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Animation animation,
         string fileName,
         CancellationToken cancellationToken = default
@@ -123,17 +97,21 @@ public static class AnimationIOExtensions
     {
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, animation, fileName);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ImageFormats.Encode(fileName, animation);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
     /// Asynchronously saves the animation to a file path using the given encoder
-    /// (sync encode, async write).
+    /// (sync encode to a temp file on a worker, then atomic replace).
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Animation animation,
         string fileName,
         IAnimationEncoder encoder,
@@ -143,17 +121,22 @@ public static class AnimationIOExtensions
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(encoder);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, animation, encoder);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                animation.Save(fileName, encoder);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
     /// Asynchronously saves the animation to a file path using the last registered animation
-    /// encoder for <paramref name="format"/> (sync encode, async write; extension ignored for codec selection).
+    /// encoder for <paramref name="format"/> (sync encode to a temp file on a worker, then atomic
+    /// replace; extension ignored for codec selection).
     /// </summary>
-    public static async Task SaveAsync(
+    public static Task SaveAsync(
         this Animation animation,
         string fileName,
         ImageFormatKey format,
@@ -162,10 +145,14 @@ public static class AnimationIOExtensions
     {
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        using var buffer = new MemoryStream();
-        ImageFormats.Encode(buffer, animation, format);
-        new FileInfo(fileName).Directory?.Create();
-        await WriteBufferAsync(buffer, fileName, cancellationToken).ConfigureAwait(false);
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                animation.Save(fileName, format);
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -205,49 +192,6 @@ public static class AnimationIOExtensions
         ImageFormats.Encode(buffer, animation, format);
         buffer.Position = 0;
         await buffer.CopyToAsync(stream, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task WriteBufferAsync(
-        MemoryStream buffer,
-        string fileName,
-        CancellationToken cancellationToken
-    )
-    {
-        var tempPath = fileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            if (buffer.TryGetBuffer(out var segment))
-            {
-                await File.WriteAllBytesAsync(
-                        tempPath,
-                        segment.AsMemory(0, (int)buffer.Length),
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                await File.WriteAllBytesAsync(tempPath, buffer.ToArray(), cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(tempPath, fileName, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch
-                {
-                    // Best-effort cleanup.
-                }
-            }
-        }
     }
 
     /// <summary>

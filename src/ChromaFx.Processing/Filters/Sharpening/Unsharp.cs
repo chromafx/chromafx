@@ -54,32 +54,42 @@ public class Unsharp(int size, float constant) : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
-        var blurred = new Image(image);
-        new BoxBlur(Size).Apply(blurred, targetLocation);
+        var width = image.Width;
+        var snapshot = FilterBufferPool.RentTightCopy(image);
+        try
+        {
+            new BoxBlur(Size).Apply(image, targetLocation);
 
-        // Match prior Subtract → ColorMatrix(Constant on RGB) → Add chain without a second temp Image.
-        var amount = Constant;
-        var left = targetLocation.Left;
-        var right = targetLocation.Right;
-        FilterParallelism.ForRows(
-            targetLocation,
-            y =>
-            {
-                var dest = image.GetRowSpan(y);
-                var blur = blurred.GetRowSpan(y);
-                for (var x = left; x < right; x++)
+            // Match prior Subtract → ColorMatrix(Constant on RGB) → Add chain.
+            // snapshot = sharp source; image = blurred.
+            var amount = Constant;
+            var left = targetLocation.Left;
+            var right = targetLocation.Right;
+            FilterParallelism.ForRows(
+                targetLocation,
+                y =>
                 {
-                    ref var p = ref dest[x];
-                    var b = blur[x];
-                    p = new Color(
-                        SaturatingAdd(p.R, ScaleChannel(SaturatingSub(p.R, b.R), amount)),
-                        SaturatingAdd(p.G, ScaleChannel(SaturatingSub(p.G, b.G), amount)),
-                        SaturatingAdd(p.B, ScaleChannel(SaturatingSub(p.B, b.B), amount)),
-                        SaturatingAdd(p.A, ScaleChannel(SaturatingSub(p.A, b.A), 1f))
-                    );
+                    var dest = image.GetRowSpan(y);
+                    var sharpRow = snapshot.AsSpan(y * width, width);
+                    for (var x = left; x < right; x++)
+                    {
+                        var sharp = sharpRow[x];
+                        var blur = dest[x];
+                        dest[x] = new Color(
+                            SaturatingAdd(sharp.R, ScaleChannel(SaturatingSub(sharp.R, blur.R), amount)),
+                            SaturatingAdd(sharp.G, ScaleChannel(SaturatingSub(sharp.G, blur.G), amount)),
+                            SaturatingAdd(sharp.B, ScaleChannel(SaturatingSub(sharp.B, blur.B), amount)),
+                            SaturatingAdd(sharp.A, ScaleChannel(SaturatingSub(sharp.A, blur.A), 1f))
+                        );
+                    }
                 }
-            }
-        );
+            );
+        }
+        finally
+        {
+            FilterBufferPool.Return(snapshot);
+        }
+
         return image;
     }
 

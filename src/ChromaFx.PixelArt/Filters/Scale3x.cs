@@ -39,8 +39,19 @@ public class Scale3x : IFilter
         if (image.Width <= 0 || image.Height <= 0)
             return image;
 
+        var dstW = checked(image.Width * 3);
+        var dstH = checked(image.Height * 3);
+        var len = checked(dstW * dstH);
         var output = Upscale(image);
-        image.ReCreate(checked(image.Width * 3), checked(image.Height * 3), output);
+        try
+        {
+            image.ReCreate(dstW, dstH, output.AsSpan(0, len));
+        }
+        finally
+        {
+            PixelArtSampler.Return(output);
+        }
+
         return image;
     }
 
@@ -52,7 +63,7 @@ public class Scale3x : IFilter
         var srcW = image.Width;
         var srcH = image.Height;
         var dstW = checked(srcW * 3);
-        var output = new Color[checked(dstW * srcH * 3)];
+        var output = PixelArtSampler.RentOutput(checked(dstW * srcH * 3));
 
         for (var y = 0; y < srcH; ++y)
         {

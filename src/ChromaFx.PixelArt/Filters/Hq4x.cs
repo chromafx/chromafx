@@ -39,8 +39,19 @@ public class Hq4x : IFilter
         if (image.Width <= 0 || image.Height <= 0)
             return image;
 
+        var dstW = checked(image.Width * 4);
+        var dstH = checked(image.Height * 4);
+        var len = checked(dstW * dstH);
         var output = Upscale(image);
-        image.ReCreate(checked(image.Width * 4), checked(image.Height * 4), output);
+        try
+        {
+            image.ReCreate(dstW, dstH, output.AsSpan(0, len));
+        }
+        finally
+        {
+            PixelArtSampler.Return(output);
+        }
+
         return image;
     }
 
@@ -50,7 +61,9 @@ public class Hq4x : IFilter
         var srcH = image.Height;
         var src = PixelArtSampler.CopyTight(image);
         var dstW = checked(srcW * 4);
-        var output = new Color[checked(dstW * srcH * 4)];
+        var output = PixelArtSampler.RentOutput(checked(dstW * srcH * 4));
+        try
+        {
         Span<Color> n = stackalloc Color[9];
         Span<uint> yuv = stackalloc uint[9];
 
@@ -75,6 +88,11 @@ public class Hq4x : IFilter
         }
 
         return output;
+        }
+        finally
+        {
+            PixelArtSampler.Return(src);
+        }
     }
 
     private static void WriteQuadrant(

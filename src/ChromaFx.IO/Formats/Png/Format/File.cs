@@ -289,7 +289,7 @@ internal class File : FileBase
             return;
         }
 
-        var combined = new byte[_idatTotalBytes];
+        var combined = GC.AllocateUninitializedArray<byte>((int)_idatTotalBytes);
         var offset = 0;
         foreach (var part in _idatParts)
         {

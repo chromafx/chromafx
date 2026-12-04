@@ -57,29 +57,79 @@ public static class PerlinNoise
             height,
             width * height,
             y =>
-        {
-            var row = returnValue.GetRowSpan(y);
-            for (var x = 0; x < width; ++x)
             {
-                var value = GetValue(
-                    x,
-                    y,
-                    width,
-                    height,
-                    frequency,
-                    amplitude,
-                    persistence,
-                    octaves,
-                    noise
-                );
-                value = value * 0.5f + 0.5f;
-                value *= 255;
-                var rgbValue = (byte)value.Clamp(minRgbValue, maxRgbValue);
-                row[x] = new Color(rgbValue, rgbValue, rgbValue);
+                var row = returnValue.GetRowSpan(y);
+                for (var x = 0; x < width; ++x)
+                {
+                    var value = GetValue(
+                        x,
+                        y,
+                        width,
+                        height,
+                        frequency,
+                        amplitude,
+                        persistence,
+                        octaves,
+                        noise
+                    );
+                    value = value * 0.5f + 0.5f;
+                    value *= 255;
+                    var rgbValue = (byte)value.Clamp(minRgbValue, maxRgbValue);
+                    row[x] = new Color(rgbValue, rgbValue, rgbValue);
+                }
             }
-        });
+        );
 
         return returnValue;
+    }
+
+    /// <summary>
+    /// Fills a tightly packed luma buffer (same byte mapping as <see cref="Generate"/> RGB).
+    /// </summary>
+    internal static void FillLuma(
+        byte[] dest,
+        int width,
+        int height,
+        float maxRgbValue,
+        float minRgbValue,
+        float frequency,
+        float amplitude,
+        float persistence,
+        int octaves,
+        int seed
+    )
+    {
+        ArgumentNullException.ThrowIfNull(dest);
+        if (dest.Length < width * height)
+            throw new ArgumentException("Destination is too short.", nameof(dest));
+
+        var noise = GenerateNoise(seed, width, height);
+        FilterParallelism.For(
+            0,
+            height,
+            width * height,
+            y =>
+            {
+                var rowOffset = y * width;
+                for (var x = 0; x < width; ++x)
+                {
+                    var value = GetValue(
+                        x,
+                        y,
+                        width,
+                        height,
+                        frequency,
+                        amplitude,
+                        persistence,
+                        octaves,
+                        noise
+                    );
+                    value = value * 0.5f + 0.5f;
+                    value *= 255;
+                    dest[rowOffset + x] = (byte)value.Clamp(minRgbValue, maxRgbValue);
+                }
+            }
+        );
     }
 
     private static float[,] GenerateNoise(int seed, int width, int height)

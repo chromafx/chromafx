@@ -16,6 +16,7 @@
  */
 
 using ChromaFx.Core;
+using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Smoothing;
@@ -52,22 +53,29 @@ public class SnnBlur(int apertureRadius) : IFilter
             return image;
 
         targetLocation = targetLocation.Normalize(image);
-        var tempValues = FilterBufferPool.RentTightCopy(image);
+        var width = image.Width;
+        var source = FilterBufferPool.RentTightCopy(image);
         try
         {
             var apertureMin = -radius;
             var apertureMax = radius;
+            var left = targetLocation.Left;
+            var right = targetLocation.Right;
+            var minY = targetLocation.MinY;
+            var maxY = targetLocation.MaxY;
             Parallel.For(
-                targetLocation.MinY,
-                targetLocation.MaxY,
+                minY,
+                maxY,
                 y =>
                 {
-                    for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
+                    var destRow = image.GetRowSpan(y);
+                    for (var x = left; x < right; ++x)
                     {
                         uint rValue = 0;
                         uint gValue = 0;
                         uint bValue = 0;
                         var numPixels = 0;
+                        var center = source[y * width + x];
 
                         for (var x2 = apertureMin; x2 < apertureMax; ++x2)
                         {
@@ -75,10 +83,10 @@ public class SnnBlur(int apertureRadius) : IFilter
                             var tempX2 = x - x2;
 
                             if (
-                                tempX1 < targetLocation.Left
-                                || tempX1 >= targetLocation.Right
-                                || tempX2 < targetLocation.Left
-                                || tempX2 >= targetLocation.Right
+                                tempX1 < left
+                                || tempX1 >= right
+                                || tempX2 < left
+                                || tempX2 >= right
                             )
                                 continue;
 
@@ -88,20 +96,19 @@ public class SnnBlur(int apertureRadius) : IFilter
                                 var tempY2 = y - y2;
 
                                 if (
-                                    tempY1 < targetLocation.MinY
-                                    || tempY1 >= targetLocation.MaxY
-                                    || tempY2 < targetLocation.MinY
-                                    || tempY2 >= targetLocation.MaxY
+                                    tempY1 < minY
+                                    || tempY1 >= maxY
+                                    || tempY2 < minY
+                                    || tempY2 >= maxY
                                 )
                                     continue;
 
-                                var tempValue1 = image.GetRowSpan(y)[x];
-                                var tempValue2 = image.GetRowSpan(tempY1)[tempX1];
-                                var tempValue3 = image.GetRowSpan(tempY2)[tempX2];
+                                var tempValue2 = source[tempY1 * width + tempX1];
+                                var tempValue3 = source[tempY2 * width + tempX2];
 
                                 if (
-                                    Distance.EuclideanSquared(tempValue1, tempValue2)
-                                    < Distance.EuclideanSquared(tempValue1, tempValue3)
+                                    Distance.EuclideanSquared(center, tempValue2)
+                                    < Distance.EuclideanSquared(center, tempValue3)
                                 )
                                 {
                                     rValue += tempValue2.R;
@@ -119,20 +126,19 @@ public class SnnBlur(int apertureRadius) : IFilter
                             }
                         }
 
-                        tempValues[y * image.Width + x].R = (byte)(rValue / numPixels);
-                        tempValues[y * image.Width + x].G = (byte)(gValue / numPixels);
-                        tempValues[y * image.Width + x].B = (byte)(bValue / numPixels);
-                        tempValues[y * image.Width + x].A = image.GetRowSpan(y)[x].A;
+                        destRow[x] = new Color(
+                            (byte)(rValue / numPixels),
+                            (byte)(gValue / numPixels),
+                            (byte)(bValue / numPixels),
+                            center.A
+                        );
                     }
                 }
             );
-
-            for (var y = 0; y < image.Height; ++y)
-                tempValues.AsSpan(y * image.Width, image.Width).CopyTo(image.GetRowSpan(y));
         }
         finally
         {
-            FilterBufferPool.Return(tempValues);
+            FilterBufferPool.Return(source);
         }
 
         return image;

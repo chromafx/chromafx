@@ -1,6 +1,6 @@
 ﻿/*
  * Copyright 2017–2020 JaCraig
- * Modifications Copyright 2023–2025 Ho Tzin Mein
+ * Modifications Copyright 2023–2026 Ho Tzin Mein
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
 
 using System.Numerics;
 using ChromaFx.Core;
+using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Resampling;
@@ -35,11 +36,69 @@ public class Flip(
     ResamplingFilter filter = ResamplingFilter.NearestNeighbor
 ) : AffineTransformBase(filter: filter)
 {
+    private readonly bool _nearestNeighbor = filter == ResamplingFilter.NearestNeighbor;
+
     /// <summary>
     /// Gets or sets the direction.
     /// </summary>
     /// <value>The direction.</value>
     public FlipDirection Direction { get; set; } = direction;
+
+    /// <inheritdoc />
+    public override Image Apply(Image image, Rectangle targetLocation = default)
+    {
+        if (!_nearestNeighbor)
+            return base.Apply(image, targetLocation);
+
+        targetLocation = targetLocation.Normalize(image);
+        var flipH = (FlipDirection.Horizontal & Direction) == FlipDirection.Horizontal;
+        var flipV = (FlipDirection.Vertical & Direction) == FlipDirection.Vertical;
+        if (!flipH && !flipV)
+            return image;
+
+        var center = targetLocation.Center;
+        var cx = center.X;
+        var cy = center.Y;
+        var left = targetLocation.Left;
+        var right = targetLocation.Right;
+        var minY = targetLocation.MinY;
+        var maxY = targetLocation.MaxY;
+        var copy = FilterBufferPool.RentCopy(image.PixelSpan);
+        try
+        {
+            var stride = image.Stride;
+            var width = image.Width;
+            var height = image.Height;
+            FilterParallelism.For(
+                minY,
+                maxY,
+                (maxY - minY) * (right - left),
+                y =>
+                {
+                    var destRow = image.GetRowSpan(y);
+                    for (var x = left; x < right; x++)
+                    {
+                        // Match AffineTransformBase + Matrix3x2.CreateScale around center.
+                        var srcX = flipH ? (int)(2f * cx - x) : x;
+                        var srcY = flipV ? (int)(2f * cy - y) : y;
+                        if (srcY >= height || srcY < 0 || srcX >= width || srcX < 0)
+                        {
+                            destRow[x] = default;
+                            continue;
+                        }
+
+                        destRow[x] = copy[srcY * stride + srcX];
+                    }
+                }
+            );
+        }
+        finally
+        {
+            FilterBufferPool.Return(copy);
+        }
+
+        return image;
+    }
 
     /// <summary>
     /// Gets the matrix.

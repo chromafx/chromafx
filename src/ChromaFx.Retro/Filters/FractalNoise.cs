@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Buffers;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Filters;
@@ -56,42 +57,51 @@ public sealed class FractalNoise(
         var h = image.Height;
         var oct = Math.Clamp(Octaves, 1, 8);
         var freq = Math.Clamp(Frequency, 0.001f, 1f);
+        var pixelCount = checked(w * h);
+        var luma = ArrayPool<byte>.Shared.Rent(pixelCount);
+        try
+        {
+            PerlinNoise.FillLuma(
+                luma,
+                w,
+                h,
+                maxRgbValue: 255f,
+                minRgbValue: 0f,
+                frequency: freq,
+                amplitude: 1f,
+                persistence: 0.5f,
+                octaves: oct,
+                seed: Seed
+            );
 
-        var noiseImg = PerlinNoise.Generate(
-            w,
-            h,
-            maxRgbValue: 255f,
-            minRgbValue: 0f,
-            frequency: freq,
-            amplitude: 1f,
-            persistence: 0.5f,
-            octaves: oct,
-            seed: Seed
-        );
-
-        Parallel.For(
-            targetLocation.MinY,
-            targetLocation.MaxY,
-            y =>
-            {
-                var row = image.GetRowSpan(y);
-                var nRow = noiseImg.GetRowSpan(y);
-                for (var x = targetLocation.Left; x < targetLocation.Right; x++)
+            Parallel.For(
+                targetLocation.MinY,
+                targetLocation.MaxY,
+                y =>
                 {
-                    var n = nRow[x].R / 255f;
-                    var nr = n * 0.75f + 0.1f;
-                    var ng = n * 0.7f + 0.12f;
-                    var nb = n * 0.85f + 0.15f;
-                    ref var p = ref row[x];
-                    p = new Color(
-                        (byte)(p.R + (nr * 255f - p.R) * amount + 0.5f),
-                        (byte)(p.G + (ng * 255f - p.G) * amount + 0.5f),
-                        (byte)(p.B + (nb * 255f - p.B) * amount + 0.5f),
-                        p.A
-                    );
+                    var row = image.GetRowSpan(y);
+                    var lumaRow = luma.AsSpan(y * w, w);
+                    for (var x = targetLocation.Left; x < targetLocation.Right; x++)
+                    {
+                        var n = lumaRow[x] / 255f;
+                        var nr = n * 0.75f + 0.1f;
+                        var ng = n * 0.7f + 0.12f;
+                        var nb = n * 0.85f + 0.15f;
+                        ref var p = ref row[x];
+                        p = new Color(
+                            (byte)(p.R + (nr * 255f - p.R) * amount + 0.5f),
+                            (byte)(p.G + (ng * 255f - p.G) * amount + 0.5f),
+                            (byte)(p.B + (nb * 255f - p.B) * amount + 0.5f),
+                            p.A
+                        );
+                    }
                 }
-            }
-        );
+            );
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(luma);
+        }
 
         return image;
     }

@@ -43,7 +43,7 @@ Fully managed on .NET 10 — no native codec binaries for Docker/Lambda multi-ar
 
 ## Installation
 
-Current NuGet line is **0.7.0** (tag-only releases; 0.x may still change before 1.0):
+Current NuGet line is **0.7.1** (tag-only releases; 0.x may still change before 1.0):
 
 ```bash
 dotnet add package ChromaFx
@@ -153,7 +153,7 @@ Modifications and ongoing maintenance by Ho Tzin Mein (2023–2026).
 
 ## Status
 
-NuGet **0.7.0**. ChromaLab **v0.6.0**.
+NuGet **0.7.1**. ChromaLab **v0.6.0**.
 
 ## Contributing
 Contributions, bug reports, and suggestions are welcome.

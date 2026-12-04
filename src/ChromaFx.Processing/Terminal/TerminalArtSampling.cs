@@ -35,6 +35,51 @@ internal static class TerminalArtSampling
         return GetBoxAveragedColor(image, srcX0, srcY0, srcX1, srcY1, background);
     }
 
+    /// <summary>
+    /// Samples top/bottom half-block colors (or padding background) for one output cell.
+    /// </summary>
+    public static void SampleHalfBlockCell(
+        Image image,
+        bool inContent,
+        int cx,
+        int cy,
+        double scaleX,
+        double scaleY,
+        Color background,
+        out Color top,
+        out Color bottom
+    )
+    {
+        if (!inContent)
+        {
+            top = background;
+            bottom = background;
+            return;
+        }
+
+        var srcX0 = cx * scaleX;
+        var srcX1 = (cx + 1) * scaleX;
+        var topRow = cy * 2;
+        top = SampleColorRow(image, srcX0, srcX1, topRow, scaleY, background);
+        bottom = SampleColorRow(image, srcX0, srcX1, topRow + 1, scaleY, background);
+    }
+
+    /// <summary>
+    /// Samples a full-block cell color (or padding background).
+    /// </summary>
+    public static Color SampleFullBlockCell(
+        Image image,
+        bool inContent,
+        int cx,
+        int cy,
+        double scaleX,
+        double scaleY,
+        Color background
+    ) =>
+        inContent
+            ? SampleColorRow(image, cx * scaleX, (cx + 1) * scaleX, cy, scaleY, background)
+            : background;
+
     public static Color GetBoxAveragedColor(
         Image image,
         double x0,

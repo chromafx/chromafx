@@ -121,35 +121,17 @@ public static class HtmlArtExtensions
 
                 if (useHalfBlocks)
                 {
-                    Color top;
-                    Color bottom;
-                    if (!inContent)
-                    {
-                        top = background;
-                        bottom = background;
-                    }
-                    else
-                    {
-                        var srcX0 = cx * scaleX;
-                        var srcX1 = (cx + 1) * scaleX;
-                        var topRow = cy * 2;
-                        top = TerminalArtSampling.SampleColorRow(
-                            image,
-                            srcX0,
-                            srcX1,
-                            topRow,
-                            scaleY,
-                            background
-                        );
-                        bottom = TerminalArtSampling.SampleColorRow(
-                            image,
-                            srcX0,
-                            srcX1,
-                            topRow + 1,
-                            scaleY,
-                            background
-                        );
-                    }
+                    TerminalArtSampling.SampleHalfBlockCell(
+                        image,
+                        inContent,
+                        cx,
+                        cy,
+                        scaleX,
+                        scaleY,
+                        background,
+                        out var top,
+                        out var bottom
+                    );
 
                     EnsureHtmlSpan(
                         destination,
@@ -164,16 +146,15 @@ public static class HtmlArtExtensions
                 }
                 else
                 {
-                    var color = inContent
-                        ? TerminalArtSampling.SampleColorRow(
-                            image,
-                            cx * scaleX,
-                            (cx + 1) * scaleX,
-                            cy,
-                            scaleY,
-                            background
-                        )
-                        : background;
+                    var color = TerminalArtSampling.SampleFullBlockCell(
+                        image,
+                        inContent,
+                        cx,
+                        cy,
+                        scaleX,
+                        scaleY,
+                        background
+                    );
                     EnsureHtmlSpan(
                         destination,
                         ref lastFg,

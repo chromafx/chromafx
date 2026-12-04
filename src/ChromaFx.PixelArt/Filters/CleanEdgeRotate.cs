@@ -84,85 +84,107 @@ public class CleanEdgeRotate(
         var srcW = image.Width;
         var srcH = image.Height;
         var source = PixelArtSampler.CopyTight(image);
-
-        if (PixelArtRotation.IsCardinal(angle))
+        try
         {
-            var (cardW, cardH, cardinal) = PixelArtRotation.ApplyCardinal(
-                source,
+            if (PixelArtRotation.IsCardinal(angle))
+            {
+                var (cardW, cardH, cardinal) = PixelArtRotation.ApplyCardinal(
+                    source,
+                    srcW,
+                    srcH,
+                    angle
+                );
+                try
+                {
+                    image.ReCreate(cardW, cardH, cardinal.AsSpan(0, cardW * cardH));
+                }
+                finally
+                {
+                    PixelArtSampler.Return(cardinal);
+                }
+
+                return image;
+            }
+
+            var radians = angle * (MathF.PI / 180f);
+            var sin = MathF.Sin(radians);
+            var cos = MathF.Cos(radians);
+            var (minX, minY, outW, outH) = PixelArtRotation.ComputeRotatedBounds(
                 srcW,
                 srcH,
-                angle
+                sin,
+                cos
             );
-            image.ReCreate(cardW, cardH, cardinal);
+
+            PixelArtRotation.InverseCosSin(radians, out var invCos, out var invSin);
+            var srcCx = srcW / 2.0;
+            var srcCy = srcH / 2.0;
+            var highest = new Vector3(
+                HighestColor.R / 255f,
+                HighestColor.G / 255f,
+                HighestColor.B / 255f
+            );
+            var empty = EmptyColor;
+            var lineWidth = LineWidth;
+            var similar = SimilarThreshold;
+            var len = checked(outW * outH);
+            var output = PixelArtSampler.RentOutput(len);
+            try
+            {
+                Parallel.For(
+                    0,
+                    outH,
+                    y =>
+                    {
+                        var row = y * outW;
+                        for (var x = 0; x < outW; ++x)
+                        {
+                            PixelArtRotation.MapToSourceCentered(
+                                x,
+                                y,
+                                minX,
+                                minY,
+                                srcCx,
+                                srcCy,
+                                invCos,
+                                invSin,
+                                out var sx,
+                                out var sy
+                            );
+
+                            if (sx < 0.0 || sy < 0.0 || sx >= srcW || sy >= srcH)
+                            {
+                                output[row + x] = empty;
+                                continue;
+                            }
+
+                            output[row + x] = CleanEdgeCore.SampleAt(
+                                source,
+                                srcW,
+                                srcH,
+                                (float)sx,
+                                (float)sy,
+                                highest,
+                                similar,
+                                lineWidth,
+                                enableCleanup: false
+                            );
+                        }
+                    }
+                );
+
+                image.ReCreate(outW, outH, output.AsSpan(0, len));
+            }
+            finally
+            {
+                PixelArtSampler.Return(output);
+            }
+
             return image;
         }
-
-        var radians = angle * (MathF.PI / 180f);
-        var sin = MathF.Sin(radians);
-        var cos = MathF.Cos(radians);
-        var (minX, minY, outW, outH) = PixelArtRotation.ComputeRotatedBounds(
-            srcW,
-            srcH,
-            sin,
-            cos
-        );
-
-        PixelArtRotation.InverseCosSin(radians, out var invCos, out var invSin);
-        var srcCx = srcW / 2.0;
-        var srcCy = srcH / 2.0;
-        var highest = new Vector3(
-            HighestColor.R / 255f,
-            HighestColor.G / 255f,
-            HighestColor.B / 255f
-        );
-        var empty = EmptyColor;
-        var lineWidth = LineWidth;
-        var similar = SimilarThreshold;
-        var output = new Color[outW * outH];
-
-        Parallel.For(
-            0,
-            outH,
-            y =>
-            {
-                var row = y * outW;
-                for (var x = 0; x < outW; ++x)
-                {
-                    PixelArtRotation.MapToSourceCentered(
-                        x,
-                        y,
-                        minX,
-                        minY,
-                        srcCx,
-                        srcCy,
-                        invCos,
-                        invSin,
-                        out var sx,
-                        out var sy
-                    );
-
-                    if (sx < 0.0 || sy < 0.0 || sx >= srcW || sy >= srcH)
-                    {
-                        output[row + x] = empty;
-                        continue;
-                    }
-
-                    output[row + x] = CleanEdgeCore.SampleAt(
-                        source,
-                        srcW,
-                        srcH,
-                        (float)sx,
-                        (float)sy,
-                        highest,
-                        similar,
-                        lineWidth,
-                        enableCleanup: false
-                    );
-                }
-            }
-        );
-
-        image.ReCreate(outW, outH, output);
-        return image;
+        finally
+        {
+            PixelArtSampler.Return(source);
+        }
     }
 }

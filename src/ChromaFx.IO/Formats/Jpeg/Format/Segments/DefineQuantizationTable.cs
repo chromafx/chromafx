@@ -294,10 +294,14 @@ internal class DefineQuantizationTable : SegmentBase
     {
         Length = 132;
         WriteSegmentHeader(writer);
+        Span<byte> quantBytes = stackalloc byte[Block.BlockSize];
         for (var i = 0; i < Quant.Length; i++)
         {
             writer.Write((byte)i);
-            writer.Write(Quant[i].Data.Select(x => (byte)x).ToArray(), 0, Quant[i].Data.Length);
+            var data = Quant[i].Data;
+            for (var j = 0; j < Block.BlockSize; j++)
+                quantBytes[j] = (byte)data[j];
+            writer.Write(quantBytes);
         }
     }
 }

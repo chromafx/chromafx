@@ -14,27 +14,13 @@
  * limitations under the License.
  */
 
-using ChromaFx.Core.Colors;
-
 namespace ChromaFx.Processing.Terminal;
 
 /// <summary>
 /// Options for rendering an image as ANSI terminal art.
 /// </summary>
-public sealed class AnsiArtOptions : TerminalArtOptions
+public sealed class AnsiArtOptions : BlockArtOptions
 {
-    /// <summary>
-    /// When true (default), each character is an upper half block with
-    /// foreground (top) and background (bottom), doubling vertical resolution.
-    /// When false, each character is a full block (<c>█</c>) with foreground only.
-    /// </summary>
-    public bool UseHalfBlocks { get; set; } = true;
-
-    /// <summary>
-    /// Color under transparent pixels and letterbox padding. Defaults to black.
-    /// </summary>
-    public Color BackgroundColor { get; set; } = new(0, 0, 0, 255);
-
     /// <summary>
     /// Truecolor (default) or xterm 256-color palette.
     /// </summary>

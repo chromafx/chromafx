@@ -8,20 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-04
+
+Soft-freeze follow-up, DecodeLimits hardening (including native ambient caps), bit-identical perf, streaming path Save, and `BlockArtOptions`. See [migration](https://chromafx.net/guide/migration.html).
+
 ### Added
 - **Fluent helpers:** `BlackWhite`, `RedChannel` / `GreenChannel` / `BlueChannel`, `ColorMatrix(Matrix5x5)`, `Replace`, `Grayscale601`, `Threshold(color1, color2, threshold)`.
 - **`Image.SetMetadata` / `ClearMetadata`** — `Image.Metadata` is get-only (never null); assign via these helpers.
-- **Solarize** BenchmarkDotNet smoke bench.
+- **`BlockArtOptions`** — shared `UseHalfBlocks` / `BackgroundColor` base for `AnsiArtOptions` and `HtmlArtOptions`.
+- Smoke benches: Solarize, Unsharp, SnnBlur, NormalMap, Glow, Flip (NearestNeighbor).
 
 ### Changed
 - **Security:** WebP RIFF EXIF/XMP and Native AVIF/JXL metadata copies honor `DecodeLimits.MaxChunkBytes`; `ExifOrientation` JPEG APP1 / PNG chunk caps use ambient `MaxChunkBytes` (not hardcoded). Neighborhood filter radii capped at 256 (`Median` / `SnnBlur` / `Kuwahara` / `OilPaint`). Expanded `HostileDecodeTests` (MaxWidth/Height, animation MaxFrames, BMP `height == int.MinValue`, truncated TGA, JPEG `MaxJpegScans` / oversubscribed DHT / oversized APP1 under tight `MaxChunkBytes`, TIFF strip/tile count cap, ICO DIB dimensions, Native WebP under `DecodeLimits.Push`, GIF sub-block over-cap). Native WebP/AVIF/JXL decode·encode entrypoints take ambient `MaxPixels` / `MaxTotalPixels` / `MaxFrames` (no longer fixed SafeDefault-only C hardcaps; rebuild native binaries with the package). JPEG XL refuses BASIC_INFO→decode size mismatch (AVIF parity) in C and managed wrappers. GIF extension/`SkipSubBlocks` and NETSCAPE app-extension reads cap at 65 536 sub-blocks.
 - **`Rectangle.Clamp`** returns a new value (no mutate-and-return-this).
 - **`ImageMetadata.Exif`** clones on get and set (opaque bag contract unchanged).
+- **Path `Save`/`SaveAsync`:** encode directly into a temp `FileStream`, then atomic `File.Move` (no full encoded payload in a `MemoryStream`); shared `EncodeToFileAtomically` helper.
+- **Perf (bit-identical):** NormalMap one clone; Unsharp/SnnBlur pooled snapshots; Glow/Vignette row hoist; Flip NearestNeighbor row remap; JPEG DQT span write; GIF octree / PNG IDAT / Native read uninitialized or pooled buffers; PixelArt upscalers + rotation pool via `FilterBufferPool`; FractalNoise luma buffer (no full Perlin `Image`); Sixel sample/encode scratch pooled.
 
 ### Removed
 - **Breaking:** `Processing.Numerics.Rectangle.Top` / `Bottom` → `MaxY` / `MinY` (same Vector4 layout; y-down).
 - **Breaking:** `Processing.Numerics.Distance` is **internal**.
 - **Breaking:** `Image.Metadata` setter removed — use `SetMetadata` / `ClearMetadata`.
+- **Breaking:** `AnsiArtOptions` / `HtmlArtOptions` now derive from `BlockArtOptions` (not directly from `TerminalArtOptions`); `UseHalfBlocks` / `BackgroundColor` live on the base.
 
 ## [0.7.0] — 2026-12-02
 

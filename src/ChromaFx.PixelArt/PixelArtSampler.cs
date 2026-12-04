@@ -17,6 +17,7 @@
 using System.Runtime.CompilerServices;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Processing;
 
 namespace ChromaFx.PixelArt;
 
@@ -51,14 +52,17 @@ internal static class PixelArtSampler
         return src[y * width + x];
     }
 
-    /// <summary>Copies the full image into a tightly packed buffer.</summary>
-    public static Color[] CopyTight(Image image)
-    {
-        var buf = new Color[image.Width * image.Height];
-        for (var y = 0; y < image.Height; ++y)
-            image.GetRowSpan(y).CopyTo(buf.AsSpan(y * image.Width, image.Width));
-        return buf;
-    }
+    /// <summary>
+    /// Copies the full image into a pooled tightly packed buffer.
+    /// Caller must <see cref="Return"/> the result.
+    /// </summary>
+    public static Color[] CopyTight(Image image) => FilterBufferPool.RentTightCopy(image);
+
+    /// <summary>Returns a buffer from <see cref="CopyTight"/> or <see cref="RentOutput"/>.</summary>
+    public static void Return(Color[] buffer) => FilterBufferPool.Return(buffer);
+
+    /// <summary>Rents an output buffer of at least <paramref name="length"/> colors.</summary>
+    public static Color[] RentOutput(int length) => FilterBufferPool.RentColor(length);
 
     /// <summary>
     /// Fills a 3×3 neighborhood. Interior pixels use direct indexing (no clamps).
