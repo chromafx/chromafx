@@ -39,13 +39,21 @@ internal abstract class SectionBase : ISection
     public abstract bool Write(EndianBinaryWriter writer);
 
     /// <summary>
-    /// Skips GIF data sub-blocks until a zero-length block (or throws on EOF).
+    /// Soft ceiling on GIF data sub-blocks per extension/skip (CPU DoS under MaxInputBytes).
+    /// </summary>
+    internal const int MaxSubBlocks = 65_536;
+
+    /// <summary>
+    /// Skips GIF data sub-blocks until a zero-length block (or throws on EOF / over-cap).
     /// </summary>
     internal static void SkipSubBlocks(Stream stream)
     {
+        var count = 0;
         var flag = stream.ReadByte();
         while (flag > 0)
         {
+            if (++count > MaxSubBlocks)
+                throw new ImageException($"GIF sub-block count exceeds {MaxSubBlocks}.");
             stream.Seek(flag, SeekOrigin.Current);
             flag = stream.ReadByte();
         }

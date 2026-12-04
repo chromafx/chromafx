@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core.Exceptions;
+
 namespace ChromaFx.IO.Formats.Gif.Format;
 
 /// <summary>
@@ -64,15 +66,20 @@ internal class ApplicationExtension(ushort repeatCount, int frameCount) : Sectio
             && identifier.AsSpan().SequenceEqual(NetscapeIdentifier);
 
         ushort? wireLoops = null;
+        var subCount = 0;
         var subSize = stream.ReadByte();
         while (subSize > 0)
         {
+            if (++subCount > MaxSubBlocks)
+                throw new ImageException($"GIF sub-block count exceeds {MaxSubBlocks}.");
             var data = new byte[subSize];
             stream.ReadExactly(data);
             if (isNetscape && subSize >= 3 && data[0] == 1)
                 wireLoops = (ushort)(data[1] | (data[2] << 8));
             subSize = stream.ReadByte();
         }
+        if (subSize < 0)
+            throw new ImageException("GIF stream ended while reading application sub-blocks.");
 
         if (!isNetscape || wireLoops is null)
             return new ApplicationExtension(1, 0);

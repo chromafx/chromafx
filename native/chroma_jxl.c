@@ -25,6 +25,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "chroma_limits.h"
+
 #if defined(_WIN32)
 #define CHROMA_API __declspec(dllexport)
 #else
@@ -35,9 +37,6 @@
 #define CHROMA_ERR 1
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
-#define CHROMA_MAX_FRAMES 10000
-#define CHROMA_MAX_PIXELS 32000000ull
-#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
 
 CHROMA_API void chroma_jxl_free(void* ptr) { free(ptr); }
 
@@ -47,7 +46,10 @@ CHROMA_API int chroma_jxl_info(
     size_t size,
     int* out_width,
     int* out_height,
-    int* out_frame_count
+    int* out_frame_count,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     JxlDecoder* decoder;
@@ -57,6 +59,8 @@ CHROMA_API int chroma_jxl_info(
     int height = 0;
     int frames = 0;
     int have_animation = 0;
+
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
 
     if (out_width == NULL || out_height == NULL || out_frame_count == NULL)
         return CHROMA_ERR;
@@ -102,7 +106,7 @@ CHROMA_API int chroma_jxl_info(
                 || info.ysize == 0
                 || info.xsize > 65535u
                 || info.ysize > 65535u
-                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > max_pixels
             )
             {
                 JxlDecoderDestroy(decoder);
@@ -134,9 +138,9 @@ CHROMA_API int chroma_jxl_info(
         {
             frames++;
             if (
-                frames > CHROMA_MAX_FRAMES
+                frames > max_frames
                 || (uint64_t)width * (uint64_t)height * (uint64_t)frames
-                    > CHROMA_MAX_TOTAL_PIXELS
+                    > max_total_pixels
             )
             {
                 JxlDecoderDestroy(decoder);
@@ -309,7 +313,10 @@ CHROMA_API int chroma_jxl_decode(
     uint8_t** out_exif,
     size_t* out_exif_size,
     uint8_t** out_xmp,
-    size_t* out_xmp_size
+    size_t* out_xmp_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     JxlDecoder* decoder;
@@ -331,6 +338,8 @@ CHROMA_API int chroma_jxl_decode(
     size_t box_cap = 0;
     size_t box_used = 0;
     int box_kind = 0; /* 0 none, 1 exif, 2 xmp */
+
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
 
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
@@ -388,7 +397,7 @@ CHROMA_API int chroma_jxl_decode(
                 || info.ysize == 0
                 || info.xsize > 65535u
                 || info.ysize > 65535u
-                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > max_pixels
             )
                 break;
             if (info.num_color_channels != 1 && info.num_color_channels != 3)
@@ -499,6 +508,7 @@ CHROMA_API int chroma_jxl_decode(
 
         if (status == JXL_DEC_NEED_IMAGE_OUT_BUFFER)
         {
+            JxlBasicInfo check;
             if (channels == 0)
                 break;
             /* Still decode keeps frame 0 only; skip further frames while draining boxes. */
@@ -508,6 +518,14 @@ CHROMA_API int chroma_jxl_decode(
                     break;
                 continue;
             }
+            /* Decode may report different dims than BASIC_INFO; refuse mismatch before alloc. */
+            memset(&check, 0, sizeof(check));
+            if (
+                JxlDecoderGetBasicInfo(decoder, &check) != JXL_DEC_SUCCESS
+                || (int)check.xsize != width
+                || (int)check.ysize != height
+            )
+                break;
             if (JxlDecoderImageOutBufferSize(decoder, &format, &pixel_bytes) != JXL_DEC_SUCCESS)
                 break;
             free(pixels);
@@ -525,9 +543,18 @@ CHROMA_API int chroma_jxl_decode(
         if (status == JXL_DEC_FULL_IMAGE)
         {
             size_t stride;
+            JxlBasicInfo check;
             if (saw_image)
                 continue;
             if (pixels == NULL || height == 0 || pixel_bytes % (size_t)height != 0)
+                break;
+            /* Same Parse→decode refuse as AVIF: dims must still match BASIC_INFO. */
+            memset(&check, 0, sizeof(check));
+            if (
+                JxlDecoderGetBasicInfo(decoder, &check) != JXL_DEC_SUCCESS
+                || (int)check.xsize != width
+                || (int)check.ysize != height
+            )
                 break;
             stride = pixel_bytes / (size_t)height;
             if (stride < (size_t)width * (size_t)channels)
@@ -600,7 +627,10 @@ CHROMA_API int chroma_jxl_decode_anim(
     int* out_width,
     int* out_height,
     int* out_frame_count,
-    int* out_repeat_count
+    int* out_repeat_count,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     JxlDecoder* decoder;
@@ -623,6 +653,8 @@ CHROMA_API int chroma_jxl_decode_anim(
     uint32_t tps_den = 1;
     uint32_t pending_duration = 0;
     int have_animation = 0;
+
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
 
     if (
         out_rgba == NULL
@@ -686,7 +718,7 @@ CHROMA_API int chroma_jxl_decode_anim(
                 || info.ysize == 0
                 || info.xsize > 65535u
                 || info.ysize > 65535u
-                || (uint64_t)info.xsize * (uint64_t)info.ysize > CHROMA_MAX_PIXELS
+                || (uint64_t)info.xsize * (uint64_t)info.ysize > max_pixels
             )
                 break;
             if (info.num_color_channels != 1 && info.num_color_channels != 3)
@@ -719,7 +751,15 @@ CHROMA_API int chroma_jxl_decode_anim(
 
         if (status == JXL_DEC_NEED_IMAGE_OUT_BUFFER)
         {
+            JxlBasicInfo check;
             if (channels == 0)
+                break;
+            memset(&check, 0, sizeof(check));
+            if (
+                JxlDecoderGetBasicInfo(decoder, &check) != JXL_DEC_SUCCESS
+                || (int)check.xsize != width
+                || (int)check.ysize != height
+            )
                 break;
             if (JxlDecoderImageOutBufferSize(decoder, &format, &pixel_bytes) != JXL_DEC_SUCCESS)
                 break;
@@ -740,16 +780,24 @@ CHROMA_API int chroma_jxl_decode_anim(
             size_t stride;
             uint8_t* grown;
             int* grown_delays;
+            JxlBasicInfo check;
             if (scratch == NULL || height == 0 || pixel_bytes % (size_t)height != 0)
+                break;
+            memset(&check, 0, sizeof(check));
+            if (
+                JxlDecoderGetBasicInfo(decoder, &check) != JXL_DEC_SUCCESS
+                || (int)check.xsize != width
+                || (int)check.ysize != height
+            )
                 break;
             stride = pixel_bytes / (size_t)height;
             if (stride < (size_t)width * (size_t)channels)
                 break;
-            if (frame_count >= CHROMA_MAX_FRAMES)
+            if (frame_count >= max_frames)
                 break;
             if (
                 (uint64_t)width * (uint64_t)height * (uint64_t)(frame_count + 1)
-                > CHROMA_MAX_TOTAL_PIXELS
+                > max_total_pixels
             )
                 break;
 
@@ -831,7 +879,10 @@ CHROMA_API int chroma_jxl_encode(
     const uint8_t* xmp,
     size_t xmp_size,
     uint8_t** out_bytes,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     JxlEncoder* encoder;
@@ -851,6 +902,8 @@ CHROMA_API int chroma_jxl_encode(
     int have_meta;
     uint8_t* exif_box = NULL;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
+
     if (out_bytes == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_bytes = NULL;
@@ -860,7 +913,7 @@ CHROMA_API int chroma_jxl_encode(
         || width <= 0
         || height <= 0
         || (size_t)stride < (size_t)width * 4u
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
     )
         return CHROMA_ERR;
     if (quality < 0)
@@ -1045,7 +1098,10 @@ CHROMA_API int chroma_jxl_encode_anim(
     int quality,
     int lossless,
     uint8_t** out_bytes,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     JxlEncoder* encoder;
@@ -1066,6 +1122,8 @@ CHROMA_API int chroma_jxl_encode_anim(
     int i;
     uint32_t num_loops;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
+
     if (out_bytes == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_bytes = NULL;
@@ -1076,10 +1134,10 @@ CHROMA_API int chroma_jxl_encode_anim(
         || width <= 0
         || height <= 0
         || frame_count <= 0
-        || frame_count > CHROMA_MAX_FRAMES
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || frame_count > max_frames
+        || (uint64_t)width * (uint64_t)height > max_pixels
         || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
-            > CHROMA_MAX_TOTAL_PIXELS
+            > max_total_pixels
     )
         return CHROMA_ERR;
     if (quality < 0)

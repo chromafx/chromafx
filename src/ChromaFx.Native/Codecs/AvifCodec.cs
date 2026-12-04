@@ -28,6 +28,7 @@ internal static class AvifCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("AVIF data is empty.");
@@ -66,7 +67,10 @@ internal static class AvifCodec
                     &exifSize,
                     &xmpPtr,
                     &xmpSize,
-                    &orientation
+                    &orientation,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 if (status != AvifLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("AVIF decode failed.");
@@ -109,6 +113,7 @@ internal static class AvifCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("AVIF data is empty.");
@@ -143,7 +148,10 @@ internal static class AvifCodec
                     &width,
                     &height,
                     &frameCount,
-                    &repeatCount
+                    &repeatCount,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 if (
                     status != AvifLib.Ok
@@ -191,6 +199,7 @@ internal static class AvifCodec
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(image);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentTight(image, out _);
         byte[]? exif = image.Metadata?.Exif is { Length: > 0 }
@@ -221,7 +230,10 @@ internal static class AvifCodec
                         xmpPtr,
                         xmp is null ? 0u : (nuint)xmp.Length,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != AvifLib.Ok || output == null || size == 0)
                         throw new ImageException("AVIF encode failed.");
@@ -256,6 +268,7 @@ internal static class AvifCodec
         }
 
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentAnimationPacked(animation, out var delaysCs, out _);
         try
@@ -277,7 +290,10 @@ internal static class AvifCodec
                         quality,
                         lossless ? 1 : 0,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != AvifLib.Ok || output == null || size == 0)
                         throw new ImageException("AVIF animation encode failed.");

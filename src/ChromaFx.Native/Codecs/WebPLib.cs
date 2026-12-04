@@ -39,7 +39,10 @@ internal static unsafe partial class WebPLib
         nuint size,
         byte** rgba,
         int* width,
-        int* height
+        int* height,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_webp_decode_anim")]
@@ -51,7 +54,10 @@ internal static unsafe partial class WebPLib
         int* width,
         int* height,
         int* frameCount,
-        int* repeatCount
+        int* repeatCount,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_webp_encode")]
@@ -63,7 +69,10 @@ internal static unsafe partial class WebPLib
         int quality,
         int lossless,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_webp_encode_anim")]
@@ -77,7 +86,10 @@ internal static unsafe partial class WebPLib
         int quality,
         int lossless,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_webp_mux_metadata")]

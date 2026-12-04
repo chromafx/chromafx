@@ -25,6 +25,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "chroma_limits.h"
+
 #if defined(_WIN32)
 #define CHROMA_API __declspec(dllexport)
 #else
@@ -35,9 +37,6 @@
 #define CHROMA_ERR 1
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
-#define CHROMA_MAX_FRAMES 10000
-#define CHROMA_MAX_PIXELS 32000000ull
-#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
 
 CHROMA_API void chroma_webp_free(void* ptr) { free(ptr); }
 
@@ -113,7 +112,10 @@ CHROMA_API int chroma_webp_decode(
     size_t size,
     uint8_t** out_rgba,
     int* out_width,
-    int* out_height
+    int* out_height,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     WebPBitstreamFeatures features;
@@ -123,6 +125,7 @@ CHROMA_API int chroma_webp_decode(
     uint8_t* copy;
     uint8_t* decoded;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
     *out_rgba = NULL;
@@ -135,7 +138,7 @@ CHROMA_API int chroma_webp_decode(
         return CHROMA_ERR;
     if (features.width <= 0 || features.height <= 0)
         return CHROMA_ERR;
-    if ((uint64_t)features.width * (uint64_t)features.height > CHROMA_MAX_PIXELS)
+    if ((uint64_t)features.width * (uint64_t)features.height > max_pixels)
         return CHROMA_ERR;
 
     if (features.has_animation)
@@ -170,7 +173,7 @@ CHROMA_API int chroma_webp_decode(
 
         width = (int)info.canvas_width;
         height = (int)info.canvas_height;
-        if ((uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS)
+        if ((uint64_t)width * (uint64_t)height > max_pixels)
         {
             WebPAnimDecoderDelete(decoder);
             return CHROMA_ERR;
@@ -217,7 +220,10 @@ CHROMA_API int chroma_webp_decode_anim(
     int* out_width,
     int* out_height,
     int* out_frame_count,
-    int* out_repeat_count
+    int* out_repeat_count,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     WebPData webp_data;
@@ -230,6 +236,7 @@ CHROMA_API int chroma_webp_decode_anim(
     uint32_t i;
     int prev_timestamp = 0;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (
         out_rgba == NULL
         || out_delays_cs == NULL
@@ -263,7 +270,16 @@ CHROMA_API int chroma_webp_decode_anim(
         uint8_t* still = NULL;
         int width;
         int height;
-        int status = chroma_webp_decode(data, size, &still, &width, &height);
+        int status = chroma_webp_decode(
+            data,
+            size,
+            &still,
+            &width,
+            &height,
+            max_pixels,
+            max_total_pixels,
+            max_frames
+        );
         if (status != CHROMA_OK)
             return status;
         delays = (int*)malloc(sizeof(int));
@@ -291,12 +307,12 @@ CHROMA_API int chroma_webp_decode_anim(
         info.canvas_width == 0
         || info.canvas_height == 0
         || info.frame_count == 0
-        || info.frame_count > CHROMA_MAX_FRAMES
-        || (uint64_t)info.canvas_width * (uint64_t)info.canvas_height > CHROMA_MAX_PIXELS
+        || info.frame_count > (uint32_t)max_frames
+        || (uint64_t)info.canvas_width * (uint64_t)info.canvas_height > max_pixels
         || (uint64_t)info.canvas_width
                 * (uint64_t)info.canvas_height
                 * (uint64_t)info.frame_count
-            > CHROMA_MAX_TOTAL_PIXELS
+            > max_total_pixels
     )
     {
         WebPAnimDecoderDelete(decoder);
@@ -352,13 +368,17 @@ CHROMA_API int chroma_webp_encode(
     int quality,
     int lossless,
     uint8_t** out_data,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     uint8_t* encoded = NULL;
     size_t size = 0;
     uint8_t* copy;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_data == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_data = NULL;
@@ -368,7 +388,7 @@ CHROMA_API int chroma_webp_encode(
         || width <= 0
         || height <= 0
         || (size_t)stride < (size_t)width * 4u
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
     )
         return CHROMA_ERR;
 
@@ -492,7 +512,10 @@ CHROMA_API int chroma_webp_encode_anim(
     int quality,
     int lossless,
     uint8_t** out_data,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     WebPAnimEncoderOptions opts;
@@ -506,6 +529,7 @@ CHROMA_API int chroma_webp_encode_anim(
     int i;
     int q;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_data == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_data = NULL;
@@ -517,10 +541,10 @@ CHROMA_API int chroma_webp_encode_anim(
         || width <= 0
         || height <= 0
         || frame_count <= 0
-        || frame_count > CHROMA_MAX_FRAMES
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || frame_count > max_frames
+        || (uint64_t)width * (uint64_t)height > max_pixels
         || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
-            > CHROMA_MAX_TOTAL_PIXELS
+            > max_total_pixels
     )
         return CHROMA_ERR;
 

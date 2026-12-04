@@ -28,6 +28,7 @@ internal static class WebPCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("WebP data is empty.");
@@ -52,7 +53,16 @@ internal static class WebPCodec
                 byte* pixels = null;
                 int width;
                 int height;
-                var status = WebPLib.Decode(data, (nuint)bytes.Count, &pixels, &width, &height);
+                var status = WebPLib.Decode(
+                    data,
+                    (nuint)bytes.Count,
+                    &pixels,
+                    &width,
+                    &height,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
+                );
                 if (status != WebPLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("WebP decode failed.");
 
@@ -90,6 +100,7 @@ internal static class WebPCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("WebP data is empty.");
@@ -124,7 +135,10 @@ internal static class WebPCodec
                     &width,
                     &height,
                     &frameCount,
-                    &repeatCount
+                    &repeatCount,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 if (
                     status != WebPLib.Ok
@@ -172,6 +186,7 @@ internal static class WebPCodec
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(image);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentTight(image, out _);
         try
@@ -190,7 +205,10 @@ internal static class WebPCodec
                         quality,
                         lossless ? 1 : 0,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != WebPLib.Ok || output == null || size == 0)
                         throw new ImageException("WebP encode failed.");
@@ -277,6 +295,7 @@ internal static class WebPCodec
         }
 
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentAnimationPacked(animation, out var delaysCs, out _);
         try
@@ -298,7 +317,10 @@ internal static class WebPCodec
                         quality,
                         lossless ? 1 : 0,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != WebPLib.Ok || output == null || size == 0)
                         throw new ImageException("WebP animation encode failed.");

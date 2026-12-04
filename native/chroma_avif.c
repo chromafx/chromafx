@@ -22,6 +22,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "chroma_limits.h"
+
 #if defined(_WIN32)
 #define CHROMA_API __declspec(dllexport)
 #else
@@ -33,10 +35,8 @@
 #define CHROMA_ERR_ANIMATION 2
 #define CHROMA_ERR_NOMEM 3
 
+/* Absolute AVIF format ceiling; ambient pixel/frame caps are passed per call. */
 #define CHROMA_MAX_DIM 65535u
-#define CHROMA_MAX_PIXELS 32000000ull
-#define CHROMA_MAX_TOTAL_PIXELS 128000000ull
-#define CHROMA_MAX_FRAMES 10000
 
 CHROMA_API void chroma_avif_free(void* ptr) { free(ptr); }
 
@@ -186,7 +186,10 @@ CHROMA_API int chroma_avif_decode(
     size_t* out_exif_size,
     uint8_t** out_xmp,
     size_t* out_xmp_size,
-    int* out_orientation
+    int* out_orientation,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     avifDecoder* decoder;
@@ -199,6 +202,7 @@ CHROMA_API int chroma_avif_decode(
     size_t exif_size = 0;
     size_t xmp_size = 0;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_rgba == NULL || out_width == NULL || out_height == NULL)
         return CHROMA_ERR;
     *out_rgba = NULL;
@@ -242,7 +246,7 @@ CHROMA_API int chroma_avif_decode(
         || height == 0
         || width > CHROMA_MAX_DIM
         || height > CHROMA_MAX_DIM
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
     )
     {
         avifDecoderDestroy(decoder);
@@ -317,7 +321,10 @@ CHROMA_API int chroma_avif_decode_anim(
     int* out_width,
     int* out_height,
     int* out_frame_count,
-    int* out_repeat_count
+    int* out_repeat_count,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     avifDecoder* decoder;
@@ -330,6 +337,7 @@ CHROMA_API int chroma_avif_decode_anim(
     uint8_t* pixels = NULL;
     int* delays = NULL;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (
         out_rgba == NULL
         || out_delays_cs == NULL
@@ -368,7 +376,7 @@ CHROMA_API int chroma_avif_decode_anim(
     }
 
     frame_count = decoder->imageCount;
-    if (frame_count == 0 || frame_count > CHROMA_MAX_FRAMES)
+    if (frame_count == 0 || frame_count > (uint32_t)max_frames)
     {
         avifDecoderDestroy(decoder);
         return CHROMA_ERR;
@@ -381,8 +389,8 @@ CHROMA_API int chroma_avif_decode_anim(
         || height == 0
         || width > CHROMA_MAX_DIM
         || height > CHROMA_MAX_DIM
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
-        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count > CHROMA_MAX_TOTAL_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
+        || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count > max_total_pixels
     )
     {
         avifDecoderDestroy(decoder);
@@ -451,7 +459,10 @@ CHROMA_API int chroma_avif_encode(
     const uint8_t* xmp,
     size_t xmp_size,
     uint8_t** out_data,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     avifImage* image;
@@ -461,6 +472,7 @@ CHROMA_API int chroma_avif_encode(
     avifResult result;
     uint8_t* copy;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_data == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_data = NULL;
@@ -472,7 +484,7 @@ CHROMA_API int chroma_avif_encode(
         || (size_t)stride < (size_t)width * 4u
         || (uint32_t)width > CHROMA_MAX_DIM
         || (uint32_t)height > CHROMA_MAX_DIM
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
     )
         return CHROMA_ERR;
 
@@ -583,7 +595,10 @@ CHROMA_API int chroma_avif_encode_anim(
     int quality,
     int lossless,
     uint8_t** out_data,
-    size_t* out_size
+    size_t* out_size,
+    uint64_t max_pixels,
+    uint64_t max_total_pixels,
+    int32_t max_frames
 )
 {
     avifEncoder* encoder;
@@ -594,6 +609,7 @@ CHROMA_API int chroma_avif_encode_anim(
     int i;
     int q;
 
+    chroma_limits_effective(&max_pixels, &max_total_pixels, &max_frames);
     if (out_data == NULL || out_size == NULL)
         return CHROMA_ERR;
     *out_data = NULL;
@@ -604,12 +620,12 @@ CHROMA_API int chroma_avif_encode_anim(
         || width <= 0
         || height <= 0
         || frame_count <= 0
-        || frame_count > CHROMA_MAX_FRAMES
+        || frame_count > max_frames
         || (uint32_t)width > CHROMA_MAX_DIM
         || (uint32_t)height > CHROMA_MAX_DIM
-        || (uint64_t)width * (uint64_t)height > CHROMA_MAX_PIXELS
+        || (uint64_t)width * (uint64_t)height > max_pixels
         || (uint64_t)width * (uint64_t)height * (uint64_t)frame_count
-            > CHROMA_MAX_TOTAL_PIXELS
+            > max_total_pixels
     )
         return CHROMA_ERR;
 

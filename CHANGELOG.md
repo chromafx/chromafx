@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Solarize** BenchmarkDotNet smoke bench.
 
 ### Changed
-- **Security:** WebP RIFF EXIF/XMP and Native AVIF/JXL metadata copies honor `DecodeLimits.MaxChunkBytes`; `ExifOrientation` JPEG APP1 / PNG chunk caps use ambient `MaxChunkBytes` (not hardcoded). Neighborhood filter radii capped at 256 (`Median` / `SnnBlur` / `Kuwahara` / `OilPaint`). Expanded `HostileDecodeTests` (MaxWidth/Height, animation MaxFrames, BMP `height == int.MinValue`, truncated TGA).
+- **Security:** WebP RIFF EXIF/XMP and Native AVIF/JXL metadata copies honor `DecodeLimits.MaxChunkBytes`; `ExifOrientation` JPEG APP1 / PNG chunk caps use ambient `MaxChunkBytes` (not hardcoded). Neighborhood filter radii capped at 256 (`Median` / `SnnBlur` / `Kuwahara` / `OilPaint`). Expanded `HostileDecodeTests` (MaxWidth/Height, animation MaxFrames, BMP `height == int.MinValue`, truncated TGA, JPEG `MaxJpegScans` / oversubscribed DHT / oversized APP1 under tight `MaxChunkBytes`, TIFF strip/tile count cap, ICO DIB dimensions, Native WebP under `DecodeLimits.Push`, GIF sub-block over-cap). Native WebP/AVIF/JXL decode·encode entrypoints take ambient `MaxPixels` / `MaxTotalPixels` / `MaxFrames` (no longer fixed SafeDefault-only C hardcaps; rebuild native binaries with the package). JPEG XL refuses BASIC_INFO→decode size mismatch (AVIF parity) in C and managed wrappers. GIF extension/`SkipSubBlocks` and NETSCAPE app-extension reads cap at 65 536 sub-blocks.
 - **`Rectangle.Clamp`** returns a new value (no mutate-and-return-this).
 - **`ImageMetadata.Exif`** clones on get and set (opaque bag contract unchanged).
 

@@ -28,6 +28,7 @@ internal static class JxlCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("JPEG XL data is empty.");
@@ -44,7 +45,10 @@ internal static class JxlCodec
                     (nuint)bytes.Count,
                     &infoW,
                     &infoH,
-                    &infoFrames
+                    &infoFrames,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 NativeProbe.EnsureStill("JPEG XL", infoW, infoH, infoStatus);
 
@@ -64,10 +68,15 @@ internal static class JxlCodec
                     &exifPtr,
                     &exifSize,
                     &xmpPtr,
-                    &xmpSize
+                    &xmpSize,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 if (status != JxlLib.Ok || pixels == null || width <= 0 || height <= 0)
                     throw new ImageException("JPEG XL decode failed.");
+                if (width != infoW || height != infoH)
+                    throw new ImageException("JPEG XL decode size does not match header probe.");
 
                 try
                 {
@@ -105,6 +114,7 @@ internal static class JxlCodec
     {
         ArgumentNullException.ThrowIfNull(stream);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         var bytes = NativePixels.ReadStream(stream);
         if (bytes.Count == 0)
             throw new ImageException("JPEG XL data is empty.");
@@ -121,7 +131,10 @@ internal static class JxlCodec
                     (nuint)bytes.Count,
                     &infoW,
                     &infoH,
-                    &infoFrames
+                    &infoFrames,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 NativeProbe.EnsureAnimation("JPEG XL", infoW, infoH, infoFrames, infoStatus);
 
@@ -139,7 +152,10 @@ internal static class JxlCodec
                     &width,
                     &height,
                     &frameCount,
-                    &repeatCount
+                    &repeatCount,
+                    maxPixels,
+                    maxTotalPixels,
+                    maxFrames
                 );
                 if (
                     status != JxlLib.Ok
@@ -150,6 +166,8 @@ internal static class JxlCodec
                     || frameCount <= 0
                 )
                     throw new ImageException("JPEG XL animation decode failed.");
+                if (width != infoW || height != infoH)
+                    throw new ImageException("JPEG XL animation size does not match header probe.");
 
                 try
                 {
@@ -187,6 +205,7 @@ internal static class JxlCodec
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(image);
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentTight(image, out _);
         byte[]? exif = image.Metadata?.Exif is { Length: > 0 }
@@ -217,7 +236,10 @@ internal static class JxlCodec
                         xmpPtr,
                         xmp is null ? 0u : (nuint)xmp.Length,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != JxlLib.Ok || output == null || size == 0)
                         throw new ImageException("JPEG XL encode failed.");
@@ -252,6 +274,7 @@ internal static class JxlCodec
         }
 
         NativeLibraryLoader.EnsureRegistered();
+        NativeLimits.Current(out var maxPixels, out var maxTotalPixels, out var maxFrames);
         quality = Math.Clamp(quality, 0, 100);
         var rented = NativePixels.RentAnimationPacked(animation, out var delaysCs, out _);
         try
@@ -273,7 +296,10 @@ internal static class JxlCodec
                         quality,
                         lossless ? 1 : 0,
                         &output,
-                        &size
+                        &size,
+                        maxPixels,
+                        maxTotalPixels,
+                        maxFrames
                     );
                     if (status != JxlLib.Ok || output == null || size == 0)
                         throw new ImageException("JPEG XL animation encode failed.");

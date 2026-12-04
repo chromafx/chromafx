@@ -30,7 +30,10 @@ internal static unsafe partial class JxlLib
         nuint size,
         int* width,
         int* height,
-        int* frameCount
+        int* frameCount,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_decode")]
@@ -43,7 +46,10 @@ internal static unsafe partial class JxlLib
         byte** exif,
         nuint* exifSize,
         byte** xmp,
-        nuint* xmpSize
+        nuint* xmpSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_decode_anim")]
@@ -55,7 +61,10 @@ internal static unsafe partial class JxlLib
         int* width,
         int* height,
         int* frameCount,
-        int* repeatCount
+        int* repeatCount,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_encode")]
@@ -71,7 +80,10 @@ internal static unsafe partial class JxlLib
         byte* xmp,
         nuint xmpSize,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_encode_anim")]
@@ -85,7 +97,10 @@ internal static unsafe partial class JxlLib
         int quality,
         int lossless,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_jxl_free")]

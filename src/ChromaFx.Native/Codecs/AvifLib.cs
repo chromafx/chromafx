@@ -44,7 +44,10 @@ internal static unsafe partial class AvifLib
         nuint* exifSize,
         byte** xmp,
         nuint* xmpSize,
-        int* orientation
+        int* orientation,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_avif_decode_anim")]
@@ -56,7 +59,10 @@ internal static unsafe partial class AvifLib
         int* width,
         int* height,
         int* frameCount,
-        int* repeatCount
+        int* repeatCount,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_avif_encode")]
@@ -72,7 +78,10 @@ internal static unsafe partial class AvifLib
         byte* xmp,
         nuint xmpSize,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_avif_encode_anim")]
@@ -86,7 +95,10 @@ internal static unsafe partial class AvifLib
         int quality,
         int lossless,
         byte** output,
-        nuint* outputSize
+        nuint* outputSize,
+        ulong maxPixels,
+        ulong maxTotalPixels,
+        int maxFrames
     );
 
     [LibraryImport(Lib, EntryPoint = "chroma_avif_free")]
