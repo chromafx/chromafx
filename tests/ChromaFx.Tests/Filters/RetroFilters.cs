@@ -70,6 +70,8 @@ public class RetroFilters : FilterTestBaseClass
         { "Bevel-Pressed", new Bevel(3, BevelStyle.Pressed), default },
         { "RetroMode-320x200", new RetroMode(320, 200), default },
         { "Halftone", new Halftone(6, 45f, 1f), default },
+        { "Scanlines", new Scanlines(0.55f, 2), default },
+        { "Crt", new Crt(), default },
         { "ChromaticAberration", new ChromaticAberration(4f, 1f), default },
         { "CcdBloom", new CcdBloom(0.85f, 12, 0.65f), default },
         { "LensFlare", new LensFlare(0.32f, 0.28f, 0.85f), default },
@@ -916,6 +918,8 @@ public class MillenniumParamSyntheticTests
         new()
         {
             { "Halftone", img => img.Mutate(ctx => ctx.Halftone(strength: 0f)) },
+            { "Scanlines", img => img.Mutate(ctx => ctx.Scanlines(strength: 0f)) },
+            { "Crt", img => img.Mutate(ctx => ctx.Crt(strength: 0f)) },
             { "CcdBloom", img => img.Mutate(ctx => ctx.CcdBloom(strength: 0f)) },
             { "LensFlare", img => img.Mutate(ctx => ctx.LensFlare(strength: 0f)) },
             { "LiquidChrome", img => img.Mutate(ctx => ctx.LiquidChrome(0f)) },
@@ -942,6 +946,8 @@ public class MillenniumParamSyntheticTests
         {
             { "Bevel", img => img.Mutate(ctx => ctx.Bevel(1, expandCanvas: false, strength: 0.5f)), 200 },
             { "Halftone", img => img.Mutate(ctx => ctx.Halftone(4)), 180 },
+            { "Scanlines", img => img.Mutate(ctx => ctx.Scanlines(0.7f, 2)), 180 },
+            { "Crt", img => img.Mutate(ctx => ctx.Crt(1f, 0.1f, 0.3f, border: new Color(0, 0, 0, 0))), 160 },
             { "CcdBloom", img => img.Mutate(ctx => ctx.CcdBloom(0.5f, 2, 1f)), 90 },
             { "LensFlare", img => img.Mutate(ctx => ctx.LensFlare(0.5f, 0.5f, 1f)), 77 },
             { "JpegBlocks", img => img.Mutate(ctx => ctx.JpegBlocks(8, 1f)), 120 },
@@ -957,6 +963,36 @@ public class MillenniumParamSyntheticTests
             image.GetRowSpan(y).Fill(new Color(80, 80, 80, alpha));
         apply(image);
         Assert.Equal(alpha, image.GetRowSpan(3)[3].A);
+    }
+}
+
+public class CrtBorderSyntheticTests
+{
+    [Fact]
+    public void TransparentBorder_ClearsOutOfBoundsCorner()
+    {
+        var image = new Image(32, 32);
+        for (var y = 0; y < 32; y++)
+            image.GetRowSpan(y).Fill(new Color(200, 100, 50, 255));
+
+        image.Mutate(ctx =>
+            ctx.Crt(1f, curvature: 0.45f, mask: 0f, scanlineStrength: 0f, border: new Color(0, 0, 0, 0))
+        );
+
+        Assert.Equal(0, image.GetRowSpan(0)[0].A);
+    }
+
+    [Fact]
+    public void DefaultBorder_IsOpaqueBlackAtOutOfBoundsCorner()
+    {
+        var image = new Image(32, 32);
+        for (var y = 0; y < 32; y++)
+            image.GetRowSpan(y).Fill(new Color(200, 100, 50, 180));
+
+        image.Mutate(ctx => ctx.Crt(1f, curvature: 0.45f, mask: 0f, scanlineStrength: 0f));
+
+        var corner = image.GetRowSpan(0)[0];
+        Assert.Equal(Color.Black, corner);
     }
 }
 

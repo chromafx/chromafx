@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core.Colors;
 using ChromaFx.Core.Quantization;
 using ChromaFx.Processing;
 using ChromaFx.Retro.Filters;
@@ -106,6 +107,33 @@ public static class ImageProcessingContextExtensions
         float angleDegrees = 45f,
         float strength = 1f
     ) => context.Apply(new Halftone(cellSize, angleDegrees, strength));
+
+    /// <summary>
+    /// Horizontal CRT-style scanlines (darken RGB on a repeating vertical period).
+    /// </summary>
+    public static IImageProcessingContext Scanlines(
+        this IImageProcessingContext context,
+        float strength = 0.55f,
+        int spacing = 2
+    ) => context.Apply(new Scanlines(strength, spacing));
+
+    /// <summary>
+    /// Stylized CRT look (barrel, scanlines, soft bloom, RGB mask, vignette).
+    /// Out-of-bounds barrel samples use opaque black unless <paramref name="border"/> is set
+    /// (transparent or any bezel color).
+    /// </summary>
+    public static IImageProcessingContext Crt(
+        this IImageProcessingContext context,
+        float strength = 1f,
+        float curvature = 0.06f,
+        float mask = 0.18f,
+        float scanlineStrength = 0.45f,
+        int scanlineSpacing = 2,
+        Color? border = null
+    ) =>
+        context.Apply(
+            new Crt(strength, curvature, mask, scanlineStrength, scanlineSpacing, border)
+        );
 
     /// <summary>
     /// Radial red/blue channel shift from the image center (purple-fringe look-alike).
