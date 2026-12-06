@@ -27,41 +27,35 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// Affine transformation base class
 /// </summary>
 /// <seealso cref="IFilter"/>
-public abstract class AffineTransformBase : IFilter
+/// <remarks>
+/// Initializes a new instance of the <see cref="AffineTransformBase"/> class.
+/// </remarks>
+/// <param name="width">The new width.</param>
+/// <param name="height">The new height.</param>
+/// <param name="filter">The filter to use (defaults to nearest neighbor).</param>
+public abstract class AffineTransformBase(
+    int width = -1,
+    int height = -1,
+    ResamplingFilter filter = ResamplingFilter.NearestNeighbor
+    ) : IFilter
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AffineTransformBase"/> class.
-    /// </summary>
-    /// <param name="width">The new width.</param>
-    /// <param name="height">The new height.</param>
-    /// <param name="filter">The filter to use (defaults to nearest neighbor).</param>
-    protected AffineTransformBase(
-        int width = -1,
-        int height = -1,
-        ResamplingFilter filter = ResamplingFilter.NearestNeighbor
-    )
-    {
-        Width = width;
-        Height = height;
-        Filter = ResamplingKernels.Create(filter);
-    }
 
     /// <summary>
     /// Gets or sets the resampling kernel (created from the constructor enum).
     /// </summary>
-    internal IResamplingFilter Filter { get; set; }
+    internal IResamplingFilter Filter { get; set; } = ResamplingKernels.Create(filter);
 
     /// <summary>
     /// Gets or sets the height.
     /// </summary>
     /// <value>The height.</value>
-    protected int Height { get; set; }
+    protected int Height { get; set; } = height;
 
     /// <summary>
     /// Gets or sets the width.
     /// </summary>
     /// <value>The width.</value>
-    protected int Width { get; set; }
+    protected int Width { get; set; } = width;
 
     /// <summary>
     /// Gets the transformation matrix.

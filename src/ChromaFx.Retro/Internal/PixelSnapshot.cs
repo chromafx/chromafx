@@ -23,19 +23,12 @@ namespace ChromaFx.Retro.Filters;
 /// <summary>
 /// Pooled tight pixel copy for Retro filters that sample a pre-mutate snapshot.
 /// </summary>
-internal readonly struct PixelSnapshot : IDisposable
+internal readonly struct PixelSnapshot(Image image) : IDisposable
 {
-    private readonly Color[] _pixels;
+    private readonly Color[] _pixels = FilterBufferPool.RentTightCopy(image);
 
-    public PixelSnapshot(Image image)
-    {
-        Width = image.Width;
-        Height = image.Height;
-        _pixels = FilterBufferPool.RentTightCopy(image);
-    }
-
-    public int Width { get; }
-    public int Height { get; }
+    public int Width { get; } = image.Width;
+    public int Height { get; } = image.Height;
 
     public Color this[int x, int y] => _pixels[y * Width + x];
 

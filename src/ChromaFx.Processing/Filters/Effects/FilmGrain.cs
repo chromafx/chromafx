@@ -24,39 +24,32 @@ namespace ChromaFx.Processing.Filters.Effects;
 /// Soft film-like grain: multi-octave value noise, stronger in shadows, mostly luminance-correlated
 /// with optional dye-cloud chroma. Alpha is preserved.
 /// </summary>
-public sealed class FilmGrain : IFilter
+/// <remarks>
+/// Initializes a new instance of the <see cref="FilmGrain"/> class.
+/// </remarks>
+/// <param name="amount">Overall strength (0–1). Default 0.35.</param>
+/// <param name="size">Grain clump size in pixels (0.25–16). Default 1.25.</param>
+/// <param name="colorAmount">Per-channel dye variation (0–1). Default 0.12.</param>
+/// <param name="seed">Optional seed; when null a seed is chosen per apply.</param>
+public sealed class FilmGrain(
+    float amount = 0.35f,
+    float size = 1.25f,
+    float colorAmount = 0.12f,
+    int? seed = null
+    ) : IFilter
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="FilmGrain"/> class.
-    /// </summary>
-    /// <param name="amount">Overall strength (0–1). Default 0.35.</param>
-    /// <param name="size">Grain clump size in pixels (0.25–16). Default 1.25.</param>
-    /// <param name="colorAmount">Per-channel dye variation (0–1). Default 0.12.</param>
-    /// <param name="seed">Optional seed; when null a seed is chosen per apply.</param>
-    public FilmGrain(
-        float amount = 0.35f,
-        float size = 1.25f,
-        float colorAmount = 0.12f,
-        int? seed = null
-    )
-    {
-        Amount = Math.Clamp(amount, 0f, 1f);
-        Size = Math.Clamp(size, 0.25f, 16f);
-        ColorAmount = Math.Clamp(colorAmount, 0f, 1f);
-        Seed = seed;
-    }
 
     /// <summary>Gets the overall strength (0–1).</summary>
-    public float Amount { get; }
+    public float Amount { get; } = Math.Clamp(amount, 0f, 1f);
 
     /// <summary>Gets the grain clump size in pixels.</summary>
-    public float Size { get; }
+    public float Size { get; } = Math.Clamp(size, 0.25f, 16f);
 
     /// <summary>Gets the chromatic dye-cloud amount (0–1).</summary>
-    public float ColorAmount { get; }
+    public float ColorAmount { get; } = Math.Clamp(colorAmount, 0f, 1f);
 
     /// <summary>Gets the optional seed.</summary>
-    public int? Seed { get; }
+    public int? Seed { get; } = seed;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)

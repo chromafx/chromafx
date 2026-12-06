@@ -23,34 +23,29 @@ namespace ChromaFx.Processing.Filters.ColorMatrix;
 /// Estimates per-channel gains from the image (Gray World or White Patch) and
 /// applies them as a diagonal color matrix.
 /// </summary>
-public sealed class AutoWhiteBalance : IFilter
+/// <remarks>
+/// Initializes a new instance of the <see cref="AutoWhiteBalance"/> class.
+/// </remarks>
+/// <param name="method">Estimator to use.</param>
+/// <param name="whitePatchPercentile">
+/// For <see cref="AutoWhiteBalanceMethod.WhitePatch"/>, luminance percentile
+/// (0…100) used to pick the reference white (default 99).
+/// </param>
+public sealed class AutoWhiteBalance(
+    AutoWhiteBalanceMethod method = AutoWhiteBalanceMethod.GrayWorld,
+    float whitePatchPercentile = 99f
+    ) : IFilter
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AutoWhiteBalance"/> class.
-    /// </summary>
-    /// <param name="method">Estimator to use.</param>
-    /// <param name="whitePatchPercentile">
-    /// For <see cref="AutoWhiteBalanceMethod.WhitePatch"/>, luminance percentile
-    /// (0…100) used to pick the reference white (default 99).
-    /// </param>
-    public AutoWhiteBalance(
-        AutoWhiteBalanceMethod method = AutoWhiteBalanceMethod.GrayWorld,
-        float whitePatchPercentile = 99f
-    )
-    {
-        Method = method;
-        WhitePatchPercentile = Math.Clamp(whitePatchPercentile, 0f, 100f);
-    }
 
     /// <summary>
     /// Gets the estimator method.
     /// </summary>
-    public AutoWhiteBalanceMethod Method { get; }
+    public AutoWhiteBalanceMethod Method { get; } = method;
 
     /// <summary>
     /// Gets the white-patch luminance percentile.
     /// </summary>
-    public float WhitePatchPercentile { get; }
+    public float WhitePatchPercentile { get; } = Math.Clamp(whitePatchPercentile, 0f, 100f);
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
