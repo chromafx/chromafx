@@ -29,7 +29,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// edge colors via YUV-thresholded pattern interpolation.
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Hq2x : IFilter
+public sealed class Hq2x : IFilter
 {
     /// <summary>
     /// Applies HQ2x to the whole image (partial <paramref name="targetLocation"/> is ignored).

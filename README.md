@@ -43,7 +43,7 @@ Fully managed on .NET 10 — no native codec binaries for Docker/Lambda multi-ar
 
 ## Installation
 
-Current NuGet line is **0.7.1** (tag-only releases; 0.x may still change before 1.0):
+NuGet gallery is **0.7.1**; master is the **0.8 / 1.0-candidate** break batch (tag-only releases):
 
 ```bash
 dotnet add package ChromaFx
@@ -95,7 +95,7 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 - Prefer the `ChromaFx` meta-package (`ChromaFx.Core` + `.IO` + `.Processing`). Add PixelArt / Retro / Native packs separately (see Packages).
 - **Decode limits:** untrusted bytes use `DecodeLimits.Default` (32M pixels per frame, 128M total animation pixels, 256 MiB input, 16 MiB chunks, 10k frames). Override per call (`Image.Load(stream, limits)`) or `using (DecodeLimits.Push(limits))`. Hostile decode failures throw `ImageException`.
 - `Image.Load` / `Save` / `ImageFormats` live in **IO**; Mutate/Clone in **Processing**.
-- Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, `Greyscale` alias, …); primary greyscale op is `Grayscale()`; escape hatch `Apply(IFilter)`.
+- Fluent context: core ops on `IImageProcessingContext`, more via extensions (`BoxBlur`, `Saturation`, `Dilate`, …); greyscale op is `Grayscale()`; escape hatch `Apply(IFilter)`.
 - Typed encoders: `ChromaFx.IO.Encoders` (`JpegEncoder`, `PngEncoder`, `BmpEncoder`, `GifEncoder` as `IAnimationEncoder`, `TgaEncoder`, `TiffEncoder`, `IcoEncoder`). Native pack: `WebPEncoder` / `AvifEncoder` / `JxlEncoder`.
 - JPEG/PNG/TIFF and Native still WebP/AVIF/JPEG XL decode apply EXIF orientation where available and preserve `Image.Metadata` (EXIF·XMP) on encode with orientation forced to **1**.
 - Format ids are `ImageFormatKey` values (the name, compared ordinal-ignore-case). `ManagedFormats` names the managed codecs. `NativeFormats` in `ChromaFx.Native` names WebP, AVIF, and JPEG XL. `Save(stream, key)` uses the last registered format's encoder. A missing key throws.
@@ -106,7 +106,7 @@ Console.Write(image.ToAsciiArt(new AsciiArtOptions { MaxWidth = 40, Invert = tru
 
 ### Migration (breaking)
 
-These older APIs are **removed** (not obsolete). Full tables (including **0.6.5** filter renames and the **0.7.0** soft-freeze reshape) live in [CHANGELOG.md](CHANGELOG.md) and the [migration guide](https://chromafx.net/guide/migration.html).
+These older APIs are **removed** (not obsolete). Full tables (including **0.6.5** filter renames, the **0.7.0** soft-freeze reshape, and the **0.8.0** final break batch) live in [CHANGELOG.md](CHANGELOG.md) and the [migration guide](https://chromafx.net/guide/migration.html).
 
 | Removed | Use instead |
 |---------|-------------|
@@ -123,7 +123,9 @@ These older APIs are **removed** (not obsolete). Full tables (including **0.6.5*
 | `FileFormats` (format id holder) | `ManagedFormats` (same members; registry remains `ImageFormats`) |
 | `QuantizeDitherMethod` | `DitherMethod` (Processing adaptive `Quantize`) |
 | `RetroDitherMethod` | Core `OrderedDitherMethod` (Retro fixed palettes) |
-| `Scale2xHelpers.ApplyPasses(image, n)` | `PixelArt2xHelpers.ApplyPasses(image, PixelArt2xAlgorithm.Scale2x, n)` |
+| `Scale2xHelpers` / `PixelArt2xHelpers` | Fluent `Scale2x` / `Scale4x` / `Scale8x` / `Eagle` / … |
+| `NativeFormats.JpegXl` | `NativeFormats.Jxl` |
+| `Greyscale()` alias | `Grayscale()` |
 | Public format types as the only API | Prefer `ImageFormats` / typed encoders (built-in `*Format` types are internal) |
 | `Temperature` | `KelvinTint` (same Helland math; illuminant tint, not white balance). Pair with `Tint` for green↔magenta; use `WhiteBalance` / `AutoWhiteBalance` for photographic correction |
 | `Color` channels `Red`/`Green`/`Blue`/`Alpha`; `IntData` | `R`/`G`/`B`/`A`; `Packed` |
@@ -153,7 +155,7 @@ Modifications and ongoing maintenance by Ho Tzin Mein (2023–2026).
 
 ## Status
 
-NuGet **0.7.1**. ChromaLab **v0.6.0**.
+NuGet **0.7.1** (gallery). Master **0.8.0-local** / 1.0-candidate. ChromaLab **v0.6.0**.
 
 ## Contributing
 Contributions, bug reports, and suggestions are welcome.

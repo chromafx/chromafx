@@ -21,14 +21,14 @@ using ChromaFx.Processing.Filters;
 namespace ChromaFx.PixelArt;
 
 /// <summary>
-/// Creates and applies 2× pixel-art upscalers (including repeated passes for 4× / 8×).
+/// Internal factory for repeated 2× passes (Scale4x / Scale8x).
 /// </summary>
-public static class PixelArt2xHelpers
+internal static class PixelArt2xHelpers
 {
     /// <summary>
     /// Returns a filter instance for <paramref name="algorithm"/>.
     /// </summary>
-    public static IFilter CreateFilter(PixelArt2xAlgorithm algorithm) =>
+    internal static IFilter CreateFilter(PixelArt2xAlgorithm algorithm) =>
         algorithm switch
         {
             PixelArt2xAlgorithm.Scale2x => new Scale2x(),
@@ -43,7 +43,7 @@ public static class PixelArt2xHelpers
     /// Applies <paramref name="algorithm"/> <paramref name="passCount"/> times in place
     /// (1 → 2×, 2 → 4×, 3 → 8×).
     /// </summary>
-    public static Image ApplyPasses(
+    internal static Image ApplyPasses(
         Image image,
         PixelArt2xAlgorithm algorithm,
         int passCount

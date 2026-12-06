@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core.Colors;
 using ChromaFx.PixelArt.Filters;
 using ChromaFx.Processing;
 
@@ -93,24 +94,51 @@ public static class ImageProcessingContextExtensions
     /// <summary>
     /// Applies RotSprite pixel-art rotation (counterclockwise degrees; AABB canvas).
     /// </summary>
+    /// <param name="context">Processing context.</param>
+    /// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+    /// <param name="emptyColor">
+    /// Fill for samples outside the sprite. Default resolves to opaque black.
+    /// </param>
     public static IImageProcessingContext RotateSprite(
         this IImageProcessingContext context,
-        float degrees
-    ) => context.Apply(new RotateSprite(degrees));
+        float degrees,
+        Color emptyColor = default
+    ) => context.Apply(new RotateSprite(degrees, emptyColor));
 
     /// <summary>
     /// Applies cleanEdge upscaling (default 4×; may prioritize edges toward white).
     /// </summary>
+    /// <param name="context">Processing context.</param>
+    /// <param name="scale">Integer upscale factor (≥ 2). Default 4.</param>
+    /// <param name="lineWidth">Edge spread (shader default 1).</param>
+    /// <param name="similarThreshold">RGBA distance for “similar” (default 0 = exact).</param>
+    /// <param name="highestColor">Priority color for overlaps (default white).</param>
     public static IImageProcessingContext CleanEdge(
         this IImageProcessingContext context,
-        int scale = 4
-    ) => context.Apply(new CleanEdge(scale));
+        int scale = 4,
+        float lineWidth = 1f,
+        float similarThreshold = 0f,
+        Color highestColor = default
+    ) => context.Apply(new CleanEdge(scale, lineWidth, similarThreshold, highestColor));
 
     /// <summary>
     /// Applies cleanEdge sample-through rotation (counterclockwise degrees; 1× AABB canvas).
     /// </summary>
+    /// <param name="context">Processing context.</param>
+    /// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+    /// <param name="emptyColor">Fill for samples outside the sprite. Default resolves to opaque black.</param>
+    /// <param name="lineWidth">Edge spread (shader default 1).</param>
+    /// <param name="similarThreshold">RGBA distance for “similar” (default 0 = exact).</param>
+    /// <param name="highestColor">Priority color for overlaps (default white).</param>
     public static IImageProcessingContext CleanEdgeRotate(
         this IImageProcessingContext context,
-        float degrees
-    ) => context.Apply(new CleanEdgeRotate(degrees));
+        float degrees,
+        Color emptyColor = default,
+        float lineWidth = 1f,
+        float similarThreshold = 0f,
+        Color highestColor = default
+    ) =>
+        context.Apply(
+            new CleanEdgeRotate(degrees, emptyColor, lineWidth, similarThreshold, highestColor)
+        );
 }

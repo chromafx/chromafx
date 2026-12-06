@@ -29,7 +29,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// rotations and scaling. May prioritize colors toward <see cref="HighestColor"/>.
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class CleanEdge : IFilter
+public sealed class CleanEdge : IFilter
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="CleanEdge"/> class.

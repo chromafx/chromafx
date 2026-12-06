@@ -44,7 +44,7 @@ public sealed class JxlEncoder : IImageEncoder, IAnimationEncoder
     public bool Lossless { get; set; }
 
     /// <inheritdoc />
-    public ImageFormatKey Format => NativeFormats.JpegXl;
+    public ImageFormatKey Format => NativeFormats.Jxl;
 
     /// <inheritdoc />
     public void Encode(Stream stream, Image image)

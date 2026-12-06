@@ -25,7 +25,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// Classic Scale2x (EPX) pixel-art upscaler. Doubles width and height using exact neighbor equality; never blends.
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Scale2x : IFilter
+public sealed class Scale2x : IFilter
 {
     /// <summary>
     /// Applies Scale2x to the whole image (partial <paramref name="targetLocation"/> is ignored).

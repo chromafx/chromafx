@@ -38,7 +38,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// Fill for samples outside the sprite. Default (<c>default</c> / transparent black)
 /// resolves to opaque black so uncovered areas are not see-through.
 /// </param>
-public class RotateSprite(float degrees, Color emptyColor = default) : IFilter
+public sealed class RotateSprite(float degrees, Color emptyColor = default) : IFilter
 {
     private const int ScaleFactor = 8;
 

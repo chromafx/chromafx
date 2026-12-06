@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] — Planned
+
+Stability promise only (not a feature dump). Ships after **0.8.0** break batch + short **0.9.0** RC/dogfood. See [packages](https://chromafx.net/guide/packages.html) SemVer-after-1.0. Tagging / NuGet publish waits for an explicit ask.
+
+## [0.9.0] — Planned
+
+API frozen RC (bugfix only). Tag after **0.8.0** is listed and Lab/samples dogfood is clean.
+
+## [0.8.0] — Unreleased
+
+Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `Crt` (landed on master after 0.7.1). See [migration](https://chromafx.net/guide/migration.html).
+
+### Added
+- **Retro:** `Scanlines` and stylized `Crt` filters + fluent helpers (Lab catalog / site filters guide).
+- **PixelArt fluent:** `RotateSprite` / `CleanEdge` / `CleanEdgeRotate` overloads match useful ctor params (`emptyColor`, `lineWidth`, `similarThreshold`, `highestColor`).
+
+### Changed
+- **PixelArt filters** are `sealed` (parity with Retro).
+- **Stability posture:** opaque `Image.Metadata`, Terminal/HtmlArt in Processing, public filter `*Base` classes, and Processing `Numerics` are no longer marked provisional — they ship into the 1.0 surface as-is (typed EXIF and a Terminal package split stay post-1.0).
+- **Docs:** Retro palette dither uses Core `OrderedDitherMethod`; Processing adaptive `Quantize` uses `DitherMethod` (includes Floyd–Steinberg) — intentional split, not merged.
+- **Native:** document RID matrix (linux-x64/arm64, osx-arm64, win-x64/arm64; no osx-x64); native ABI tracks the package version.
+
+### Removed
+- **Breaking:** `IImageProcessingContext.Greyscale()` extension alias — use `Grayscale()`.
+- **Breaking:** public `PixelArt2xHelpers` / `PixelArt2xAlgorithm` — **internal** (use `Scale2x` / `Scale4x` / `Scale8x` / `Eagle` / … filters or fluent helpers).
+- **Breaking:** `NativeFormats.JpegXl` → `NativeFormats.Jxl` (wire id remains `jxl`).
+
 ## [0.7.1] — 2026-12-04
 
 Soft-freeze follow-up, DecodeLimits hardening (including native ambient caps), bit-identical perf, streaming path Save, and `BlockArtOptions`. See [migration](https://chromafx.net/guide/migration.html).

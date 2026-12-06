@@ -26,7 +26,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// equality; never blends.
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Scale3x : IFilter
+public sealed class Scale3x : IFilter
 {
     /// <summary>
     /// Applies Scale3x to the whole image (partial <paramref name="targetLocation"/> is ignored).

@@ -17,9 +17,9 @@
 namespace ChromaFx.PixelArt;
 
 /// <summary>
-/// 2× pixel-art upscalers available for repeated passes (Scale4x / Scale8x helpers).
+/// Internal 2× algorithms for <see cref="PixelArt2xHelpers"/> (Scale4x / Scale8x).
 /// </summary>
-public enum PixelArt2xAlgorithm
+internal enum PixelArt2xAlgorithm
 {
     /// <summary>Classic Scale2x (EPX); exact matches, no blending.</summary>
     Scale2x = 0,

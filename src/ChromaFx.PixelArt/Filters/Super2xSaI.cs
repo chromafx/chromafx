@@ -26,7 +26,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// Clean-room implementation of the publicly described algorithm.
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Super2xSaI : IFilter
+public sealed class Super2xSaI : IFilter
 {
     /// <inheritdoc cref="Eagle.Apply"/>
     public Image Apply(Image image, Rectangle targetLocation = default)

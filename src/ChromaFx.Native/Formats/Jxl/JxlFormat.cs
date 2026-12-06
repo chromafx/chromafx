@@ -28,7 +28,7 @@ namespace ChromaFx.Native.Formats.Jxl;
 internal sealed class JxlFormat : IAnimationFormat
 {
     /// <inheritdoc />
-    public ImageFormatKey Format => NativeFormats.JpegXl;
+    public ImageFormatKey Format => NativeFormats.Jxl;
 
     /// <inheritdoc />
     public IImageEncoder CreateEncoder() => new JxlEncoder();

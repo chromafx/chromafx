@@ -26,7 +26,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// Isolated pixels against a uniform background can disappear (known Eagle quirk).
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Eagle : IFilter
+public sealed class Eagle : IFilter
 {
     /// <summary>
     /// Applies Eagle to the whole image (partial <paramref name="targetLocation"/> is ignored).

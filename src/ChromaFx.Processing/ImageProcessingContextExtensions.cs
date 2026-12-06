@@ -39,12 +39,6 @@ namespace ChromaFx.Processing;
 public static class ImageProcessingContextExtensions
 {
     /// <summary>
-    /// UK spelling alias for <see cref="IImageProcessingContext.Grayscale"/>.
-    /// </summary>
-    public static IImageProcessingContext Greyscale(this IImageProcessingContext context) =>
-        context.Grayscale();
-
-    /// <summary>
     /// Applies a box blur of the given kernel size.
     /// </summary>
     public static IImageProcessingContext BoxBlur(

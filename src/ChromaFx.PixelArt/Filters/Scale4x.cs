@@ -24,7 +24,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// Scale4x helper: two successive <see cref="Scale2x"/> passes (4× width and height).
 /// </summary>
 /// <seealso cref="IFilter"/>
-public class Scale4x : IFilter
+public sealed class Scale4x : IFilter
 {
     /// <inheritdoc cref="Scale2x.Apply"/>
     public Image Apply(Image image, Rectangle targetLocation = default) =>

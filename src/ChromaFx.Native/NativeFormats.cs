@@ -37,5 +37,5 @@ public static class NativeFormats
     /// <summary>
     /// JPEG XL (still and animated).
     /// </summary>
-    public static readonly ImageFormatKey JpegXl = new("jxl");
+    public static readonly ImageFormatKey Jxl = new("jxl");
 }

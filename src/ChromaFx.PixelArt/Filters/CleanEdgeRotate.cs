@@ -43,7 +43,7 @@ namespace ChromaFx.PixelArt.Filters;
 /// <param name="lineWidth">Edge spread (shader default 1). Clamped internally.</param>
 /// <param name="similarThreshold">RGBA distance for “similar” (default 0 = exact).</param>
 /// <param name="highestColor">Priority color for overlaps (default white).</param>
-public class CleanEdgeRotate(
+public sealed class CleanEdgeRotate(
     float degrees,
     Color emptyColor = default,
     float lineWidth = 1f,
