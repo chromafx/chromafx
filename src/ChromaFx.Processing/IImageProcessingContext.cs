@@ -87,10 +87,10 @@ public interface IImageProcessingContext
     IImageProcessingContext Grayscale();
 
     /// <summary>
-    /// Box-based Gaussian blur approximation.
+    /// Separable Gaussian blur.
     /// </summary>
-    /// <param name="radius">Blur radius; mapped to an integer kernel size ≥ 1.</param>
-    IImageProcessingContext GaussianBlur(float radius);
+    /// <param name="sigma">Gaussian standard deviation.</param>
+    IImageProcessingContext GaussianBlur(float sigma);
 
     /// <summary>
     /// Sharpens the image.

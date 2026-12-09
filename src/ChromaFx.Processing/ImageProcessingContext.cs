@@ -68,11 +68,11 @@ internal sealed class ImageProcessingContext(Image image, Rectangle region)
 
     public IImageProcessingContext Grayscale() => Apply(new Grayscale709());
 
-    public IImageProcessingContext GaussianBlur(float radius)
-    {
-        var size = Math.Max(1, (int)Math.Ceiling(Math.Abs(radius)));
-        return Apply(new GaussianBlur(size));
-    }
+    /// <summary>
+    /// Applies a separable Gaussian blur. <paramref name="sigma"/> is the Gaussian standard deviation
+    /// (same meaning as ImageSharp's <c>GaussianBlur(float sigma)</c>).
+    /// </summary>
+    public IImageProcessingContext GaussianBlur(float sigma) => Apply(new GaussianBlur(sigma));
 
     public IImageProcessingContext Sharpen() => Apply(new Sharpen());
 
