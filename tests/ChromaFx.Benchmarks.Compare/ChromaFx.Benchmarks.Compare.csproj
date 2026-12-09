@@ -18,7 +18,7 @@
       3.2+/4.x require sixlabors.lic for Release — bump when an assembly-scoped
       community key for ChromaFx.Benchmarks.Compare is committed.
     -->
-    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="4.1.4" />
   </ItemGroup>
 
   <ItemGroup>
