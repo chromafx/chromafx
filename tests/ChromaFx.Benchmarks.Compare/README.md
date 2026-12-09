@@ -2,7 +2,7 @@
 
 Opt-in peer comparisons (ChromaFx vs [ImageSharp](https://github.com/SixLabors/ImageSharp) **2.1.x**). **Not in CI.** Smoke/regression benches live in `tests/ChromaFx.Benchmarks`.
 
-Perf closing vs ImageSharp is **parked until after 1.0**; this project is for fair coverage and ratios only.
+Further perf closing vs ImageSharp is **parked until after 1.0** (Flip V row-swap was the last pre-1.0 pass). This project stays for fair coverage and ratios.
 
 ## ImageSharp version
 

@@ -17,7 +17,6 @@
 
 using System.Numerics;
 using ChromaFx.Core;
-using ChromaFx.Core.Colors;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Resampling;
@@ -78,19 +77,26 @@ public class Flip(
 
         if (flipV)
         {
+            // Swap whole row slices via one scratch buffer (memcpy), not per-pixel tuples.
+            // Sequential: each pair is already bandwidth-bound; parallel would need N temps.
             var half = height / 2;
-            FilterParallelism.For(
-                0,
-                half,
-                half * width,
-                i =>
+            var scratch = FilterBufferPool.RentColor(width);
+            try
+            {
+                var temp = scratch.AsSpan(0, width);
+                for (var i = 0; i < half; i++)
                 {
                     var top = image.GetRowSpan(minY + i).Slice(left, width);
                     var bot = image.GetRowSpan(maxY - 1 - i).Slice(left, width);
-                    for (var x = 0; x < width; x++)
-                        (top[x], bot[x]) = (bot[x], top[x]);
+                    top.CopyTo(temp);
+                    bot.CopyTo(top);
+                    temp.CopyTo(bot);
                 }
-            );
+            }
+            finally
+            {
+                FilterBufferPool.Return(scratch);
+            }
         }
 
         return image;

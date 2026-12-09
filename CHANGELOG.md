@@ -33,7 +33,7 @@ Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `
 - **BoxBlur:** sliding-window vertical pass (bit-identical).
 - **Resize:** nearest-neighbor fast path (integer remap, no weight Precompute).
 - **Flip:** correct even-size remaps (`i ↔ n−1−i`); prior center used `n/2` and dropped an edge column/row. Goldens refreshed.
-- **Flip:** nearest-neighbor path flips in place (row/column swaps; no full-buffer copy).
+- **Flip:** nearest-neighbor path flips in place (row/column swaps; no full-buffer copy). Vertical flip swaps whole row slices via a scratch buffer (was per-pixel).
 - **Resize:** separable two-pass sampling for downscale as well as upscale (Lanczos/Bicubic/etc.); goldens refreshed for shrink paths.
 - **PixelArt filters** are `sealed` (parity with Retro).
 - **Stability posture:** opaque `Image.Metadata`, Terminal/HtmlArt in Processing, public filter `*Base` classes, and Processing `Numerics` are no longer marked provisional — they ship into the 1.0 surface as-is (typed EXIF and a Terminal package split stay post-1.0).
