@@ -132,13 +132,17 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
 
     private void Sample(Image image, Color[] output)
     {
-        Filter.Precompute(image.Width, image.Height, Width, Height);
-        double tempWidth = Width < 0 ? image.Width : Width;
-        double tempHeight = Height < 0 ? image.Height : Height;
-        var xScale = tempWidth / image.Width;
-        var yScale = tempHeight / image.Height;
+        if (Filter is NearestNeighborFilter)
+        {
+            SampleNearestNeighbor(image, output);
+            return;
+        }
 
-        if (Filter.FilterRadius > 0 && xScale >= 1.0 && yScale >= 1.0 && CanUseSeparablePath())
+        Filter.Precompute(image.Width, image.Height, Width, Height);
+
+        // Separable two-pass for upscale and downscale (ImageSharp-style). Previously
+        // limited to upscale only, which left Lanczos/Bicubic shrink on the dense path.
+        if (Filter.FilterRadius > 0 && CanUseSeparablePath())
         {
             SampleSeparable(image, output);
             return;
@@ -216,6 +220,41 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
                 or MitchellFilter
                 or QuadraticBSplineFilter
             );
+
+    /// <summary>
+    /// Integer nearest-neighbor remap (no Precompute / weight tables).
+    /// Matches the general path's <c>(int)(dest * scale)</c> mapping via <see cref="GetMatrix"/>.
+    /// </summary>
+    private void SampleNearestNeighbor(Image image, Color[] output)
+    {
+        var xScale = (float)image.Width / Width;
+        var yScale = (float)image.Height / Height;
+        var srcWidth = image.Width;
+        var srcHeight = image.Height;
+        var destWidth = Width;
+
+        FilterParallelism.For(
+            0,
+            Height,
+            Width * Height,
+            y =>
+            {
+                var srcY = (int)(y * yScale);
+                if ((uint)srcY >= (uint)srcHeight)
+                    return;
+
+                var sourceRow = image.GetRowSpan(srcY);
+                var destOffset = y * destWidth;
+                for (var x = 0; x < destWidth; ++x)
+                {
+                    var srcX = (int)(x * xScale);
+                    if ((uint)srcX >= (uint)srcWidth)
+                        continue;
+                    output[destOffset + x] = sourceRow[srcX];
+                }
+            }
+        );
+    }
 
     private void SampleSeparable(Image image, Color[] output)
     {
