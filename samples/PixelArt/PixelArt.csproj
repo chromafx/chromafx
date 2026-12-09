@@ -5,7 +5,6 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ChromaFx.Samples.PixelArt</RootNamespace>
     <IsPackable>false</IsPackable>
-    <RollForward>Major</RollForward>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChromaFx\ChromaFx.csproj" />

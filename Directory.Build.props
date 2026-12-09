@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
+    <!-- Local 11-only hosts: run net10 apps on the next major when 10 isn't installed. CI pins 10. -->
+    <RollForward>Major</RollForward>
     <!-- Pack explicitly (CI/release via `dotnet pack`); keep everyday builds fast. -->
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
 
