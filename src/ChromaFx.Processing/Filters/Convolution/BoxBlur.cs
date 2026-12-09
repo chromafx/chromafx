@@ -97,37 +97,16 @@ public class BoxBlur : ConvolutionBase
                 }
             );
 
-            // Vertical pass: temp → source (only target region written).
-            FilterParallelism.ForRows(
-                targetLocation,
-                y =>
-                {
-                    var dstRow = image.GetRowSpan(y);
-                    for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
-                    {
-                        int sumR = 0,
-                            sumG = 0,
-                            sumB = 0,
-                            count = 0;
-                        var y0 = Math.Max(0, y - radius);
-                        var y1 = Math.Min(height - 1, y + radius);
-                        for (var yi = y0; yi <= y1; ++yi)
-                        {
-                            var p = temp[yi * stride + x];
-                            sumR += p.R;
-                            sumG += p.G;
-                            sumB += p.B;
-                            ++count;
-                        }
-
-                        ref var outPx = ref dstRow[x];
-                        outPx.R = (byte)(sumR / count);
-                        outPx.G = (byte)(sumG / count);
-                        outPx.B = (byte)(sumB / count);
-                        // Match horizontal pass: keep the destination alpha (not blurred).
-                        outPx.A = temp[y * stride + x].A;
-                    }
-                }
+            // Vertical pass: temp → source (sliding window per column; target X range).
+            var top = targetLocation.MinY;
+            var bottom = targetLocation.MaxY;
+            var left = targetLocation.Left;
+            var right = targetLocation.Right;
+            FilterParallelism.For(
+                left,
+                right,
+                (right - left) * (bottom - top),
+                x => BlurColumnVertical(temp, image, x, top, bottom, radius, height, stride)
             );
         }
         finally
@@ -185,6 +164,73 @@ public class BoxBlur : ConvolutionBase
             if (add < width)
             {
                 var p = src[add];
+                sumR += p.R;
+                sumG += p.G;
+                sumB += p.B;
+                ++count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sliding-window vertical box blur for one column (alpha preserved from temp).
+    /// </summary>
+    private static void BlurColumnVertical(
+        Color[] temp,
+        Image image,
+        int x,
+        int top,
+        int bottom,
+        int radius,
+        int height,
+        int stride
+    )
+    {
+        if (top >= bottom)
+            return;
+
+        int sumR = 0,
+            sumG = 0,
+            sumB = 0,
+            count = 0;
+
+        // Seed window for y = top using the same clamp rules as the previous O(r) sum:
+        // for center y, window is [max(0,y-radius), min(height-1,y+radius)].
+        // At y=top, seed [max(0, top-radius), min(height-1, top+radius)].
+        var y0 = Math.Max(0, top - radius);
+        var y1 = Math.Min(height - 1, top + radius);
+        for (var yi = y0; yi <= y1; ++yi)
+        {
+            var p = temp[yi * stride + x];
+            sumR += p.R;
+            sumG += p.G;
+            sumB += p.B;
+            ++count;
+        }
+
+        for (var y = top; y < bottom; ++y)
+        {
+            ref var outPx = ref image.GetRowSpan(y)[x];
+            outPx.R = (byte)(sumR / count);
+            outPx.G = (byte)(sumG / count);
+            outPx.B = (byte)(sumB / count);
+            outPx.A = temp[y * stride + x].A;
+
+            // Advance window to center y+1
+            var remove = y - radius;
+            if (remove >= 0)
+            {
+                var p = temp[remove * stride + x];
+                sumR -= p.R;
+                sumG -= p.G;
+                sumB -= p.B;
+                --count;
+            }
+
+            var add = y + 1 + radius;
+            if (add < height)
+            {
+                var p = temp[add * stride + x];
                 sumR += p.R;
                 sumG += p.G;
                 sumB += p.B;
