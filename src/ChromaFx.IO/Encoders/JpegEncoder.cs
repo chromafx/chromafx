@@ -16,6 +16,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.IO.Formats;
+using ChromaFx.IO.Formats.Jpeg.Format.Enums;
 
 namespace ChromaFx.IO.Encoders;
 
@@ -29,6 +30,12 @@ public sealed class JpegEncoder : IImageEncoder
     /// </summary>
     public int Quality { get; set; } = 90;
 
+    /// <summary>
+    /// Gets or sets chroma subsampling. Default is <see cref="JpegChromaSubsample.Ratio420"/>.
+    /// Use <see cref="JpegChromaSubsample.Ratio444"/> for no chroma downsampling.
+    /// </summary>
+    public JpegChromaSubsample Subsample { get; set; } = JpegChromaSubsample.Ratio420;
+
     /// <inheritdoc />
     public ImageFormatKey Format => ManagedFormats.Jpeg;
 
@@ -36,10 +43,15 @@ public sealed class JpegEncoder : IImageEncoder
     public void Encode(Stream stream, Image image)
     {
         var quality = Math.Clamp(Quality, 1, 100);
+        var subsample = Subsample switch
+        {
+            JpegChromaSubsample.Ratio444 => JpegSubsample.Ratio444,
+            _ => JpegSubsample.Ratio420,
+        };
         EncoderIO.Write(
             stream,
             image,
-            (w, img) => new Formats.Jpeg.Format.File().Write(w, img, quality)
+            (w, img) => new Formats.Jpeg.Format.File().Write(w, img, quality, subsample)
         );
     }
 }

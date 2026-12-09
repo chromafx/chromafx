@@ -32,14 +32,18 @@ internal class DefineHuffmanTable : SegmentBase
     public DefineHuffmanTable(ByteBuffer buffer)
         : base(SegmentTypes.DefineHuffmanTable, buffer)
     {
+        HuffmanLookUpTables = GetStandardLookUpTables();
+        // Encode path (null buffer): skip decode Huffman table allocation.
+        if (buffer is null)
+        {
+            HuffmanCodes = new Huffman[0, 0];
+            return;
+        }
+
         HuffmanCodes = new Huffman[MaximumTc + 1, MaximumTh + 1];
         for (var i = 0; i < MaximumTc + 1; i++)
         for (var j = 0; j < MaximumTh + 1; j++)
             HuffmanCodes[i, j] = new Huffman();
-        for (var i = 0; i < _theHuffmanSpec.Length; i++)
-        {
-            HuffmanLookUpTables[i] = new HuffmanLookUpTable(_theHuffmanSpec[i]);
-        }
     }
 
     /// <summary>
@@ -49,9 +53,9 @@ internal class DefineHuffmanTable : SegmentBase
     public Huffman[,] HuffmanCodes { get; }
 
     /// <summary>
-    /// The huffman look up tables
+    /// The huffman look up tables (shared standard JPEG tables).
     /// </summary>
-    public HuffmanLookUpTable[] HuffmanLookUpTables = new HuffmanLookUpTable[4];
+    public HuffmanLookUpTable[] HuffmanLookUpTables { get; }
 
     private const int LookupTableSize = 8;
     private const int MaximumCodeLength = 16;
@@ -62,7 +66,7 @@ internal class DefineHuffmanTable : SegmentBase
     /// <summary>
     /// The huffman spec
     /// </summary>
-    private readonly HuffmanSpec[] _theHuffmanSpec =
+    private static readonly HuffmanSpec[] TheHuffmanSpec =
     [
         // Luminance DC.
         new(
@@ -410,6 +414,19 @@ internal class DefineHuffmanTable : SegmentBase
         ),
     ];
 
+    private static HuffmanLookUpTable[] _standardLookUpTables;
+
+    private static HuffmanLookUpTable[] GetStandardLookUpTables()
+    {
+        if (_standardLookUpTables != null)
+            return _standardLookUpTables;
+        var tables = new HuffmanLookUpTable[TheHuffmanSpec.Length];
+        for (var i = 0; i < TheHuffmanSpec.Length; i++)
+            tables[i] = new HuffmanLookUpTable(TheHuffmanSpec[i]);
+        _standardLookUpTables = tables;
+        return tables;
+    }
+
     /// <summary>
     /// Setups the specified segments.
     /// </summary>
@@ -523,7 +540,7 @@ internal class DefineHuffmanTable : SegmentBase
     {
         byte[] headers = [0x00, 0x10, 0x01, 0x11];
         Length = 2;
-        var specs = _theHuffmanSpec;
+        var specs = TheHuffmanSpec;
 
         foreach (var s in specs)
         {

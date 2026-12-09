@@ -17,6 +17,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Exceptions;
+using ChromaFx.IO.Formats.Jpeg.Format.Enums;
 using ChromaFx.IO.Formats.Jpeg.Format.Segments;
 
 namespace ChromaFx.IO.Formats.Jpeg.Format;
@@ -77,15 +78,22 @@ internal class File : FileBase
     /// True if it writes successfully, false otherwise.
     /// </returns>
     public override void Write(BinaryWriter stream, Image image) =>
-        Write(stream, image, quality: 90);
+        Write(stream, image, quality: 90, JpegSubsample.Ratio420);
 
     /// <summary>
-    /// Writes the image as JPEG with the specified quality.
+    /// Writes the image as JPEG with the specified quality (default 4:2:0).
+    /// </summary>
+    public void Write(BinaryWriter stream, Image image, int quality) =>
+        Write(stream, image, quality, JpegSubsample.Ratio420);
+
+    /// <summary>
+    /// Writes the image as JPEG with the specified quality and chroma subsampling.
     /// </summary>
     /// <param name="stream">The writer.</param>
     /// <param name="image">The image.</param>
     /// <param name="quality">JPEG quality (1–100).</param>
-    public void Write(BinaryWriter stream, Image image, int quality)
+    /// <param name="subsample">Chroma subsampling.</param>
+    public void Write(BinaryWriter stream, Image image, int quality, JpegSubsample subsample)
     {
         if (image.Width is <= 0 or > ushort.MaxValue || image.Height is <= 0 or > ushort.MaxValue)
             throw new ImageException("JPEG dimensions must fit in 16 bits.");
@@ -94,10 +102,12 @@ internal class File : FileBase
         ImageMetadataIO.WriteJpeg(stream, image.Metadata);
         var quantizationTableSegment = new DefineQuantizationTable(Math.Clamp(quality, 1, 100));
         quantizationTableSegment.Write(stream);
-        new StartOfFrame(image).Write(stream);
+        new StartOfFrame(image, subsample).Write(stream);
         var huffmanTableSegment = new DefineHuffmanTable(null);
         huffmanTableSegment.Write(stream);
-        new StartOfScan(image, huffmanTableSegment, quantizationTableSegment).Write(stream);
+        new StartOfScan(image, huffmanTableSegment, quantizationTableSegment, subsample).Write(
+            stream
+        );
         new EndOfImage(null).Write(stream);
     }
 

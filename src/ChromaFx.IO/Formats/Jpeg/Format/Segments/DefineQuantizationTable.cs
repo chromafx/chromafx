@@ -42,32 +42,44 @@ internal class DefineQuantizationTable : SegmentBase
     public DefineQuantizationTable(int quality)
         : base(SegmentTypes.DefineQuantizationTable, null)
     {
-        Quant = new Block[MaximumTq - 1];
-        for (var i = 0; i < Quant.Length; i++)
-        {
-            Quant[i] = new Block();
-        }
-
         if (quality < 1)
             quality = 1;
         if (quality > 100)
             quality = 100;
 
-        int scale;
-        scale = quality < 50 ? 5000 / quality : 200 - quality * 2;
-        for (var i = 0; i < Quant.Length; i++)
+        Quant = GetOrCreateQuant(quality);
+    }
+
+    private static readonly Block[][] QuantByQuality = new Block[101][];
+
+    private static Block[] GetOrCreateQuant(int quality)
+    {
+        var cached = QuantByQuality[quality];
+        if (cached is not null)
+            return cached;
+
+        var quant = new Block[MaximumTq - 1];
+        for (var i = 0; i < quant.Length; i++)
+            quant[i] = new Block();
+
+        var scale = quality < 50 ? 5000 / quality : 200 - quality * 2;
+        for (var i = 0; i < quant.Length; i++)
         {
             for (var j = 0; j < Block.BlockSize; j++)
             {
-                int x = _unscaledQuant[i, j];
+                int x = UnscaledQuant[i, j];
                 x = (x * scale + 50) / 100;
                 if (x < 1)
                     x = 1;
                 if (x > 255)
                     x = 255;
-                Quant[i][j] = (byte)x;
+                quant[i][j] = (byte)x;
             }
         }
+
+        // Publish after fill so concurrent readers never see a half-built table.
+        QuantByQuality[quality] = quant;
+        return quant;
     }
 
     /// <summary>
@@ -83,7 +95,7 @@ internal class DefineQuantizationTable : SegmentBase
     /// <summary>
     /// The unscaled quant values
     /// </summary>
-    private readonly byte[,] _unscaledQuant =
+    private static readonly byte[,] UnscaledQuant =
     {
         // Luminance.
         {

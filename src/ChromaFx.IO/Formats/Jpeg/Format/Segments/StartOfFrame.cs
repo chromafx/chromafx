@@ -45,13 +45,27 @@ internal class StartOfFrame : SegmentBase
     /// </summary>
     /// <param name="image">The image.</param>
     public StartOfFrame(Image image)
+        : this(image, Enums.JpegSubsample.Ratio420) { }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StartOfFrame"/> class.
+    /// </summary>
+    /// <param name="image">The image.</param>
+    /// <param name="subsample">Chroma subsampling for encode.</param>
+    public StartOfFrame(Image image, Enums.JpegSubsample subsample)
         : base(SegmentTypes.StartOfFrame0, null)
     {
         Height = image.Height;
         Width = image.Width;
         Components = new Component[3];
         TypeOfImage = ImageType.Rgb;
+        Subsample = subsample;
     }
+
+    /// <summary>
+    /// Gets the encode chroma subsampling (write path).
+    /// </summary>
+    public Enums.JpegSubsample Subsample { get; } = Enums.JpegSubsample.Ratio420;
 
     /// <summary>
     /// Gets or sets the components.
@@ -259,7 +273,11 @@ internal class StartOfFrame : SegmentBase
     /// <param name="writer">The binary writer.</param>
     public override void Write(BinaryWriter writer)
     {
-        byte[] subsamples = [0x11, 0x11, 0x11];
+        // 0xHV: H/V sampling factors. 4:4:4 → 0x11 each; 4:2:0 → Y=0x22, Cb/Cr=0x11.
+        byte[] subsamples =
+            Subsample == Enums.JpegSubsample.Ratio420
+                ? [0x22, 0x11, 0x11]
+                : [0x11, 0x11, 0x11];
         byte[] chroma = [0x00, 0x01, 0x01];
 
         Length = 8 + 3 * Components.Length;

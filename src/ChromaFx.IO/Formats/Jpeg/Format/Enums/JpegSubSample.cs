@@ -23,12 +23,12 @@ namespace ChromaFx.IO.Formats.Jpeg.Format.Enums;
 internal enum JpegSubsample
 {
     /// <summary>
-    /// Higher quality
+    /// No chroma subsampling (highest fidelity).
     /// </summary>
     Ratio444,
 
     /// <summary>
-    /// Medium quality
+    /// 4:2:0 chroma (encode default).
     /// </summary>
     Ratio420,
 }

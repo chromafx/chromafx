@@ -45,17 +45,27 @@ internal class StartOfScan : SegmentBase
     /// <param name="image">The image.</param>
     /// <param name="defineHuffmanTableSegment">The define huffman table segment.</param>
     /// <param name="defineQuantizationTableSegment">The define quantization table segment.</param>
+    /// <param name="subsample">Chroma subsampling for encode.</param>
     public StartOfScan(
         Image image,
         DefineHuffmanTable defineHuffmanTableSegment,
-        DefineQuantizationTable defineQuantizationTableSegment
+        DefineQuantizationTable defineQuantizationTableSegment,
+        JpegSubsample subsample = JpegSubsample.Ratio420
     )
         : base(SegmentTypes.StartOfScan, null)
     {
         Image = image;
         DefineHuffmanTableSegment = defineHuffmanTableSegment;
         DefineQuantizationTableSegment = defineQuantizationTableSegment;
+        Subsample = subsample;
+        // Encode path does not use progressive coefficient storage.
+        _progressiveCoefficients = null!;
     }
+
+    /// <summary>
+    /// Gets the encode chroma subsampling.
+    /// </summary>
+    public JpegSubsample Subsample { get; } = JpegSubsample.Ratio420;
 
     /// <summary>
     /// Gets or sets the image.
@@ -874,13 +884,27 @@ internal class StartOfScan : SegmentBase
     /// <param name="writer">The binary writer.</param>
     public override void Write(BinaryWriter writer)
     {
-        writer.Write(_sosHeaderYCbCr, 0, _sosHeaderYCbCr.Length);
-        _emitLength = 0;
-        _bits = 0;
-        _nBits = 0;
-        Encode444();
-        Emit(0x7f, 7);
-        FlushEmit(writer);
+        try
+        {
+            writer.Write(_sosHeaderYCbCr, 0, _sosHeaderYCbCr.Length);
+            _emitLength = 0;
+            _bits = 0;
+            _nBits = 0;
+            if (Subsample == JpegSubsample.Ratio420)
+                Encode420();
+            else
+                Encode444();
+            Emit(0x7f, 7);
+            FlushEmit(writer);
+        }
+        finally
+        {
+            if (_emitBuffer.Length > 0)
+            {
+                ArrayPool<byte>.Shared.Return(_emitBuffer);
+                _emitBuffer = [];
+            }
+        }
     }
 
     private static int Div(int a, int b)
@@ -970,6 +994,37 @@ internal class StartOfScan : SegmentBase
             {
                 ToYCbCr(x, y, b, cb, cr);
                 prevDcy = WriteBlock(b, 0, prevDcy);
+                prevDcCb = WriteBlock(cb, (QuantIndex)1, prevDcCb);
+                prevDcCr = WriteBlock(cr, (QuantIndex)1, prevDcCr);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 4:2:0 interleaved MCUs: 4 Y blocks + 1 Cb + 1 Cr per 16×16.
+    /// One RGB→YCbCr pass per MCU (avoids converting each pixel twice via ToY + ToCbCr420).
+    /// </summary>
+    private void Encode420()
+    {
+        var y00 = new Block();
+        var y10 = new Block();
+        var y01 = new Block();
+        var y11 = new Block();
+        var cb = new Block();
+        var cr = new Block();
+        int prevDcy = 0,
+            prevDcCb = 0,
+            prevDcCr = 0;
+
+        for (var y = 0; y < Image.Height; y += 16)
+        {
+            for (var x = 0; x < Image.Width; x += 16)
+            {
+                ToYCbCr420Mcu(x, y, y00, y10, y01, y11, cb, cr);
+                prevDcy = WriteBlock(y00, 0, prevDcy);
+                prevDcy = WriteBlock(y10, 0, prevDcy);
+                prevDcy = WriteBlock(y01, 0, prevDcy);
+                prevDcy = WriteBlock(y11, 0, prevDcy);
                 prevDcCb = WriteBlock(cb, (QuantIndex)1, prevDcCb);
                 prevDcCr = WriteBlock(cr, (QuantIndex)1, prevDcCr);
             }
@@ -1168,12 +1223,97 @@ internal class StartOfScan : SegmentBase
         }
     }
 
+    /// <summary>
+    /// Fills four Y 8×8 blocks and Cb/Cr for one 16×16 MCU with a single RGB pass.
+    /// Chroma: convert then 2×2 average (same as the former ToY + ToCbCr420 path).
+    /// Block order: y00 (0,0), y10 (8,0), y01 (0,8), y11 (8,8).
+    /// </summary>
+    private void ToYCbCr420Mcu(
+        int x,
+        int y,
+        Block y00,
+        Block y10,
+        Block y01,
+        Block y11,
+        Block cbBlock,
+        Block crBlock
+    )
+    {
+        int xmax = Image.Width - 1;
+        int ymax = Image.Height - 1;
+        var pixels = Image.PixelSpan;
+        int stride = Image.Stride;
+        var y00Data = y00.Data.AsSpan(y00.Offset, Block.BlockSize);
+        var y10Data = y10.Data.AsSpan(y10.Offset, Block.BlockSize);
+        var y01Data = y01.Data.AsSpan(y01.Offset, Block.BlockSize);
+        var y11Data = y11.Data.AsSpan(y11.Offset, Block.BlockSize);
+        var cbData = cbBlock.Data.AsSpan(cbBlock.Offset, Block.BlockSize);
+        var crData = crBlock.Data.AsSpan(crBlock.Offset, Block.BlockSize);
+
+        Span<int> cbSum = stackalloc int[64];
+        Span<int> crSum = stackalloc int[64];
+        cbSum.Clear();
+        crSum.Clear();
+
+        for (int j = 0; j < 16; j++)
+        {
+            int row = y + j;
+            if (row > ymax)
+                row = ymax;
+            int rowBase = row * stride;
+            int j8 = j & 7;
+            bool bottom = j >= 8;
+            for (int i = 0; i < 16; i++)
+            {
+                int col = x + i;
+                if (col > xmax)
+                    col = xmax;
+                var pixel = pixels[col + rowBase];
+                int r = pixel.R;
+                int g = pixel.G;
+                int b = pixel.B;
+
+                int yy = (YR * r + YG * g + YB * b + 32768) >> 16;
+                int cbv = 128 + ((CbR * r + CbG * g + CbB * b + 32768) >> 16);
+                int crv = 128 + ((CrR * r + CrG * g + CrB * b + 32768) >> 16);
+
+                int i8 = i & 7;
+                int yIndex = 8 * j8 + i8;
+                if (!bottom)
+                {
+                    if (i < 8)
+                        y00Data[yIndex] = yy;
+                    else
+                        y10Data[yIndex] = yy;
+                }
+                else
+                {
+                    if (i < 8)
+                        y01Data[yIndex] = yy;
+                    else
+                        y11Data[yIndex] = yy;
+                }
+
+                int ci = (j >> 1) * 8 + (i >> 1);
+                cbSum[ci] += cbv;
+                crSum[ci] += crv;
+            }
+        }
+
+        for (int i = 0; i < 64; i++)
+        {
+            cbData[i] = (cbSum[i] + 2) >> 2;
+            crData[i] = (crSum[i] + 2) >> 2;
+        }
+    }
+
     private int WriteBlock(Block b, QuantIndex q, int prevDc)
     {
         ForwardDiscreteCosineTransform.Transform(b);
 
+        var quant = DefineQuantizationTableSegment.Quant[(int)q];
         // Emit the DC delta.
-        var dc = Div(b[0], 8 * DefineQuantizationTableSegment.Quant[(int)q][0]);
+        var dc = Div(b[0], 8 * quant[0]);
         EmitHuffRle((HuffmanIndex)(2 * (int)q + 0), 0, dc - prevDc);
 
         // Emit the AC components.
@@ -1182,7 +1322,7 @@ internal class StartOfScan : SegmentBase
 
         for (var zig = 1; zig < Block.BlockSize; zig++)
         {
-            var ac = Div(b[Unzig[zig]], 8 * DefineQuantizationTableSegment.Quant[(int)q][zig]);
+            var ac = Div(b[Unzig[zig]], 8 * quant[zig]);
 
             if (ac == 0)
             {
