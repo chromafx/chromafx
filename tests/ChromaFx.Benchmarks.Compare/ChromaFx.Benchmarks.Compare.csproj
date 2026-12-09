@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Peer comparison benchmarks (ChromaFx vs ImageSharp). Opt-in; not in CI.</Description>
+    <Authors>Ho Tzin Mein</Authors>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ChromaFx.Benchmarks.Compare</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- 2.1.x pin (Apache, no lic file); advisories fixed in 3.2+/4.x which need sixlabors.lic. -->
+    <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!--
+      ImageSharp 2.x is Apache-2.0 (no build-time license key).
+      3.2+/4.x require sixlabors.lic for Release — bump when an assembly-scoped
+      community key for ChromaFx.Benchmarks.Compare is committed.
+    -->
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChromaFx\ChromaFx.csproj" />
+  </ItemGroup>
+</Project>

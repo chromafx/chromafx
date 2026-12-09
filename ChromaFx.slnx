@@ -27,6 +27,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChromaFx.Benchmarks/ChromaFx.Benchmarks.csproj" />
+    <Project Path="tests/ChromaFx.Benchmarks.Compare/ChromaFx.Benchmarks.Compare.csproj" />
     <Project Path="tests/ChromaFx.Tests/ChromaFx.Tests.csproj" />
   </Folder>
 </Solution>
