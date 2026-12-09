@@ -14,7 +14,8 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `src/ChromaFx.Native` | Opt-in WebP/AVIF/JPEG XL still + animated (not in meta-package; `native/build.sh`) |
 | `src/ChromaFx` | Meta-package only (refs + `buildTransitive` usings) |
 | `tests/ChromaFx.Tests` | Unit + golden-file regression |
-| `tests/ChromaFx.Benchmarks` | BenchmarkDotNet |
+| `tests/ChromaFx.Benchmarks` | BenchmarkDotNet smoke suite |
+| `tests/ChromaFx.Benchmarks.Compare` | Opt-in peer benches vs ImageSharp (not in CI) |
 | `samples/TextArt` | ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel smoke |
 | `samples/PixelArt` | PixelArt upscalers → PNG out |
 | `samples/NativeCodecs` | Native WebP/AVIF/JXL still + animated round-trip (needs `native/build.sh`) |
@@ -29,9 +30,6 @@ Shared TFMs/version: `Directory.Build.props` (`GeneratePackageOnBuild` is off �
 dotnet build -c Release
 dotnet test -c Release --verbosity minimal
 
-# If only a newer runtime is installed (e.g. .NET 11 while TFM is net10.0):
-# DOTNET_ROLL_FORWARD=LatestMajor dotnet test -c Release --verbosity minimal
-
 # NativeCodecTests fail unless native/build.sh has been run; skip them when not touching ChromaFx.Native
 dotnet test -c Release --verbosity minimal --filter-not-class ChromaFx.Tests.NativeCodecTests
 
@@ -39,11 +37,17 @@ dotnet test -c Release --verbosity minimal --filter-not-class ChromaFx.Tests.Nat
 dotnet test -c Release --filter-class ResamplingFilters
 
 # Benchmarks (BenchmarkDotNet; cross-platform. System.Drawing baselines are Windows-only.)
-dotnet run -c Release --project tests/ChromaFx.Benchmarks -- --filter '*'
+# See tests/ChromaFx.Benchmarks/README.md — categories: Filters, Codecs, Similarity, Baselines, Retro, PixelArt
 dotnet run -c Release --project tests/ChromaFx.Benchmarks -- --list flat
+dotnet run -c Release --project tests/ChromaFx.Benchmarks -- --filter '*'
+dotnet run -c Release --project tests/ChromaFx.Benchmarks -- --filter *Filters*
+
+# Peer compare vs ImageSharp (opt-in; see tests/ChromaFx.Benchmarks.Compare/README.md)
+dotnet run -c Release --project tests/ChromaFx.Benchmarks.Compare -- --list flat
+dotnet run -c Release --project tests/ChromaFx.Benchmarks.Compare -- --filter '*Compare*'
 ```
 
-Tests use **Microsoft Testing Platform** (`global.json` `test.runner` + xunit.v3). CI (`.github/workflows/dotnet.yml`): Ubuntu, .NET 10 SDK, `dotnet test`. Native codecs are cached by a hash of `native/`; CI compiles them on a cache miss, a version tag, or a manual run, and other runs restore those binaries. A manual run on `master` or `legacy` replaces that cache. Benchmarks are **not** in CI.
+Tests use **Microsoft Testing Platform** (`global.json` `test.runner` + xunit.v3). `Directory.Build.props` sets `<RollForward>Major</RollForward>` so local hosts with only a newer runtime (e.g. .NET 11) can still run `net10.0` apps; CI (`.github/workflows/dotnet.yml`) pins Ubuntu + .NET 10 SDK for the real TFM. Native codecs are cached by a hash of `native/`; CI compiles them on a cache miss, a version tag, or a manual run, and other runs restore those binaries. A manual run on `master` or `legacy` replaces that cache. Benchmarks are **not** in CI.
 
 ## Conventions agents must follow
 

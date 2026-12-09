@@ -23,8 +23,18 @@ Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `
 ### Added
 - **Retro:** `Scanlines` and stylized `Crt` filters + fluent helpers (Lab catalog / site filters guide).
 - **PixelArt fluent:** `RotateSprite` / `CleanEdge` / `CleanEdgeRotate` overloads match useful ctor params (`emptyColor`, `lineWidth`, `similarThreshold`, `highestColor`).
+- **JPEG:** `JpegEncoder.Subsample` (`JpegChromaSubsample.Ratio420` / `Ratio444`).
+- **Benchmarks:** opt-in `tests/ChromaFx.Benchmarks.Compare` vs ImageSharp (Resize NN/Bilinear/Bicubic/Lanczos3, Flip H/V, Invert, Grayscale BT.709, Hue, OilPaint, JPEG/PNG encode+decode, BoxBlur, GaussianBlur).
 
 ### Changed
+- **Breaking:** JPEG encode defaults to **4:2:0** chroma (`JpegEncoder.Subsample` / `File.Write`). Opt into `JpegChromaSubsample.Ratio444` for prior no-subsample behavior. Re-encoded byte streams differ.
+- **JPEG encode:** return pooled emit buffer; share standard Huffman encode LUTs; cache scaled DQT by quality; 4:2:0 MCU uses one fused RGB→YCbCr pass (alloc/CPU hygiene).
+- **Breaking:** `GaussianBlur` is a real separable Gaussian (`sigma`, optional `radius`); fluent `GaussianBlur(float)` is **sigma** (ImageSharp-aligned), not a box size. Separable RGBA convolution with radius `⌈3σ⌉` (ImageSharp peer). Prior 3×`BoxBlur` approximation removed; goldens refreshed.
+- **BoxBlur:** sliding-window vertical pass (bit-identical).
+- **Resize:** nearest-neighbor fast path (integer remap, no weight Precompute).
+- **Flip:** correct even-size remaps (`i ↔ n−1−i`); prior center used `n/2` and dropped an edge column/row. Goldens refreshed.
+- **Flip:** nearest-neighbor path flips in place (row/column swaps; no full-buffer copy).
+- **Resize:** separable two-pass sampling for downscale as well as upscale (Lanczos/Bicubic/etc.); goldens refreshed for shrink paths.
 - **PixelArt filters** are `sealed` (parity with Retro).
 - **Stability posture:** opaque `Image.Metadata`, Terminal/HtmlArt in Processing, public filter `*Base` classes, and Processing `Numerics` are no longer marked provisional — they ship into the 1.0 surface as-is (typed EXIF and a Terminal package split stay post-1.0).
 - **Docs:** Retro palette dither uses Core `OrderedDitherMethod`; Processing adaptive `Quantize` uses `DitherMethod` (includes Floyd–Steinberg) — intentional split, not merged.
