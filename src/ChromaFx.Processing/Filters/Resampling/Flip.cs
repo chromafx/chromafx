@@ -56,45 +56,41 @@ public class Flip(
         if (!flipH && !flipV)
             return image;
 
-        var center = targetLocation.Center;
-        var cx = center.X;
-        var cy = center.Y;
         var left = targetLocation.Left;
         var right = targetLocation.Right;
         var minY = targetLocation.MinY;
         var maxY = targetLocation.MaxY;
-        var copy = FilterBufferPool.RentCopy(image.PixelSpan);
-        try
+        var width = right - left;
+        var height = maxY - minY;
+        if (width <= 0 || height <= 0)
+            return image;
+
+        // In-place (no full-image RentCopy). Parallelize when the region is large.
+        if (flipH)
         {
-            var stride = image.Stride;
-            var width = image.Width;
-            var height = image.Height;
             FilterParallelism.For(
                 minY,
                 maxY,
-                (maxY - minY) * (right - left),
-                y =>
-                {
-                    var destRow = image.GetRowSpan(y);
-                    for (var x = left; x < right; x++)
-                    {
-                        // Match AffineTransformBase + Matrix3x2.CreateScale around center.
-                        var srcX = flipH ? (int)(2f * cx - x) : x;
-                        var srcY = flipV ? (int)(2f * cy - y) : y;
-                        if (srcY >= height || srcY < 0 || srcX >= width || srcX < 0)
-                        {
-                            destRow[x] = default;
-                            continue;
-                        }
-
-                        destRow[x] = copy[srcY * stride + srcX];
-                    }
-                }
+                height * width,
+                y => image.GetRowSpan(y).Slice(left, width).Reverse()
             );
         }
-        finally
+
+        if (flipV)
         {
-            FilterBufferPool.Return(copy);
+            var half = height / 2;
+            FilterParallelism.For(
+                0,
+                half,
+                half * width,
+                i =>
+                {
+                    var top = image.GetRowSpan(minY + i).Slice(left, width);
+                    var bot = image.GetRowSpan(maxY - 1 - i).Slice(left, width);
+                    for (var x = 0; x < width; x++)
+                        (top[x], bot[x]) = (bot[x], top[x]);
+                }
+            );
         }
 
         return image;
@@ -113,6 +109,9 @@ public class Flip(
         xScale =
             (FlipDirection.Horizontal & Direction) == FlipDirection.Horizontal ? -xScale : xScale;
         yScale = (FlipDirection.Vertical & Direction) == FlipDirection.Vertical ? -yScale : yScale;
-        return Matrix3x2.CreateScale(xScale, yScale, targetLocation.Center);
+        // Reflect about the pixel-grid center (n-1)/2, not the half-open midpoint n/2.
+        var cx = (targetLocation.Left + targetLocation.Right - 1) * 0.5f;
+        var cy = (targetLocation.MinY + targetLocation.MaxY - 1) * 0.5f;
+        return Matrix3x2.CreateScale(xScale, yScale, new Vector2(cx, cy));
     }
 }
