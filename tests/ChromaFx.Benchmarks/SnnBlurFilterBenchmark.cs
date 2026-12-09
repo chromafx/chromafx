@@ -7,9 +7,6 @@ namespace ChromaFx.Benchmarks;
 
 public class SnnBlurFilterBenchmark
 {
-    private const int Width = 256;
-    private const int Height = 256;
-
     private Image _image = null!;
     private SnnBlur _snn = null!;
     private Rectangle _region;
@@ -17,11 +14,12 @@ public class SnnBlurFilterBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
+        _image = BenchImages.CreateGradient(256, 256);
         _snn = new SnnBlur(2);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
     [Benchmark(Description = "ChromaFx SnnBlur Filter")]
-    public Image SnnBlurChromaFx() => _snn.Apply(_image, _region);
+    [BenchmarkCategory("Filters")]
+    public Image SnnBlurChromaFx() => _snn.Apply(_image.Clone(), _region);
 }

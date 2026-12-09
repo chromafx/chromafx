@@ -7,9 +7,6 @@ namespace ChromaFx.Benchmarks;
 
 public class FlipFilterBenchmark
 {
-    private const int Width = 512;
-    private const int Height = 512;
-
     private Image _image = null!;
     private Flip _flip = null!;
     private Rectangle _region;
@@ -17,11 +14,12 @@ public class FlipFilterBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
+        _image = BenchImages.CreateGradient();
         _flip = new Flip(FlipDirection.Horizontal | FlipDirection.Vertical);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
-    [Benchmark(Description = "ChromaFx Flip NearestNeighbor")]
-    public Image FlipChromaFx() => _flip.Apply(_image, _region);
+    [Benchmark(Description = "ChromaFx Flip")]
+    [BenchmarkCategory("Filters")]
+    public Image FlipChromaFx() => _flip.Apply(_image.Clone(), _region);
 }

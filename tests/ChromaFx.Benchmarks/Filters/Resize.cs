@@ -14,7 +14,7 @@ public class Resize
     [GlobalSetup]
     public void Setup()
     {
-        _source = new Core.Image(2000, 2000);
+        _source = BenchImages.CreateGradient(2000, 2000);
         _filter = new Processing.Filters.Resampling.Resize(
             400,
             400,
@@ -23,9 +23,9 @@ public class Resize
     }
 
     [Benchmark(Description = "ChromaFx Resize")]
+    [BenchmarkCategory("Filters")]
     public void ResizeChromaFx()
     {
-        // Clone so each iteration starts from the full-size source without counting alloc in setup.
         var testImage = _source.Clone();
         _filter.Apply(testImage);
     }
@@ -33,6 +33,7 @@ public class Resize
     [SupportedOSPlatform("windows")]
     [OperatingSystemsFilter(true, OS.Windows)]
     [Benchmark(Baseline = true, Description = "System.Drawing Resize")]
+    [BenchmarkCategory("Baselines")]
     public void ResizeSystemDrawing()
     {
         using Bitmap source = new(2000, 2000);

@@ -8,6 +8,7 @@ public class DecodeTests
         Path.Combine(AppContext.BaseDirectory, "TestImage", "BitmapFilter.bmp");
 
     [Benchmark(Baseline = true, Description = "FileStream reading")]
+    [BenchmarkCategory("Codecs")]
     public void FileStreamReading()
     {
         using var testStream = File.Open(BmpPath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -15,6 +16,7 @@ public class DecodeTests
     }
 
     [Benchmark(Description = "MemoryStream reading")]
+    [BenchmarkCategory("Codecs")]
     public void MemoryStreamReading()
     {
         using var testStream = File.Open(BmpPath, FileMode.Open, FileAccess.Read, FileShare.Read);

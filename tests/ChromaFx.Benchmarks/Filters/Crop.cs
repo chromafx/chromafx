@@ -28,6 +28,7 @@ public class Crop
     }
 
     [Benchmark(Description = "ChromaFx Crop")]
+    [BenchmarkCategory("Filters")]
     public void CropChromaFx()
     {
         _cropFilter.Apply(_image, new Processing.Numerics.Rectangle(0, 0, Count, Count));
@@ -36,6 +37,7 @@ public class Crop
     [SupportedOSPlatform("windows")]
     [OperatingSystemsFilter(true, OS.Windows)]
     [Benchmark(Baseline = true, Description = "System.Drawing Crop")]
+    [BenchmarkCategory("Baselines")]
     public void CropSystemDrawing()
     {
         using Bitmap source = new(Width, Height);

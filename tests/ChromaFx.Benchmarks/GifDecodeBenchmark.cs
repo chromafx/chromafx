@@ -16,5 +16,6 @@ public class GifDecodeBenchmark
     }
 
     [Benchmark(Description = "ChromaFx GIF Decode")]
+    [BenchmarkCategory("Codecs")]
     public Animation DecodeGif() => Animation.Load(_gifBytes);
 }

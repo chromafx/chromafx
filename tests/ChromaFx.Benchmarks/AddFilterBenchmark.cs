@@ -7,9 +7,6 @@ namespace ChromaFx.Benchmarks;
 
 public class AddFilterBenchmark
 {
-    private const int Width = 512;
-    private const int Height = 512;
-
     private Image _image = null!;
     private Add _addFilter = null!;
     private Rectangle _region;
@@ -17,12 +14,13 @@ public class AddFilterBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
-        var secondImage = new Image(Width, Height);
+        _image = BenchImages.CreateGradient();
+        var secondImage = BenchImages.CreateGradient();
         _addFilter = new Add(secondImage);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
     [Benchmark(Description = "ChromaFx Add Filter")]
-    public Image AddChromaFx() => _addFilter.Apply(_image, _region);
+    [BenchmarkCategory("Filters")]
+    public Image AddChromaFx() => _addFilter.Apply(_image.Clone(), _region);
 }

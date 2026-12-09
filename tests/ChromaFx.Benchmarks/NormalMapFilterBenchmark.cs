@@ -8,9 +8,6 @@ namespace ChromaFx.Benchmarks;
 
 public class NormalMapFilterBenchmark
 {
-    private const int Width = 512;
-    private const int Height = 512;
-
     private Image _image = null!;
     private NormalMap _normalMap = null!;
     private Rectangle _region;
@@ -18,11 +15,12 @@ public class NormalMapFilterBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
+        _image = BenchImages.CreateGradient();
         _normalMap = new NormalMap(XDirection.LeftToRight, YDirection.TopToBottom);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
     [Benchmark(Description = "ChromaFx NormalMap Filter")]
-    public Image NormalMapChromaFx() => _normalMap.Apply(_image, _region);
+    [BenchmarkCategory("Filters")]
+    public Image NormalMapChromaFx() => _normalMap.Apply(_image.Clone(), _region);
 }

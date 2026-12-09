@@ -13,20 +13,22 @@ public class JpegFileEncodingDecodingBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(512, 512);
+        _image = BenchImages.CreateGradient();
         using var stream = new MemoryStream();
         _image.Save(stream, new JpegEncoder { Quality = 90 });
         _encoded = stream.ToArray();
     }
 
-    [Benchmark(Description = "ChromaFx JPEG Encode")]
+    [Benchmark(Description = "ChromaFx JPEG Encode (Image.Save)")]
+    [BenchmarkCategory("Codecs")]
     public void EncodeChromaFx()
     {
         using var stream = new MemoryStream();
         _image.Save(stream, new JpegEncoder { Quality = 90 });
     }
 
-    [Benchmark(Description = "ChromaFx JPEG Decode")]
+    [Benchmark(Description = "ChromaFx JPEG Decode (Image.Load)")]
+    [BenchmarkCategory("Codecs")]
     public void DecodeChromaFx()
     {
         using var stream = new MemoryStream(_encoded);

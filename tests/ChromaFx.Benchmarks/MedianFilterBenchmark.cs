@@ -7,9 +7,6 @@ namespace ChromaFx.Benchmarks;
 
 public class MedianFilterBenchmark
 {
-    private const int Width = 512;
-    private const int Height = 512;
-
     private Image _image = null!;
     private Median _median = null!;
     private Rectangle _region;
@@ -17,11 +14,12 @@ public class MedianFilterBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
+        _image = BenchImages.CreateGradient();
         _median = new Median(3);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
     [Benchmark(Description = "ChromaFx Median Filter")]
-    public Image MedianChromaFx() => _median.Apply(_image, _region);
+    [BenchmarkCategory("Filters")]
+    public Image MedianChromaFx() => _median.Apply(_image.Clone(), _region);
 }

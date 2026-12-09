@@ -8,9 +8,6 @@ namespace ChromaFx.Benchmarks;
 
 public class AdaptiveThresholdBenchmark
 {
-    private const int Width = 512;
-    private const int Height = 512;
-
     private Image _image = null!;
     private AdaptiveThreshold _filter = null!;
     private Rectangle _region;
@@ -18,11 +15,12 @@ public class AdaptiveThresholdBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _image = new Image(Width, Height);
+        _image = BenchImages.CreateGradient();
         _filter = new AdaptiveThreshold(3, Color.Black, Color.White, 0.5f);
-        _region = new Rectangle(0, 0, Width, Height);
+        _region = BenchImages.FullRegion(_image);
     }
 
     [Benchmark(Description = "ChromaFx AdaptiveThreshold Filter")]
-    public Image AdaptiveThresholdChromaFx() => _filter.Apply(_image, _region);
+    [BenchmarkCategory("Filters")]
+    public Image AdaptiveThresholdChromaFx() => _filter.Apply(_image.Clone(), _region);
 }

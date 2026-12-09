@@ -26,8 +26,10 @@ public class Rgb24Test
     }
 
     [Benchmark(Description = "BMP RGB24 Decode")]
+    [BenchmarkCategory("Codecs")]
     public byte[] Decode() => _format.Decode(_header, _bgr, _palette);
 
     [Benchmark(Description = "BMP RGB24 Encode")]
+    [BenchmarkCategory("Codecs")]
     public byte[] Encode() => _format.Encode(_header, _rgba, _palette);
 }

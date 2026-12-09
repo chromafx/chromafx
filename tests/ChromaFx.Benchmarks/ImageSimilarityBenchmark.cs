@@ -15,23 +15,19 @@ public class ImageSimilarityBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _a = Solid(Width, Height, new Color(40, 80, 120, 255));
-        _b = Solid(Width, Height, new Color(42, 78, 118, 255));
+        _a = BenchImages.CreateSolid(new Color(40, 80, 120, 255), Width, Height);
+        _b = BenchImages.CreateSolid(new Color(42, 78, 118, 255), Width, Height);
     }
 
     [Benchmark]
+    [BenchmarkCategory("Similarity")]
     public double Mse() => ImageSimilarity.Mse(_a, _b);
 
     [Benchmark]
+    [BenchmarkCategory("Similarity")]
     public double Ssim() => ImageSimilarity.Ssim(_a, _b);
 
     [Benchmark]
+    [BenchmarkCategory("Similarity")]
     public double MeanCie76() => ColorDifference.MeanCie76(_a, _b);
-
-    private static Image Solid(int w, int h, Color color)
-    {
-        var data = new Color[w * h];
-        Array.Fill(data, color);
-        return new Image(w, h, data);
-    }
 }

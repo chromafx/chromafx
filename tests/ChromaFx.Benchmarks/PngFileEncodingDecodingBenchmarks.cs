@@ -21,6 +21,7 @@ public class PngFileEncodingDecodingBenchmarks
     }
 
     [Benchmark(Description = "ChromaFx PNG Decode")]
+    [BenchmarkCategory("Codecs")]
     public Image DecodeChromaFx()
     {
         using var stream = new MemoryStream(_pngData);
@@ -30,6 +31,7 @@ public class PngFileEncodingDecodingBenchmarks
     }
 
     [Benchmark(Description = "ChromaFx PNG Encode")]
+    [BenchmarkCategory("Codecs")]
     public void EncodeChromaFx()
     {
         using var stream = new MemoryStream();

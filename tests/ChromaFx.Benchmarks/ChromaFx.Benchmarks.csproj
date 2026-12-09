@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Description>Benchmarks for ChromaFX</Description>
     <Authors>Ho Tzin Mein</Authors>
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ChromaFx.Benchmarks</AssemblyName>
     <OutputType>Exe</OutputType>
@@ -29,5 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChromaFx\ChromaFx.csproj" />
+    <ProjectReference Include="..\..\src\ChromaFx.Retro\ChromaFx.Retro.csproj" />
+    <ProjectReference Include="..\..\src\ChromaFx.PixelArt\ChromaFx.PixelArt.csproj" />
   </ItemGroup>
 </Project>
