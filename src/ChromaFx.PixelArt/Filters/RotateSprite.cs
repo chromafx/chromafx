@@ -23,17 +23,18 @@ namespace ChromaFx.PixelArt.Filters;
 
 /// <summary>
 /// RotSprite (Xenowhirl): similarity Scale2x to 8× (choose, never blend), pick a
-/// sharp 0…7 sample offset, nearest-neighbor rotate while scaling back to 1× about
+/// sharp sub-pixel sample offset (−3…+4 eighths, ties toward 0), nearest-neighbor
+/// rotate (pixel-center mapping) while scaling back to 1× about
 /// the sprite center, then restore overlooked single-pixel details. Output size is
 /// the axis-aligned bounds of the rotated sprite. Cardinal angles (90 / 180 / 270)
 /// use exact pixel remaps. Uncovered samples use <see cref="EmptyColor"/>.
-/// Positive <see cref="Degrees"/> is counterclockwise.
+/// Positive <see cref="Degrees"/> is clockwise on screen (y down), matching Processing <c>Rotate</c>.
 /// </summary>
 /// <seealso cref="IFilter"/>
 /// <remarks>
 /// Initializes a new instance of the <see cref="RotateSprite"/> class.
 /// </remarks>
-/// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+/// <param name="degrees">Rotation angle in degrees (clockwise on screen).</param>
 /// <param name="emptyColor">
 /// Fill for samples outside the sprite. Default (<c>default</c> / transparent black)
 /// resolves to opaque black so uncovered areas are not see-through.
@@ -51,7 +52,7 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
     /// <summary>Opaque black used when empty fill is left at default.</summary>
     private static readonly Color OpaqueBlack = new(0, 0, 0, 255);
 
-    /// <summary>Rotation angle in degrees (counterclockwise).</summary>
+    /// <summary>Rotation angle in degrees (clockwise on screen).</summary>
     public float Degrees { get; } = degrees;
 
     /// <summary>Fill for out-of-bounds samples (opaque black when ctor default).</summary>
@@ -244,9 +245,12 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
         var bestX = 0;
         var bestY = 0;
 
-        for (var oy = 0; oy < ScaleFactor; ++oy)
+        // Offsets shift the whole frame; keep the search centered so frames do not drift with angle.
+        const int minOffset = -ScaleFactor / 2 + 1;
+        const int maxOffset = ScaleFactor / 2;
+        for (var oy = minOffset; oy <= maxOffset; ++oy)
         {
-            for (var ox = 0; ox < ScaleFactor; ++ox)
+            for (var ox = minOffset; ox <= maxOffset; ++ox)
             {
                 double score = 0;
                 for (var y = 0; y < outH; ++y)
@@ -277,7 +281,13 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
                     }
                 }
 
-                if (score < bestScore)
+                if (
+                    score < bestScore
+                    || (
+                        score == bestScore
+                        && Math.Abs(ox) + Math.Abs(oy) < Math.Abs(bestX) + Math.Abs(bestY)
+                    )
+                )
                 {
                     bestScore = score;
                     bestX = ox;
@@ -361,7 +371,7 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
             for (var x = 0; x < outW; ++x)
             {
                 var pixel = output[y * outW + x];
-                PixelArtRotation.MapToSource(
+                PixelArtRotation.MapToSourceCentered(
                     x,
                     y,
                     minX,
@@ -373,7 +383,7 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
                     out var sx,
                     out var sy
                 );
-                if (!TrySampleNearest(source, srcW, srcH, sx, sy, out var corresponding))
+                if (!TrySampleNearest(source, srcW, srcH, sx - 0.5, sy - 0.5, out var corresponding))
                     continue;
                 if (pixel == corresponding)
                     continue;
@@ -408,8 +418,9 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
     }
 
     /// <summary>
-    /// Output pixel (x,y) sits at rotated-space (minX+x, minY+y); inverse-rotate about
-    /// the source center into 1× source space, then lift into the 8× buffer + offset.
+    /// Output pixel center (minX+x+0.5, minY+y+0.5) is inverse-rotated about the source
+    /// center into 1× source space (pixel edges at integers), then lifted into the 8× buffer
+    /// + offset. The −0.5 turns edge coordinates into the index space <see cref="SampleNearest"/> rounds in.
     /// </summary>
     private static void MapToUpscaled(
         int x,
@@ -428,7 +439,7 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
         out double sy
     )
     {
-        PixelArtRotation.MapToSource(
+        PixelArtRotation.MapToSourceCentered(
             x,
             y,
             minX,
@@ -440,8 +451,8 @@ public sealed class RotateSprite(float degrees, Color emptyColor = default) : IF
             out var srcX,
             out var srcY
         );
-        sx = (srcX - srcCx) * ScaleFactor + upCx + offsetX;
-        sy = (srcY - srcCy) * ScaleFactor + upCy + offsetY;
+        sx = (srcX - srcCx) * ScaleFactor + upCx - 0.5 + offsetX;
+        sy = (srcY - srcCy) * ScaleFactor + upCy - 0.5 + offsetY;
     }
 
     private static Color SampleNearest(

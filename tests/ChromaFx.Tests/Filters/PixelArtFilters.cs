@@ -429,6 +429,76 @@ public class RotateSpriteSyntheticTests
         Assert.Equal(new Color(3, 0, 0), image.GetRowSpan(2)[1]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PositiveAngle_RotatesClockwiseOnScreen(bool cleanEdge)
+    {
+        // Top-center marker on a 15×15 sprite; a clockwise turn moves it right of center.
+        var marker = new Color(255, 0, 0);
+        var pixels = Enumerable.Repeat(new Color(128, 128, 128), 15 * 15).ToArray();
+        pixels[1 * 15 + 7] = marker;
+        var image = new Image(15, 15, pixels);
+
+        IFilter filter = cleanEdge ? new CleanEdgeRotate(30f) : new RotateSprite(30f);
+        filter.Apply(image);
+
+        var found = false;
+        for (var y = 0; y < image.Height / 2; y++)
+        {
+            var row = image.GetRowSpan(y);
+            for (var x = 0; x < image.Width; x++)
+            {
+                if (row[x] != marker)
+                    continue;
+                found = true;
+                Assert.True(x > image.Width / 2, $"marker at x={x}, width={image.Width}");
+            }
+        }
+
+        Assert.True(found);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NonCardinalAngles_KeepSpriteCentered(bool cleanEdge)
+    {
+        // Symmetric 10×10 block on a 16×16 transparent sprite: its centroid must stay at the
+        // canvas center for every angle (a half-pixel sampling bias drifts up to ~1 px near 180°).
+        var clear = new Color(255, 0, 255, 0);
+        var pixels = new Color[16 * 16];
+        for (var y = 0; y < 16; y++)
+        for (var x = 0; x < 16; x++)
+            pixels[y * 16 + x] = x is >= 3 and <= 12 && y is >= 3 and <= 12 ? new Color(200, 50, 50) : clear;
+
+        foreach (var angle in new[] { 22.5f, 45f, 67.5f, 135f, 157.5f, 202.5f, 225f, 315f })
+        {
+            var image = new Image(16, 16, pixels);
+            IFilter filter = cleanEdge ? new CleanEdgeRotate(angle, clear) : new RotateSprite(angle, clear);
+            filter.Apply(image);
+
+            double sumX = 0, sumY = 0;
+            var count = 0;
+            for (var y = 0; y < image.Height; y++)
+            {
+                var row = image.GetRowSpan(y);
+                for (var x = 0; x < image.Width; x++)
+                {
+                    if (row[x].A == 0)
+                        continue;
+                    sumX += x;
+                    sumY += y;
+                    count++;
+                }
+            }
+
+            var dx = sumX / count - (image.Width - 1) / 2.0;
+            var dy = sumY / count - (image.Height - 1) / 2.0;
+            Assert.True(Math.Abs(dx) <= 0.6 && Math.Abs(dy) <= 0.6, $"{angle}°: centroid offset ({dx:0.00}, {dy:0.00})");
+        }
+    }
+
     [Fact]
     public void RotateSprite_45_GrowsCanvas()
     {

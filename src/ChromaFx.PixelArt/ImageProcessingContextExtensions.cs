@@ -92,10 +92,10 @@ public static class ImageProcessingContextExtensions
         context.Apply(new Super2xSaI());
 
     /// <summary>
-    /// Applies RotSprite pixel-art rotation (counterclockwise degrees; AABB canvas).
+    /// Applies RotSprite pixel-art rotation (clockwise degrees; AABB canvas).
     /// </summary>
     /// <param name="context">Processing context.</param>
-    /// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+    /// <param name="degrees">Rotation angle in degrees (clockwise on screen).</param>
     /// <param name="emptyColor">
     /// Fill for samples outside the sprite. Default resolves to opaque black.
     /// </param>
@@ -122,10 +122,10 @@ public static class ImageProcessingContextExtensions
     ) => context.Apply(new CleanEdge(scale, lineWidth, similarThreshold, highestColor));
 
     /// <summary>
-    /// Applies cleanEdge sample-through rotation (counterclockwise degrees; 1× AABB canvas).
+    /// Applies cleanEdge sample-through rotation (clockwise degrees; 1× AABB canvas).
     /// </summary>
     /// <param name="context">Processing context.</param>
-    /// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+    /// <param name="degrees">Rotation angle in degrees (clockwise on screen).</param>
     /// <param name="emptyColor">Fill for samples outside the sprite. Default resolves to opaque black.</param>
     /// <param name="lineWidth">Edge spread (shader default 1).</param>
     /// <param name="similarThreshold">RGBA distance for “similar” (default 0 = exact).</param>

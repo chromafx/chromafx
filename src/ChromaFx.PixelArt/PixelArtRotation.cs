@@ -89,7 +89,7 @@ internal static class PixelArtRotation
         return (minX, minY, outW, outH);
     }
 
-    /// <summary>Inverse rotation: sample with −angle so positive degrees are CCW.</summary>
+    /// <summary>Inverse rotation: sample with −angle so positive degrees are clockwise on screen (y down).</summary>
     public static void InverseCosSin(float radians, out double cos, out double sin)
     {
         cos = Math.Cos(-radians);

@@ -30,13 +30,13 @@ namespace ChromaFx.PixelArt.Filters;
 /// each destination pixel into source space. Output size is the 1× axis-aligned bounds of
 /// the rotated sprite (same canvas sizing as <see cref="RotateSprite"/>). Cardinal angles
 /// (90 / 180 / 270) use exact pixel remaps. Uncovered samples use <see cref="EmptyColor"/>.
-/// Positive <see cref="Degrees"/> is counterclockwise. Cleanup is off (rotation mode).
+/// Positive <see cref="Degrees"/> is clockwise on screen (y down), matching Processing <c>Rotate</c>. Cleanup is off (rotation mode).
 /// </summary>
 /// <seealso cref="IFilter"/>
 /// <remarks>
 /// Initializes a new instance of the <see cref="CleanEdgeRotate"/> class.
 /// </remarks>
-/// <param name="degrees">Rotation angle in degrees (counterclockwise).</param>
+/// <param name="degrees">Rotation angle in degrees (clockwise on screen).</param>
 /// <param name="emptyColor">
 /// Fill for samples outside the sprite. Default resolves to opaque black.
 /// </param>
@@ -53,7 +53,7 @@ public sealed class CleanEdgeRotate(
 {
     private static readonly Color OpaqueBlack = new(0, 0, 0, 255);
 
-    /// <summary>Rotation angle in degrees (counterclockwise).</summary>
+    /// <summary>Rotation angle in degrees (clockwise on screen).</summary>
     public float Degrees { get; } = degrees;
 
     /// <summary>Fill for out-of-bounds samples (opaque black when ctor default).</summary>
