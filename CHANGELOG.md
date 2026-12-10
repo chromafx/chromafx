@@ -8,32 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **Samples:** `samples/RetroPipeline` — photo → fit 320×240 → EGA Adaptive16 → Hq2x, with inline Kitty / iTerm2 / Sixel preview.
-- **Samples:** `samples/SpriteAnimator` — RotSprite / CleanEdge / affine spin → looping GIF, 1× sprite sheet, lossless animated WebP.
+## [0.8.1] — Unreleased
 
-### Fixed
-- **PixelArt:** `RotateSprite` sampled from output pixel corners and searched sub-pixel offsets only in the positive direction, so non-cardinal frames drifted up to ~1 px from the pivot (visible jiggle in spin animations). It now maps pixel centers (like `CleanEdgeRotate`) and searches a centered offset range with ties toward zero; `RotateSprite45` golden refreshed and a centroid regression test added.
-- **PixelArt docs:** `RotateSprite` / `CleanEdgeRotate` documented positive degrees as counterclockwise; they rotate **clockwise on screen**, same as Processing `Rotate` (behavior unchanged; test pins direction).
-- **Sixel:** `SixelGraphics` cleared its pooled band buffer only after a color was used, so a reused `ArrayPool` buffer could leak stale bits into the first band and emit invalid (non-sixel) characters.
-
-## [1.0.0] — Planned
-
-Stability promise only (not a feature dump). Ships after **0.8.0** break batch + short **0.9.0** RC/dogfood. See [packages](https://chromafx.net/guide/packages.html) SemVer-after-1.0. Tagging / NuGet publish waits for an explicit ask.
-
-## [0.9.0] — Planned
-
-API frozen RC (bugfix only). Tag after **0.8.0** is listed and Lab/samples dogfood is clean.
-
-## [0.8.0] — 2026-12-06
-
-Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `Crt` (landed on master after 0.7.1). See [migration](https://chromafx.net/guide/migration.html).
+Late break-batch items that landed after the `v0.8.0` tag (JPEG 4:2:0 default, sigma `GaussianBlur`, Flip/Resize output fixes) plus dogfood fixes from the new samples. 0.8.x may still break; **0.9.0** (or `1.0.0-rc`) is the API freeze.
 
 ### Added
-- **Retro:** `Scanlines` and stylized `Crt` filters + fluent helpers (Lab catalog / site filters guide).
-- **PixelArt fluent:** `RotateSprite` / `CleanEdge` / `CleanEdgeRotate` overloads match useful ctor params (`emptyColor`, `lineWidth`, `similarThreshold`, `highestColor`).
 - **JPEG:** `JpegEncoder.Subsample` (`JpegChromaSubsample.Ratio420` / `Ratio444`).
 - **Benchmarks:** opt-in `tests/ChromaFx.Benchmarks.Compare` vs ImageSharp (Resize NN/Bilinear/Bicubic/Lanczos3, Flip H/V, Invert, Grayscale BT.709, Hue, OilPaint, JPEG/PNG encode+decode, BoxBlur, GaussianBlur).
+- **Samples:** `samples/RetroPipeline` — photo → fit 320×240 → EGA Adaptive16 → Hq2x, with inline Kitty / iTerm2 / Sixel preview.
+- **Samples:** `samples/SpriteAnimator` — RotSprite / CleanEdge / affine spin → looping GIF, 1× sprite sheet, lossless animated WebP.
 
 ### Changed
 - **Breaking:** JPEG encode defaults to **4:2:0** chroma (`JpegEncoder.Subsample` / `File.Write`). Opt into `JpegChromaSubsample.Ratio444` for prior no-subsample behavior. Re-encoded byte streams differ.
@@ -44,6 +27,29 @@ Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `
 - **Flip:** correct even-size remaps (`i ↔ n−1−i`); prior center used `n/2` and dropped an edge column/row. Goldens refreshed.
 - **Flip:** nearest-neighbor path flips in place (row/column swaps; no full-buffer copy). Vertical flip swaps whole row slices via a scratch buffer (was per-pixel).
 - **Resize:** separable two-pass sampling for downscale as well as upscale (Lanczos/Bicubic/etc.); goldens refreshed for shrink paths.
+
+### Fixed
+- **PixelArt:** `RotateSprite` sampled from output pixel corners and searched sub-pixel offsets only in the positive direction, so non-cardinal frames drifted up to ~1 px from the pivot (visible jiggle in spin animations). It now maps pixel centers (like `CleanEdgeRotate`) and searches a centered offset range with ties toward zero; `RotateSprite45` golden refreshed and a centroid regression test added.
+- **PixelArt docs:** `RotateSprite` / `CleanEdgeRotate` documented positive degrees as counterclockwise; they rotate **clockwise on screen**, same as Processing `Rotate` (behavior unchanged; test pins direction).
+- **Sixel:** `SixelGraphics` cleared its pooled band buffer only after a color was used, so a reused `ArrayPool` buffer could leak stale bits into the first band and emit invalid (non-sixel) characters.
+
+## [1.0.0] — Planned
+
+Stability promise only (not a feature dump). Ships after the **0.8.x** break batch + short **0.9.0** RC/dogfood. See [packages](https://chromafx.net/guide/packages.html) SemVer-after-1.0. Tagging / NuGet publish waits for an explicit ask.
+
+## [0.9.0] — Planned
+
+API frozen RC (bugfix only), or `1.0.0-rc`. Tag once 0.8.x dogfood (Lab + samples) stops producing API changes.
+
+## [0.8.0] — 2026-12-06
+
+Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `Crt` (landed on master after 0.7.1). See [migration](https://chromafx.net/guide/migration.html).
+
+### Added
+- **Retro:** `Scanlines` and stylized `Crt` filters + fluent helpers (Lab catalog / site filters guide).
+- **PixelArt fluent:** `RotateSprite` / `CleanEdge` / `CleanEdgeRotate` overloads match useful ctor params (`emptyColor`, `lineWidth`, `similarThreshold`, `highestColor`).
+
+### Changed
 - **PixelArt filters** are `sealed` (parity with Retro).
 - **Stability posture:** opaque `Image.Metadata`, Terminal/HtmlArt in Processing, public filter `*Base` classes, and Processing `Numerics` are no longer marked provisional — they ship into the 1.0 surface as-is (typed EXIF and a Terminal package split stay post-1.0).
 - **Docs:** Retro palette dither uses Core `OrderedDitherMethod`; Processing adaptive `Quantize` uses `DitherMethod` (includes Floyd–Steinberg) — intentional split, not merged.

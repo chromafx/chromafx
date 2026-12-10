@@ -17,6 +17,6 @@
 
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://chromafx.net</PackageProjectUrl>
-    <PackageReleaseNotes>0.8.0: Final break batch toward 1.0 — remove Greyscale alias; PixelArt2xHelpers internal + sealed filters + fluent gaps; NativeFormats.Jxl; Retro Scanlines/Crt. See CHANGELOG.md / migration.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.8.1: Late break batch — JPEG encode defaults to 4:2:0 (JpegEncoder.Subsample); GaussianBlur takes sigma (real separable Gaussian); Flip/Resize output fixes. Fixes: RotateSprite centering drift, Sixel stale-buffer output. See CHANGELOG.md / migration.</PackageReleaseNotes>
   </PropertyGroup>
 </Project>
