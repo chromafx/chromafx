@@ -1,0 +1,15 @@
+README showcase images
+
+kodachrome.png, pixelate.png, edge-detection.png
+  Filter outputs from the chromafx.net gallery, rendered from the fly test image
+  inherited with the Structure.Sketching fork (Apache License 2.0):
+    https://github.com/JaCraig/Structure.Sketching
+
+macaw-original.png, macaw-vga256.png, macaw-ega16.png, macaw-cga16.png
+  Rendered with ChromaFx (resize to 320×480, then VgaQuantize Adaptive256 /
+  EgaQuantize Adaptive16 / CgaQuantize Standard16) from
+  tests/ChromaFx.Tests/TestImages/Retro/Macaw.bmp, derived from the CC0
+  blue-and-yellow macaw portrait:
+    https://pxhere.com/en/photo/496693
+  Released under Creative Commons CC0 1.0 Universal (public domain).
+    https://creativecommons.org/publicdomain/zero/1.0/
