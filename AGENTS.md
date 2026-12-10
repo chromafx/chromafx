@@ -19,6 +19,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `samples/TextArt` | ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel smoke |
 | `samples/PixelArt` | PixelArt upscalers → PNG out |
 | `samples/RetroPipeline` | Photo → fit 320×240 → EGA Adaptive16 → Hq2x (bundled CC0 portrait) |
+| `samples/SpriteAnimator` | RotateSprite / CleanEdgeRotate / Rotate spin → GIF + sprite sheet + animated WebP (Native) |
 | `samples/NativeCodecs` | Native WebP/AVIF/JXL still + animated round-trip (needs `native/build.sh`) |
 
 This repository is the library only. Sibling folders in the local workspace (`chromafx-site`, `chromalab`, `github-org`) are documented in the workspace root `AGENTS.md`.

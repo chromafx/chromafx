@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Samples:** `samples/RetroPipeline` — photo → fit 320×240 → EGA Adaptive16 → Hq2x, with inline Kitty / iTerm2 / Sixel preview.
+- **Samples:** `samples/SpriteAnimator` — RotSprite / CleanEdge / affine spin → looping GIF, 1× sprite sheet, lossless animated WebP.
 
 ### Fixed
 - **PixelArt:** `RotateSprite` sampled from output pixel corners and searched sub-pixel offsets only in the positive direction, so non-cardinal frames drifted up to ~1 px from the pivot (visible jiggle in spin animations). It now maps pixel centers (like `CleanEdgeRotate`) and searches a centered offset range with ties toward zero; `RotateSprite45` golden refreshed and a centroid regression test added.
