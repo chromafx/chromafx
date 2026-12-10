@@ -16,7 +16,7 @@ Stability promise only (not a feature dump). Ships after **0.8.0** break batch +
 
 API frozen RC (bugfix only). Tag after **0.8.0** is listed and Lab/samples dogfood is clean.
 
-## [0.8.0] — Unreleased
+## [0.8.0] — 2026-12-06
 
 Final break batch toward **1.0** (API candidate). Includes Retro `Scanlines` / `Crt` (landed on master after 0.7.1). See [migration](https://chromafx.net/guide/migration.html).
 
