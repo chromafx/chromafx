@@ -34,7 +34,7 @@ Load, transform, and encode images without platform-specific native binaries or 
 
 ## Quick start
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). NuGet hosts **0.8.0**, the 1.0 API candidate; `master` heads toward **0.9 / 1.0** (tag-only releases).
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). NuGet hosts **0.8.1**, the 1.0 API candidate; `master` heads toward **0.9 / 1.0-rc** (API freeze) (tag-only releases).
 
 ```bash
 dotnet add package ChromaFx
@@ -73,8 +73,8 @@ The package adds common `using` directives to your project automatically, so the
 
 ## Status
 
-* **NuGet:** `0.8.0` (1.0 API candidate)
-* **`master`:** next release (0.9 / 1.0)
+* **NuGet:** `0.8.1` (1.0 API candidate)
+* **`master`:** next release (0.8.x, then 0.9 / 1.0-rc freeze)
 * **ChromaLab:** `v0.6.1`
 
 ## Contributing

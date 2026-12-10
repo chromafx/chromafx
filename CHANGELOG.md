@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.8.1] — Unreleased
+## [0.8.1] — 2026-12-10
 
 Late break-batch items that landed after the `v0.8.0` tag (JPEG 4:2:0 default, sigma `GaussianBlur`, Flip/Resize output fixes) plus dogfood fixes from the new samples. 0.8.x may still break; **0.9.0** (or `1.0.0-rc`) is the API freeze.
 
