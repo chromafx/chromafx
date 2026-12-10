@@ -72,6 +72,22 @@ public class TerminalImageTests
     }
 
     [Fact]
+    public void Sixel_DirtyPooledBuffer_EmitsOnlyValidSixelChars()
+    {
+        // 2 colors × 64 px = 128-byte sixel buffer; plant a dirty one in the shared pool first.
+        var dirty = System.Buffers.ArrayPool<byte>.Shared.Rent(128);
+        dirty.AsSpan().Fill(0xFF);
+        System.Buffers.ArrayPool<byte>.Shared.Return(dirty);
+
+        var striped = new Color[64 * 64];
+        for (var i = 0; i < striped.Length; i++)
+            striped[i] = (i / 64) % 2 == 0 ? new Color(0, 0, 0) : new Color(255, 255, 255);
+        var sequence = SixelGraphics.FromImage(new Image(64, 64, striped));
+
+        Assert.DoesNotContain(sequence, c => c > '~');
+    }
+
+    [Fact]
     public void Sixel_RejectsInvalidMaxColors()
     {
         var image = new Image(1, 1, [new Color(1, 2, 3)]);

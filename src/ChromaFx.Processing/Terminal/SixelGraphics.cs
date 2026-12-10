@@ -265,6 +265,7 @@ public static class SixelGraphics
         var colorsUsed = ArrayPool<bool>.Shared.Rent(paletteLen);
         try
         {
+            sixels.AsSpan(0, sixelLen).Clear();
             colorsUsed.AsSpan(0, paletteLen).Clear();
             var bands = (height + 5) / 6;
 

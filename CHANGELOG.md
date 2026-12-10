@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Samples:** `samples/RetroPipeline` — photo → fit 320×240 → EGA Adaptive16 → Hq2x, with inline Kitty / iTerm2 / Sixel preview.
+
+### Fixed
+- **Sixel:** `SixelGraphics` cleared its pooled band buffer only after a color was used, so a reused `ArrayPool` buffer could leak stale bits into the first band and emit invalid (non-sixel) characters.
+
 ## [1.0.0] — Planned
 
 Stability promise only (not a feature dump). Ships after **0.8.0** break batch + short **0.9.0** RC/dogfood. See [packages](https://chromafx.net/guide/packages.html) SemVer-after-1.0. Tagging / NuGet publish waits for an explicit ask.
