@@ -67,7 +67,7 @@ The package adds common `using` directives to your project automatically, so the
 
 * **Guides:** [processing](https://chromafx.net/guide/processing), [filters](https://chromafx.net/guide/filters), [formats & encoders](https://chromafx.net/guide/formats), [packages](https://chromafx.net/guide/packages)
 * **Migrations & changes:** [migration guide](https://chromafx.net/guide/migration) and [changelog](https://github.com/chromafx/chromafx/blob/master/CHANGELOG.md)
-* **Samples:** [samples](https://github.com/chromafx/chromafx/tree/master/samples) (terminal rendering, pixel-art scaling, WebP / AVIF / JPEG XL)
+* **Samples:** [samples](https://github.com/chromafx/chromafx/tree/master/samples) (terminal rendering, pixel-art scaling, retro EGA pipeline, WebP / AVIF / JPEG XL)
 * **Desktop app:** [ChromaLab](https://github.com/chromafx/chromalab) ([releases](https://github.com/chromafx/chromalab/releases))
 * **Benchmarks:** [ChromaFx.Benchmarks](https://github.com/chromafx/chromafx/tree/master/tests/ChromaFx.Benchmarks)
 

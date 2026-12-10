@@ -18,6 +18,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `tests/ChromaFx.Benchmarks.Compare` | Opt-in peer benches vs ImageSharp (not in CI) |
 | `samples/TextArt` | ASCII / ANSI / HTML / Kitty / iTerm2 / Sixel smoke |
 | `samples/PixelArt` | PixelArt upscalers → PNG out |
+| `samples/RetroPipeline` | Photo → fit 320×240 → EGA Adaptive16 → Hq2x (bundled CC0 portrait) |
 | `samples/NativeCodecs` | Native WebP/AVIF/JXL still + animated round-trip (needs `native/build.sh`) |
 
 This repository is the library only. Sibling folders in the local workspace (`chromafx-site`, `chromalab`, `github-org`) are documented in the workspace root `AGENTS.md`.
