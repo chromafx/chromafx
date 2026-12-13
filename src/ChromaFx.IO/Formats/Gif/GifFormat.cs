@@ -34,6 +34,9 @@ internal class GifFormat : AnimationFormatBase
     public override ImageFormatKey Format => ManagedFormats.Gif;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".gif"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new GifEncoder();
 
     /// <inheritdoc />

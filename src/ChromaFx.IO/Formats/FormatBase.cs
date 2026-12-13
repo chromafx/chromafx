@@ -36,6 +36,9 @@ internal abstract class FormatBase : IImageFormat
     /// </summary>
     public abstract ImageFormatKey Format { get; }
 
+    /// <inheritdoc />
+    public abstract IReadOnlyList<string> Extensions { get; }
+
     /// <summary>
     /// Creates the typed encoder for this format.
     /// </summary>

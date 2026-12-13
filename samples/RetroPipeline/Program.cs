@@ -54,9 +54,10 @@ var preview = ResolvePreview(options.Preview);
 Console.WriteLine($"Preview: {preview?.ToString() ?? "off"}");
 
 // Stage 1: fit inside the target resolution, keeping aspect ratio (never upscale here).
-var (lowW, lowH) = FitWithin(source.Width, source.Height, options.MaxWidth, options.MaxHeight);
-var lowRes = source.Clone(c => c.Resize(lowW, lowH, ResamplingFilter.Lanczos3));
-Save(lowRes, $"01-downscaled-{lowW}x{lowH}");
+var lowRes = source.Clone(c =>
+    c.ResizeFit(options.MaxWidth, options.MaxHeight, ResamplingFilter.Lanczos3)
+);
+Save(lowRes, $"01-downscaled-{lowRes.Width}x{lowRes.Height}");
 
 // Stage 2: EGA adaptive 16-of-64 palette.
 var ega = lowRes.Clone(c => c.EgaQuantize(EgaPaletteMode.Adaptive16, options.Dither, options.Strength));
@@ -64,7 +65,12 @@ Save(ega, "02-ega16");
 PrintPalette(ega);
 
 // Stage 3: 2× pixel-art upscale (nearest neighbor first as the "raw pixels" reference).
-Save(ega.Clone(c => c.Resize(lowW * 2, lowH * 2, ResamplingFilter.NearestNeighbor)), "03-ega16-nearest2x");
+Save(
+    ega.Clone(c =>
+        c.Resize(ega.Width * 2, ega.Height * 2, ResamplingFilter.NearestNeighbor)
+    ),
+    "03-ega16-nearest2x"
+);
 foreach (var (name, apply) in Upscalers())
 {
     if (options.Upscaler != "all" && options.Upscaler != name)
@@ -123,15 +129,6 @@ static TerminalImageProtocol? ResolvePreview(string mode) =>
         },
         _ => null,
     };
-
-static (int Width, int Height) FitWithin(int width, int height, int maxWidth, int maxHeight)
-{
-    var scale = Math.Min(1.0, Math.Min((double)maxWidth / width, (double)maxHeight / height));
-    return (
-        Math.Max(1, (int)Math.Round(width * scale)),
-        Math.Max(1, (int)Math.Round(height * scale))
-    );
-}
 
 static void PrintPalette(Image image)
 {

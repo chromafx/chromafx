@@ -29,6 +29,9 @@ internal sealed class TiffFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Tiff;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".tif", ".tiff"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new TiffEncoder();
 
     /// <inheritdoc />

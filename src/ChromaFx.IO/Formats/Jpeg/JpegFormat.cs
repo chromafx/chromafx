@@ -34,6 +34,10 @@ internal class JpegFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Jpeg;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } =
+        [".jpeg", ".jpg", ".jpe", ".jif", ".jfif", ".jfi"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new JpegEncoder();
 
     /// <summary>

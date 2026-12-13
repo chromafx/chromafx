@@ -21,7 +21,6 @@ using ChromaFx.IO.Encoders;
 using ChromaFx.Native.Encoders;
 using ChromaFx.PixelArt;
 using ChromaFx.Processing;
-using ChromaFx.Processing.Filters.Overlays;
 using ChromaFx.Processing.Filters.Resampling;
 using ChromaFx.Processing.Numerics;
 
@@ -141,7 +140,9 @@ static Image SpriteSheet(IReadOnlyList<Image> frames, int cellW, int cellH)
 {
     var sheet = new Image(cellW * frames.Count, cellH);
     for (var i = 0; i < frames.Count; i++)
-        sheet.Mutate(c => c.Apply(new Blend(frames[i], 1f), new Rectangle(i * cellW, 0, cellW, cellH)));
+        sheet.Mutate(c =>
+            c.DrawImage(frames[i], new Rectangle(i * cellW, 0, cellW, cellH))
+        );
     return sheet;
 }
 

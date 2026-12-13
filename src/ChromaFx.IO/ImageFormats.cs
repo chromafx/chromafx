@@ -84,6 +84,125 @@ public static class ImageFormats
     }
 
     /// <summary>
+    /// Snapshot of registered still/image formats (order = registration order).
+    /// Plugins that register after builtins appear at the end; encode-by-extension prefers the last match.
+    /// </summary>
+    public static IReadOnlyList<IImageFormat> Registered
+    {
+        get
+        {
+            EnsureBuiltIns();
+            lock (Gate)
+                return Formats.ToArray();
+        }
+    }
+
+    /// <summary>
+    /// Snapshot of registered animation formats (order = registration order).
+    /// </summary>
+    public static IReadOnlyList<IAnimationFormat> RegisteredAnimation
+    {
+        get
+        {
+            EnsureBuiltIns();
+            lock (Gate)
+                return AnimationFormats.ToArray();
+        }
+    }
+
+    /// <summary>
+    /// Finds the last registered format that advertises <paramref name="extension"/>
+    /// (with or without a leading dot). Returns false when none match.
+    /// </summary>
+    public static bool TryGetByExtension(string extension, out IImageFormat format)
+    {
+        format = null!;
+        if (string.IsNullOrWhiteSpace(extension))
+            return false;
+
+        var ext = extension.StartsWith('.') ? extension : "." + extension;
+        EnsureBuiltIns();
+        IImageFormat[] snapshot;
+        lock (Gate)
+            snapshot = Formats.ToArray();
+
+        for (var i = snapshot.Length - 1; i >= 0; i--)
+        {
+            var candidate = snapshot[i];
+            if (
+                candidate.Extensions.Any(e => e.Equals(ext, StringComparison.OrdinalIgnoreCase))
+                || candidate.CanEncode("x" + ext)
+            )
+            {
+                format = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when any registered animation format advertises <paramref name="extension"/>.
+    /// </summary>
+    public static bool SupportsAnimationExtension(string extension)
+    {
+        if (string.IsNullOrWhiteSpace(extension))
+            return false;
+
+        var ext = extension.StartsWith('.') ? extension : "." + extension;
+        EnsureBuiltIns();
+        IAnimationFormat[] snapshot;
+        lock (Gate)
+            snapshot = AnimationFormats.ToArray();
+
+        for (var i = snapshot.Length - 1; i >= 0; i--)
+        {
+            var candidate = snapshot[i];
+            if (
+                candidate.Extensions.Any(e => e.Equals(ext, StringComparison.OrdinalIgnoreCase))
+                || candidate.CanEncode("x" + ext)
+            )
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Creates the last-registered still encoder for <paramref name="format"/>.
+    /// </summary>
+    public static IImageEncoder CreateEncoder(ImageFormatKey format)
+    {
+        if (TryGetRegisteredImageFormat(format, preferLast: true, out var registered))
+            return registered.CreateEncoder();
+
+        throw new UnknownImageFormatException(
+            $"Format '{format}' requires a registered plugin encoder (for example ChromaFx.Native)."
+        );
+    }
+
+    /// <summary>
+    /// Creates the last-registered animation encoder for <paramref name="format"/>.
+    /// </summary>
+    public static IAnimationEncoder CreateAnimationEncoder(ImageFormatKey format)
+    {
+        if (TryGetRegisteredAnimationFormat(format, preferLast: true, out var registered))
+            return registered.CreateAnimationEncoder();
+
+        if (TryGetRegisteredImageFormat(format, preferLast: true, out _))
+        {
+            throw new UnknownImageFormatException(
+                $"Format '{format}' does not support animation encoding."
+            );
+        }
+
+        throw new UnknownImageFormatException(
+            $"Format '{format}' requires a registered plugin encoder (for example ChromaFx.Native)."
+        );
+    }
+
+    /// <summary>
     /// Ensures built-in BMP/PNG/JPEG/GIF/TIFF/TGA/ICO formats are registered.
     /// </summary>
     public static void EnsureBuiltIns()
@@ -346,33 +465,6 @@ public static class ImageFormats
     {
         var encoder = CreateAnimationEncoder(format);
         Encode(stream, animation, encoder);
-    }
-
-    internal static IImageEncoder CreateEncoder(ImageFormatKey format)
-    {
-        if (TryGetRegisteredImageFormat(format, preferLast: true, out var registered))
-            return registered.CreateEncoder();
-
-        throw new UnknownImageFormatException(
-            $"Format '{format}' requires a registered plugin encoder (for example ChromaFx.Native)."
-        );
-    }
-
-    internal static IAnimationEncoder CreateAnimationEncoder(ImageFormatKey format)
-    {
-        if (TryGetRegisteredAnimationFormat(format, preferLast: true, out var registered))
-            return registered.CreateAnimationEncoder();
-
-        if (TryGetRegisteredImageFormat(format, preferLast: true, out _))
-        {
-            throw new UnknownImageFormatException(
-                $"Format '{format}' does not support animation encoding."
-            );
-        }
-
-        throw new UnknownImageFormatException(
-            $"Format '{format}' requires a registered plugin encoder (for example ChromaFx.Native)."
-        );
     }
 
     private static bool TryGetRegisteredImageFormat(

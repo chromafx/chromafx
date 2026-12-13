@@ -31,6 +31,12 @@ public interface IImageFormat
     ImageFormatKey Format { get; }
 
     /// <summary>
+    /// File extensions this format recognizes (leading dot, typically lowercase).
+    /// Empty when the plugin does not advertise extensions; <see cref="CanEncode"/> remains authoritative.
+    /// </summary>
+    IReadOnlyList<string> Extensions => [];
+
+    /// <summary>
     /// Creates the encoder used by <c>Save(stream, format)</c>.
     /// The default calls <see cref="Encode"/>.
     /// </summary>

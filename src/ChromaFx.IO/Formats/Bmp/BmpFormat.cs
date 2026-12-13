@@ -34,6 +34,9 @@ internal class BmpFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Bmp;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".bmp", ".dib"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new BmpEncoder();
 
     /// <summary>

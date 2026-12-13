@@ -34,6 +34,9 @@ internal class PngFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Png;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".png"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new PngEncoder();
 
     /// <summary>

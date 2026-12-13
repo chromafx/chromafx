@@ -31,6 +31,9 @@ internal sealed class AvifFormat : IAnimationFormat
     public ImageFormatKey Format => NativeFormats.Avif;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> Extensions { get; } = [".avif"];
+
+    /// <inheritdoc />
     public IImageEncoder CreateEncoder() => new AvifEncoder();
 
     /// <inheritdoc />

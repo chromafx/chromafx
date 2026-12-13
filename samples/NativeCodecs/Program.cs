@@ -21,9 +21,6 @@ using ChromaFx.IO.Encoders;
 using ChromaFx.Native;
 using ChromaFx.Native.Encoders;
 
-// Touch a key so NativeFormatsBootstrap ModuleInitializer registers codecs.
-_ = NativeFormats.WebP;
-
 if (!TryParseArgs(args, out var options, out var error))
 {
     Console.Error.WriteLine(error);
@@ -35,6 +32,13 @@ if (options.ShowHelp)
 {
     PrintUsage();
     return 0;
+}
+
+if (!NativeFormats.TryProbe(out var nativeDetail))
+{
+    Console.Error.WriteLine(nativeDetail);
+    Console.Error.WriteLine("Build RID binaries first: native/build.sh (see ChromaFx.Native / AGENTS.md).");
+    return 2;
 }
 
 Image source;
@@ -57,8 +61,9 @@ Console.WriteLine(
 );
 Console.WriteLine($"Output: {options.OutputDir}");
 Console.WriteLine($"  {Path.GetFileName(pngPath)} ({source.Width}×{source.Height})");
+Console.WriteLine($"Native: {nativeDetail}");
 Console.WriteLine();
-Console.WriteLine("WebP / AVIF / JPEG XL still + animated round-trips (lossless). Requires native/build.sh.");
+Console.WriteLine("WebP / AVIF / JPEG XL still + animated round-trips (lossless).");
 Console.WriteLine();
 
 var codecs = new (string Label, string Ext, IImageEncoder Encoder)[]

@@ -30,6 +30,9 @@ internal sealed class IcoFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Ico;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".ico"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new IcoEncoder();
 
     /// <inheritdoc />

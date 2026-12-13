@@ -301,6 +301,38 @@ public static class ImageProcessingContextExtensions
     ) => context.Apply(new Blend(overlay, alpha, mode, sourceLocation));
 
     /// <summary>
+    /// Draws <paramref name="overlay"/> at (<paramref name="x"/>, <paramref name="y"/>) via alpha blend.
+    /// </summary>
+    public static IImageProcessingContext DrawImage(
+        this IImageProcessingContext context,
+        Image overlay,
+        int x,
+        int y,
+        float alpha = 1f,
+        BlendMode mode = BlendMode.Normal
+    )
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        return context.Apply(
+            new Blend(overlay, alpha, mode),
+            new Rectangle(x, y, overlay.Width, overlay.Height)
+        );
+    }
+
+    /// <summary>
+    /// Draws <paramref name="overlay"/> into <paramref name="destination"/> (optionally sampling
+    /// <paramref name="sourceLocation"/> of the overlay).
+    /// </summary>
+    public static IImageProcessingContext DrawImage(
+        this IImageProcessingContext context,
+        Image overlay,
+        Rectangle destination,
+        float alpha = 1f,
+        BlendMode mode = BlendMode.Normal,
+        Rectangle sourceLocation = default
+    ) => context.Apply(new Blend(overlay, alpha, mode, sourceLocation), destination);
+
+    /// <summary>
     /// Remap tonal levels (input/output black–white + midtone gamma). Parameters are 0–1.
     /// </summary>
     public static IImageProcessingContext Levels(
@@ -551,6 +583,42 @@ public static class ImageProcessingContextExtensions
         int height,
         ResizeAnchor options = ResizeAnchor.UpperLeft
     ) => context.Apply(new ResizeCanvas(width, height, options));
+
+    /// <summary>
+    /// Aspect-fit resize inside <paramref name="maxWidth"/>×<paramref name="maxHeight"/>.
+    /// No-ops when the image already fits (unless <paramref name="allowUpscale"/>).
+    /// </summary>
+    public static IImageProcessingContext ResizeFit(
+        this IImageProcessingContext context,
+        int maxWidth,
+        int maxHeight,
+        ResamplingFilter filter = ResamplingFilter.Bilinear,
+        bool allowUpscale = false
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var image = context.Image;
+        var (w, h) = Resize.FitWithin(
+            image.Width,
+            image.Height,
+            maxWidth,
+            maxHeight,
+            allowUpscale
+        );
+        if (w == image.Width && h == image.Height)
+            return context;
+        return context.Resize(w, h, filter);
+    }
+
+    /// <summary>
+    /// Aspect-fit resize so the longer edge is at most <paramref name="maxEdge"/>.
+    /// </summary>
+    public static IImageProcessingContext ResizeFitMaxEdge(
+        this IImageProcessingContext context,
+        int maxEdge,
+        ResamplingFilter filter = ResamplingFilter.Bilinear,
+        bool allowUpscale = false
+    ) => context.ResizeFit(maxEdge, maxEdge, filter, allowUpscale);
 
     /// <summary>
     /// Applies a black-and-white (high-contrast) matrix.

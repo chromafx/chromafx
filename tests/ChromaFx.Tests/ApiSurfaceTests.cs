@@ -17,6 +17,7 @@
 using System.Text;
 using ChromaFx.Core.Exceptions;
 using ChromaFx.Native;
+using ChromaFx.Processing.Filters.Resampling;
 using Xunit;
 
 namespace ChromaFx.Tests;
@@ -308,6 +309,50 @@ public class ApiSurfaceTests
     {
         Assert.True(ImageFormats.TryGetFormat(ManagedFormats.Png, out var format));
         Assert.Equal(ManagedFormats.Png, format!.Format);
+    }
+
+    [Fact]
+    public void RegisteredIncludesBuiltInsAndExtensions()
+    {
+        var registered = ImageFormats.Registered;
+        Assert.Contains(registered, f => f.Format == ManagedFormats.Png);
+        Assert.True(ImageFormats.TryGetByExtension(".png", out var png));
+        Assert.Equal(ManagedFormats.Png, png.Format);
+        Assert.Contains(".png", png.Extensions, StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(ImageFormats.SupportsAnimationExtension(".gif"));
+        Assert.False(ImageFormats.SupportsAnimationExtension(".png"));
+
+        var encoder = ImageFormats.CreateEncoder(ManagedFormats.Png);
+        Assert.IsType<PngEncoder>(encoder);
+    }
+
+    [Fact]
+    public void ResizeFitAndDrawImageFluent()
+    {
+        var source = new Image(100, 50);
+        source.Fill(Color.Red);
+        var fitted = source.Clone(ctx =>
+            ctx.ResizeFit(40, 40, ResamplingFilter.NearestNeighbor)
+        );
+        Assert.Equal(40, fitted.Width);
+        Assert.Equal(20, fitted.Height);
+
+        var maxEdge = source.Clone(ctx =>
+            ctx.ResizeFitMaxEdge(25, ResamplingFilter.NearestNeighbor)
+        );
+        Assert.Equal(25, maxEdge.Width);
+        Assert.Equal(12, maxEdge.Height); // 50×0.25 = 12.5 → MidpointRounding.ToEven
+
+        var (w, h) = Resize.FitWithin(100, 50, 40, 40);
+        Assert.Equal((40, 20), (w, h));
+
+        var canvas = new Image(60, 20);
+        var stamp = new Image(10, 10);
+        stamp.Fill(Color.Blue);
+        canvas.Mutate(ctx => ctx.DrawImage(stamp, 5, 3));
+        Assert.Equal(Color.Blue, canvas[5, 3]);
+        Assert.Equal(default, canvas[0, 0]);
     }
 
     [Fact]

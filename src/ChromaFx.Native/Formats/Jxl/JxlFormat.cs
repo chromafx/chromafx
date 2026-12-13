@@ -31,6 +31,9 @@ internal sealed class JxlFormat : IAnimationFormat
     public ImageFormatKey Format => NativeFormats.Jxl;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> Extensions { get; } = [".jxl"];
+
+    /// <inheritdoc />
     public IImageEncoder CreateEncoder() => new JxlEncoder();
 
     /// <inheritdoc />

@@ -88,6 +88,44 @@ public class Resize(int width, int height, ResamplingFilter filter) : IFilter
     }
 
     /// <summary>
+    /// Computes an aspect-preserving size that fits inside <paramref name="maxWidth"/>×<paramref name="maxHeight"/>.
+    /// By default never upscales (returns the original size when already smaller).
+    /// </summary>
+    public static (int Width, int Height) FitWithin(
+        int width,
+        int height,
+        int maxWidth,
+        int maxHeight,
+        bool allowUpscale = false
+    )
+    {
+        if (width <= 0 || height <= 0)
+            throw new ArgumentOutOfRangeException(width <= 0 ? nameof(width) : nameof(height));
+        if (maxWidth <= 0 || maxHeight <= 0)
+            throw new ArgumentOutOfRangeException(
+                maxWidth <= 0 ? nameof(maxWidth) : nameof(maxHeight)
+            );
+
+        var scale = Math.Min((double)maxWidth / width, (double)maxHeight / height);
+        if (!allowUpscale)
+            scale = Math.Min(1.0, scale);
+        return (
+            Math.Max(1, (int)Math.Round(width * scale)),
+            Math.Max(1, (int)Math.Round(height * scale))
+        );
+    }
+
+    /// <summary>
+    /// Computes an aspect-preserving size whose longer edge is at most <paramref name="maxEdge"/>.
+    /// </summary>
+    public static (int Width, int Height) FitWithinMaxEdge(
+        int width,
+        int height,
+        int maxEdge,
+        bool allowUpscale = false
+    ) => FitWithin(width, height, maxEdge, maxEdge, allowUpscale);
+
+    /// <summary>
     /// Returns a new image resized from <paramref name="source"/> (source is not mutated).
     /// </summary>
     public Image CreateFrom(Image source)

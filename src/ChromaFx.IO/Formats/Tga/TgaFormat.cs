@@ -29,6 +29,9 @@ internal sealed class TgaFormat : FormatBase
     public override ImageFormatKey Format => ManagedFormats.Tga;
 
     /// <inheritdoc />
+    public override IReadOnlyList<string> Extensions { get; } = [".tga", ".targa"];
+
+    /// <inheritdoc />
     public override IImageEncoder CreateEncoder() => new TgaEncoder();
 
     /// <inheritdoc />

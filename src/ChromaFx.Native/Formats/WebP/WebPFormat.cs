@@ -34,6 +34,9 @@ internal sealed class WebPFormat : IAnimationFormat
     public ImageFormatKey Format => NativeFormats.WebP;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> Extensions { get; } = [".webp"];
+
+    /// <inheritdoc />
     public IImageEncoder CreateEncoder() => new WebPEncoder();
 
     /// <inheritdoc />

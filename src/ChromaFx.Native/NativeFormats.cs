@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
+using ChromaFx.Core;
+using ChromaFx.IO;
 using ChromaFx.IO.Formats;
+using ChromaFx.Native.Codecs;
+using ChromaFx.Native.Encoders;
 
 namespace ChromaFx.Native;
 
@@ -24,6 +28,11 @@ namespace ChromaFx.Native;
 /// </summary>
 public static class NativeFormats
 {
+    private static readonly Lock ProbeGate = new();
+    private static bool _probed;
+    private static bool _available;
+    private static string _detail = "Native codecs not probed";
+
     /// <summary>
     /// WebP (still and animated).
     /// </summary>
@@ -38,4 +47,95 @@ public static class NativeFormats
     /// JPEG XL (still and animated).
     /// </summary>
     public static readonly ImageFormatKey Jxl = new("jxl");
+
+    /// <summary>
+    /// Ensures format registration and the native library DLL resolver are installed.
+    /// Safe to call more than once; ModuleInitializer already registers formats on first load.
+    /// </summary>
+    public static void EnsureRegistered()
+    {
+        // Touch keys so the assembly (and ModuleInitializer) load even if only this method is called.
+        _ = WebP;
+        _ = Avif;
+        _ = Jxl;
+        ImageFormats.EnsureBuiltIns();
+        NativeLibraryLoader.EnsureRegistered();
+    }
+
+    /// <summary>
+    /// Whether the last <see cref="TryProbe"/> found working RID native binaries.
+    /// Calls <see cref="TryProbe"/> on first access.
+    /// </summary>
+    public static bool IsAvailable
+    {
+        get
+        {
+            TryProbe(out _);
+            return _available;
+        }
+    }
+
+    /// <summary>
+    /// Human-readable result of the last probe (or a not-probed message).
+    /// </summary>
+    public static string Detail
+    {
+        get
+        {
+            TryProbe(out _);
+            return _detail;
+        }
+    }
+
+    /// <summary>
+    /// Registers formats, then smoke-tests a 1×1 lossless WebP encode/decode.
+    /// Caches the result; subsequent calls return the cached status.
+    /// </summary>
+    /// <param name="detail">Ready message or a short failure hint (e.g. run <c>native/build.sh</c>).</param>
+    /// <returns><see langword="true"/> when native WebP round-trip succeeded.</returns>
+    public static bool TryProbe(out string detail)
+    {
+        if (_probed)
+        {
+            detail = _detail;
+            return _available;
+        }
+
+        lock (ProbeGate)
+        {
+            if (_probed)
+            {
+                detail = _detail;
+                return _available;
+            }
+
+            try
+            {
+                EnsureRegistered();
+
+                var img = new Image(1, 1);
+                using var ms = new MemoryStream();
+                img.Save(ms, new WebPEncoder { Lossless = true });
+                if (ms.Length < 12)
+                    throw new InvalidOperationException("WebP encode produced an empty buffer.");
+
+                ms.Position = 0;
+                _ = Image.Load(ms);
+
+                _available = true;
+                _detail = "Native WebP / AVIF / JPEG XL ready";
+            }
+            catch (Exception ex)
+            {
+                _available = false;
+                _detail =
+                    "Native codecs unavailable — run chromafx/native/build.sh (local) or use a NuGet build with RID assets. "
+                    + ex.Message;
+            }
+
+            _probed = true;
+            detail = _detail;
+            return _available;
+        }
+    }
 }
