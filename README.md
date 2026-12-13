@@ -34,7 +34,7 @@ Load, transform, and encode images without platform-specific native binaries or 
 
 ## Quick start
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). NuGet hosts **0.8.1**, the 1.0 API candidate; `master` heads toward **0.9 / 1.0-rc** (API freeze) (tag-only releases).
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). See [Status](#status) for the current NuGet line.
 
 ```bash
 dotnet add package ChromaFx
@@ -56,12 +56,12 @@ The package adds common `using` directives to your project automatically, so the
 
 | Package | Scope |
 | --- | --- |
-| [`ChromaFx`](https://www.nuget.org/packages/ChromaFx/) | Meta-package for standard loading, saving, and processing. |
-| [`ChromaFx.PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/) | Pixel-art scaling algorithms (Scale2x, HQx, Eagle, CleanEdge, etc.) and sprite rotation. |
-| [`ChromaFx.Retro`](https://www.nuget.org/packages/ChromaFx.Retro/) | Fixed and indexed palettes (web-safe, CGA, EGA, VGA), dithering, and procedural effects (plasma, fire). |
-| [`ChromaFx.Native`](https://www.nuget.org/packages/ChromaFx.Native/) | Still and animated WebP, AVIF, and JPEG XL. Includes native libraries. |
+| [`ChromaFx`](https://www.nuget.org/packages/ChromaFx/) | Meta-package (`Core` + `IO` + `Processing`). |
+| [`ChromaFx.PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/) | Opt-in pixel-art scaling and sprite rotation. |
+| [`ChromaFx.Retro`](https://www.nuget.org/packages/ChromaFx.Retro/) | Opt-in palettes, dithering, and retro FX (incl. Scanlines / Crt). |
+| [`ChromaFx.Native`](https://www.nuget.org/packages/ChromaFx.Native/) | Opt-in still + animated WebP, AVIF, and JPEG XL. |
 
-`ChromaFx` aggregates [`ChromaFx.Core`](https://www.nuget.org/packages/ChromaFx.Core/), [`ChromaFx.IO`](https://www.nuget.org/packages/ChromaFx.IO/), and [`ChromaFx.Processing`](https://www.nuget.org/packages/ChromaFx.Processing/), which can be referenced directly to trim dependencies. The meta-package does not include the optional packages.
+Full layout (modular Core/IO/Processing, SemVer): [packages guide](https://chromafx.net/guide/packages).
 
 ## Documentation & resources
 
