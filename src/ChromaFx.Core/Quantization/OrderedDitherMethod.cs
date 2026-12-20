@@ -29,4 +29,10 @@ public enum OrderedDitherMethod
 
     /// <summary>Bayer 8×8 ordered dither.</summary>
     Bayer8x8,
+
+    /// <summary>Bayer 2×2 ordered dither.</summary>
+    Bayer2x2 = 4,
+
+    /// <summary>16×16 tiled blue-noise ordered dither.</summary>
+    BlueNoise = 5,
 }

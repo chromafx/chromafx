@@ -53,4 +53,54 @@ internal static class Palette
 
         return palette[best];
     }
+
+    /// <summary>
+    /// Precomputes CIELAB coordinates for each palette entry.
+    /// </summary>
+    public static (float L, float A, float B)[] ToLab(IReadOnlyList<Color> palette)
+    {
+        var result = new (float L, float A, float B)[palette.Count];
+        for (var i = 0; i < palette.Count; i++)
+        {
+            ColorDifference.ToLab(palette[i], out var l, out var a, out var b);
+            result[i] = ((float)l, (float)a, (float)b);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Returns the palette entry with the smallest squared CIELAB distance to (<paramref name="r"/>,<paramref name="g"/>,<paramref name="b"/>).
+    /// </summary>
+    public static Color NearestLab(
+        IReadOnlyList<Color> palette,
+        (float L, float A, float B)[] labPalette,
+        byte r,
+        byte g,
+        byte b
+    )
+    {
+        ColorDifference.ToLab(new Color(r, g, b, 255), out var l, out var a, out var bl);
+        var fl = (float)l;
+        var fa = (float)a;
+        var fb = (float)bl;
+
+        var best = 0;
+        var bestDist = float.MaxValue;
+        for (var i = 0; i < labPalette.Length; i++)
+        {
+            var entry = labPalette[i];
+            var dl = fl - entry.L;
+            var da = fa - entry.A;
+            var db = fb - entry.B;
+            var d = dl * dl + da * da + db * db;
+            if (d < bestDist)
+            {
+                bestDist = d;
+                best = i;
+            }
+        }
+
+        return palette[best];
+    }
 }

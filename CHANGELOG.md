@@ -9,9 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Core:** `DecodeLimits.With(...)` copy helper; `ImageSimilarity.MeanAbsDiff` and `AssertSimilar`.
 - **IO:** `ImageFormats.Registered` / `RegisteredAnimation`, `TryGetByExtension`, `SupportsAnimationExtension`, and public `CreateEncoder` / `CreateAnimationEncoder`. `IImageFormat.Extensions` for catalog consumers.
 - **Native:** `NativeFormats.EnsureRegistered`, `TryProbe` / `IsAvailable` / `Detail` (cached WebP smoke probe).
-- **Processing:** `Resize.FitWithin` / `FitWithinMaxEdge`; fluent `ResizeFit` / `ResizeFitMaxEdge`; fluent `DrawImage` (destination blend placement).
+- **Processing:** `Resize.FitWithin` / `FitWithinMaxEdge`; fluent `ResizeFit` / `ResizeFitMaxEdge`, `ResizeCover`, `ResizePad`, and `CropToAspect`; fluent `DrawImage` (destination blend placement); `Mix(filter, amount)` / `Apply(filter, amount)` blending; `IFilterInfo` (`ChangesSize`, `IsDeterministic`, `UsesSeed`) on built-in filters; cancellable `Mutate` / `Clone` overloads (`CancellationToken`); seeded `Noise` / `Jitter` (`int? seed = null`); `Kodachrome` `strength` parameter; `Vignette` `center` and `innerRadius` parameters; fixed-palette `Quantize(IReadOnlyList<Color>, …)` with optional CIELAB matching (`useLab`) and `serpentine` error diffusion; new `DitherMethod` / `OrderedDitherMethod` values (`Bayer2x2`, `BlueNoise`, `Atkinson`, `JarvisJudiceNinke`, `Stucki`, `Sierra`, `SierraLite`); `BitmapFont` (BDF + grid atlas loaders) and `DrawText`; `BlendMode` additions (`Lighten`, `Darken`, `Add`, `ColorDodge`, `ColorBurn`, `HardLight`, `Difference`, `Color`, `Luminosity`) + `BlendOverlaySizing` (`Stretch`, `Fit`, `Cover`); YCbCr filters (`ChromaBleed`, `ChromaNoise`, `LumaSharpen`, `ChromaSubsample`).
+- **Retro:** `CcdBloom` soft `knee` and relative radius; `RetroMode` aspect mode (default `Stretch`); `Palettes` static catalog (`Ansi16`, `Win16`, `Mac16`, `Cga16`, `Green4`, `Mono2`, `WebSafe216`).
+
+### Changed
+- **Quantizers (Processing & Retro):** added `DitherStrength` property; `Strength` is now `[Obsolete]` (ctor parameter name kept for named-argument callers).
+
+### Fixed
+- **JPEG:** progressive decode caps coefficient blocks per component rather than across the whole image, fixing >~10.7 MP progressive JPEGs.
 
 ## [0.8.1] — 2026-12-10
 

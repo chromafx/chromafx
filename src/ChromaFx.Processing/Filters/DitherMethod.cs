@@ -35,4 +35,25 @@ public enum DitherMethod
 
     /// <summary>Floyd–Steinberg error diffusion.</summary>
     FloydSteinberg = 3,
+
+    /// <summary>Bayer 2×2 ordered dither.</summary>
+    Bayer2x2 = OrderedDitherMethod.Bayer2x2,
+
+    /// <summary>16×16 tiled blue-noise ordered dither.</summary>
+    BlueNoise = OrderedDitherMethod.BlueNoise,
+
+    /// <summary>Atkinson error diffusion (diffuses 6/8 of error for crisp high-contrast output).</summary>
+    Atkinson = 6,
+
+    /// <summary>Jarvis–Judice–Ninke error diffusion (12-tap kernel, divisor 48).</summary>
+    JarvisJudiceNinke = 7,
+
+    /// <summary>Stucki error diffusion (12-tap kernel, divisor 42).</summary>
+    Stucki = 8,
+
+    /// <summary>Sierra (3-row) error diffusion (10-tap kernel, divisor 32).</summary>
+    Sierra = 9,
+
+    /// <summary>Sierra Lite (2-row) error diffusion (3-tap kernel, divisor 4).</summary>
+    SierraLite = 10,
 }

@@ -435,12 +435,61 @@ public static class ImageProcessingContextExtensions
     /// <summary>
     /// Octree palette quantization (2–256 colors) with optional dither. Alpha preserved.
     /// </summary>
+    /// <summary>
+    /// Horizontally smears chroma (Cb/Cr) while preserving luma (Y).
+    /// </summary>
+    public static IImageProcessingContext ChromaBleed(
+        this IImageProcessingContext context,
+        int radius = 3,
+        float amount = 1f
+    ) => context.Apply(new ChromaBleed(radius, amount));
+
+    /// <summary>
+    /// Adds noise to chroma (Cb/Cr) channels only, leaving luma (Y) intact.
+    /// </summary>
+    public static IImageProcessingContext ChromaNoise(
+        this IImageProcessingContext context,
+        float amount = 0.15f,
+        int? seed = null
+    ) => context.Apply(new ChromaNoise(amount, seed));
+
+    /// <summary>
+    /// Sharpens the luma (Y) channel only, avoiding color fringing.
+    /// </summary>
+    public static IImageProcessingContext LumaSharpen(
+        this IImageProcessingContext context,
+        float amount = 0.6f,
+        int radius = 1
+    ) => context.Apply(new LumaSharpen(amount, radius));
+
+    /// <summary>
+    /// Simulates 4:2:0, 4:2:2, or 4:1:1 chroma subsampling.
+    /// </summary>
+    public static IImageProcessingContext ChromaSubsample(
+        this IImageProcessingContext context,
+        ChromaSubsamplingMode mode = ChromaSubsamplingMode.Ratio420
+    ) => context.Apply(new ChromaSubsample(mode));
+
     public static IImageProcessingContext Quantize(
         this IImageProcessingContext context,
         int maxColors = 256,
         DitherMethod dither = DitherMethod.None,
-        float strength = 0.5f
-    ) => context.Apply(new Quantize(maxColors, dither, strength));
+        float strength = 0.5f,
+        bool useLab = false,
+        bool serpentine = false
+    ) => context.Apply(new Quantize(maxColors, dither, strength, useLab, serpentine));
+
+    /// <summary>
+    /// Quantizes the image to a caller-supplied fixed palette with optional dithering.
+    /// </summary>
+    public static IImageProcessingContext Quantize(
+        this IImageProcessingContext context,
+        IReadOnlyList<Color> palette,
+        DitherMethod dither = DitherMethod.None,
+        float strength = 0.5f,
+        bool useLab = false,
+        bool serpentine = false
+    ) => context.Apply(new Quantize(palette, dither, strength, useLab, serpentine));
 
     /// <summary>
     /// Adaptive threshold.
@@ -491,6 +540,23 @@ public static class ImageProcessingContextExtensions
         int x2,
         int y2
     ) => context.Apply(new Filters.Drawing.Line(color, x1, y1, x2, y2));
+
+    /// <summary>
+    /// Draws text onto the image using a <see cref="Filters.Drawing.BitmapFont"/>.
+    /// </summary>
+    public static IImageProcessingContext DrawText(
+        this IImageProcessingContext context,
+        string text,
+        Filters.Drawing.BitmapFont font,
+        int x,
+        int y,
+        Color color,
+        int scale = 1,
+        int letterSpacing = 0
+    ) =>
+        context.Apply(
+            new Filters.Drawing.DrawText(text, font, x, y, color, scale, letterSpacing)
+        );
 
     /// <summary>
     /// Draws an open polyline. <paramref name="strokeWidth"/> 1 is anti-aliased; larger widths use an opaque square brush.

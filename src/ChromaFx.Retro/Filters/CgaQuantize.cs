@@ -113,7 +113,7 @@ public sealed class CgaQuantize(
         var biases = useDither
             ? OrderedDither.BuildBiasTable(method, amount, OrderedDither.RetroBiasScale, round: true)
             : [];
-        var side = method == OrderedDitherMethod.Bayer8x8 ? 8 : 4;
+        var side = OrderedDither.GetMatrixSide(method);
         var mask = side - 1;
 
         FilterParallelism.ForRows(

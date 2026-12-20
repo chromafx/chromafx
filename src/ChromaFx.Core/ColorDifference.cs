@@ -82,7 +82,7 @@ public static class ColorDifference
         return sum / pixels;
     }
 
-    private static void ToLab(Color color, out double l, out double a, out double b)
+    internal static void ToLab(Color color, out double l, out double a, out double b)
     {
         var r = SrgbToLinear[color.R];
         var g = SrgbToLinear[color.G];

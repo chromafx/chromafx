@@ -17,6 +17,7 @@
 
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
+using ChromaFx.Processing.Filters.Resampling;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing.Filters.Overlays;
@@ -43,8 +44,15 @@ public class Blend : IFilter
     /// <param name="alpha">Opacity (0–1). For <see cref="BlendMode.Normal"/> this scales overlay alpha first.</param>
     /// <param name="mode">Blend mode.</param>
     /// <param name="sourceLocation">Region of the overlay to sample.</param>
-    public Blend(Image image, float alpha, BlendMode mode, Rectangle sourceLocation = default)
-        : this(image, alpha, mode, sourceLocation, cloneOverlay: true) { }
+    /// <param name="sizing">How to size the overlay to the target region.</param>
+    public Blend(
+        Image image,
+        float alpha,
+        BlendMode mode,
+        Rectangle sourceLocation = default,
+        BlendOverlaySizing sizing = BlendOverlaySizing.None
+    )
+        : this(image, alpha, mode, sourceLocation, sizing, cloneOverlay: true) { }
 
     /// <summary>
     /// Creates a blend that reads <paramref name="image"/> in place (no clone). The overlay
@@ -55,20 +63,23 @@ public class Blend : IFilter
         Image image,
         float alpha,
         BlendMode mode,
-        Rectangle sourceLocation = default
-    ) => new(image, alpha, mode, sourceLocation, cloneOverlay: false);
+        Rectangle sourceLocation = default,
+        BlendOverlaySizing sizing = BlendOverlaySizing.None
+    ) => new(image, alpha, mode, sourceLocation, sizing, cloneOverlay: false);
 
     private Blend(
         Image image,
         float alpha,
         BlendMode mode,
         Rectangle sourceLocation,
+        BlendOverlaySizing sizing,
         bool cloneOverlay
     )
     {
         ArgumentNullException.ThrowIfNull(image);
         Alpha = alpha;
         Mode = mode;
+        Sizing = sizing;
         if (cloneOverlay)
             image = image.Clone();
 
@@ -91,6 +102,11 @@ public class Blend : IFilter
     public BlendMode Mode { get; }
 
     /// <summary>
+    /// Gets how the overlay is sized to the target region.
+    /// </summary>
+    public BlendOverlaySizing Sizing { get; }
+
+    /// <summary>
     /// Gets the overlay image.
     /// </summary>
     public Image Image { get; }
@@ -106,21 +122,63 @@ public class Blend : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
+        var overlay = Image;
+        var sourceLoc = SourceLocation;
+
+        if (Sizing != BlendOverlaySizing.None && targetLocation.Width > 0 && targetLocation.Height > 0)
+        {
+            var srcImg =
+                sourceLoc.Left == 0
+                && sourceLoc.MinY == 0
+                && sourceLoc.Width == overlay.Width
+                && sourceLoc.Height == overlay.Height
+                    ? overlay
+                    : overlay.Clone(ctx => ctx.Crop(sourceLoc));
+
+            var tw = targetLocation.Width;
+            var th = targetLocation.Height;
+
+            if (Sizing == BlendOverlaySizing.Stretch)
+            {
+                if (srcImg.Width != tw || srcImg.Height != th)
+                    srcImg = srcImg.Clone(ctx => ctx.Resize(tw, th, ResamplingFilter.Bilinear));
+                overlay = srcImg;
+                sourceLoc = new Rectangle(0, 0, overlay.Width, overlay.Height);
+            }
+            else if (Sizing == BlendOverlaySizing.Fit)
+            {
+                var (fw, fh) = Resize.FitWithin(srcImg.Width, srcImg.Height, tw, th);
+                if (srcImg.Width != fw || srcImg.Height != fh)
+                    srcImg = srcImg.Clone(ctx => ctx.Resize(fw, fh, ResamplingFilter.Bilinear));
+                overlay = srcImg;
+                sourceLoc = new Rectangle(0, 0, overlay.Width, overlay.Height);
+                var ox = targetLocation.Left + (tw - fw) / 2;
+                var oy = targetLocation.MinY + (th - fh) / 2;
+                targetLocation = new Rectangle(ox, oy, fw, fh);
+            }
+            else if (Sizing == BlendOverlaySizing.Cover)
+            {
+                if (srcImg.Width != tw || srcImg.Height != th)
+                    srcImg = srcImg.Clone(ctx => ctx.ResizeCover(tw, th, ResamplingFilter.Bilinear));
+                overlay = srcImg;
+                sourceLoc = new Rectangle(0, 0, overlay.Width, overlay.Height);
+            }
+        }
+
         var height = Math.Min(
             targetLocation.MaxY - targetLocation.MinY,
-            SourceLocation.MaxY - SourceLocation.MinY
+            sourceLoc.MaxY - sourceLoc.MinY
         );
         if (height <= 0)
             return image;
 
-        var width = Math.Min(targetLocation.Width, SourceLocation.Width);
+        var width = Math.Min(targetLocation.Width, sourceLoc.Width);
         var mode = Mode;
         var opacity = Math.Clamp(Alpha, 0f, 1f);
         var targetLeft = targetLocation.Left;
-        var sourceLeft = SourceLocation.Left;
+        var sourceLeft = sourceLoc.Left;
         var targetBottom = targetLocation.MinY;
-        var sourceBottom = SourceLocation.MinY;
-        var overlay = Image;
+        var sourceBottom = sourceLoc.MinY;
 
         FilterParallelism.ForRows(
             new Rectangle(targetLeft, targetBottom, width, height),
@@ -186,8 +244,72 @@ public class Blend : IFilter
             BlendMode.Screen => Screen(dst, src),
             BlendMode.Overlay => Overlay(dst, src),
             BlendMode.SoftLight => SoftLight(dst, src),
+            BlendMode.Lighten => new Color(Math.Max(dst.R, src.R), Math.Max(dst.G, src.G), Math.Max(dst.B, src.B), dst.A),
+            BlendMode.Darken => new Color(Math.Min(dst.R, src.R), Math.Min(dst.G, src.G), Math.Min(dst.B, src.B), dst.A),
+            BlendMode.Add => new Color(
+                (byte)Math.Min(255, dst.R + src.R),
+                (byte)Math.Min(255, dst.G + src.G),
+                (byte)Math.Min(255, dst.B + src.B),
+                dst.A
+            ),
+            BlendMode.ColorDodge => new Color(Dodge(dst.R, src.R), Dodge(dst.G, src.G), Dodge(dst.B, src.B), dst.A),
+            BlendMode.ColorBurn => new Color(Burn(dst.R, src.R), Burn(dst.G, src.G), Burn(dst.B, src.B), dst.A),
+            BlendMode.HardLight => new Color(Ovl(src.R, dst.R), Ovl(src.G, dst.G), Ovl(src.B, dst.B), dst.A),
+            BlendMode.Difference => new Color(
+                (byte)Math.Abs(dst.R - src.R),
+                (byte)Math.Abs(dst.G - src.G),
+                (byte)Math.Abs(dst.B - src.B),
+                dst.A
+            ),
+            BlendMode.Color => SetLum(src, Lum(dst), dst.A),
+            BlendMode.Luminosity => SetLum(dst, Lum(src), dst.A),
             _ => src,
         };
+    }
+
+    private static byte Dodge(byte a, byte b) =>
+        a == 0 ? (byte)0 : b == 255 ? (byte)255 : (byte)Math.Min(255, a * 255 / (255 - b));
+
+    private static byte Burn(byte a, byte b) =>
+        a == 255 ? (byte)255 : b == 0 ? (byte)0 : (byte)(255 - Math.Min(255, (255 - a) * 255 / b));
+
+    private static float Lum(Color c) => (0.3f * c.R + 0.59f * c.G + 0.11f * c.B) / 255f;
+
+    // PDF / Photoshop non-separable SetLum with gamut clipping.
+    private static Color SetLum(Color c, float targetLum, byte alpha)
+    {
+        var r = c.R / 255f;
+        var g = c.G / 255f;
+        var b = c.B / 255f;
+        var d = targetLum - (0.3f * r + 0.59f * g + 0.11f * b);
+        r += d;
+        g += d;
+        b += d;
+
+        var l = 0.3f * r + 0.59f * g + 0.11f * b;
+        var n = MathF.Min(r, MathF.Min(g, b));
+        var x = MathF.Max(r, MathF.Max(g, b));
+        if (n < 0f && l != n)
+        {
+            var s = l / (l - n);
+            r = l + (r - l) * s;
+            g = l + (g - l) * s;
+            b = l + (b - l) * s;
+        }
+        if (x > 1f && x != l)
+        {
+            var s = (1f - l) / (x - l);
+            r = l + (r - l) * s;
+            g = l + (g - l) * s;
+            b = l + (b - l) * s;
+        }
+
+        return new Color(
+            (byte)Math.Clamp((int)(r * 255f + 0.5f), 0, 255),
+            (byte)Math.Clamp((int)(g * 255f + 0.5f), 0, 255),
+            (byte)Math.Clamp((int)(b * 255f + 0.5f), 0, 255),
+            alpha
+        );
     }
 
     private static Color Multiply(Color a, Color b) =>

@@ -45,4 +45,49 @@ public enum BlendMode
     /// Soft light (gentler contrast).
     /// </summary>
     SoftLight,
+
+    /// <summary>
+    /// Lighten (per-channel maximum).
+    /// </summary>
+    Lighten,
+
+    /// <summary>
+    /// Darken (per-channel minimum).
+    /// </summary>
+    Darken,
+
+    /// <summary>
+    /// Linear Dodge / Add (clamped sum).
+    /// </summary>
+    Add,
+
+    /// <summary>
+    /// Color Dodge (brightens base to reflect blend).
+    /// </summary>
+    ColorDodge,
+
+    /// <summary>
+    /// Color Burn (darkens base to reflect blend).
+    /// </summary>
+    ColorBurn,
+
+    /// <summary>
+    /// Hard Light (Overlay driven by blend luminance).
+    /// </summary>
+    HardLight,
+
+    /// <summary>
+    /// Difference (absolute channel difference).
+    /// </summary>
+    Difference,
+
+    /// <summary>
+    /// Color (preserves base luminance, adopts blend hue and saturation).
+    /// </summary>
+    Color,
+
+    /// <summary>
+    /// Luminosity (preserves base hue and saturation, adopts blend luminance).
+    /// </summary>
+    Luminosity,
 }
