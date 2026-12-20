@@ -36,7 +36,7 @@ public sealed class FilmGrain(
     float size = 1.25f,
     float colorAmount = 0.12f,
     int? seed = null
-    ) : IFilter
+    ) : IFilter, IFilterInfo
 {
 
     /// <summary>Gets the overall strength (0–1).</summary>
@@ -50,6 +50,15 @@ public sealed class FilmGrain(
 
     /// <summary>Gets the optional seed.</summary>
     public int? Seed { get; } = seed;
+
+    /// <inheritdoc />
+    public bool ChangesSize => false;
+
+    /// <inheritdoc />
+    public bool IsDeterministic => Seed.HasValue;
+
+    /// <inheritdoc />
+    public bool UsesSeed => true;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)

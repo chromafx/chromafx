@@ -31,11 +31,23 @@ public static class ImageExtensions
         this Image image,
         Action<IImageProcessingContext> operation,
         Rectangle targetLocation = default
+    ) => Mutate(image, operation, CancellationToken.None, targetLocation);
+
+    /// <summary>
+    /// Mutates the image in place using the processing context, checking <paramref name="cancellationToken"/>
+    /// before each operation.
+    /// </summary>
+    public static Image Mutate(
+        this Image image,
+        Action<IImageProcessingContext> operation,
+        CancellationToken cancellationToken,
+        Rectangle targetLocation = default
     )
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(operation);
-        var context = new ImageProcessingContext(image, targetLocation);
+        cancellationToken.ThrowIfCancellationRequested();
+        var context = new ImageProcessingContext(image, targetLocation, cancellationToken);
         operation(context);
         return image;
     }
@@ -43,11 +55,23 @@ public static class ImageExtensions
     /// <summary>
     /// Creates a deep copy of the image and optionally mutates the copy.
     /// </summary>
-    public static Image Clone(this Image image, Action<IImageProcessingContext> operation)
+    public static Image Clone(this Image image, Action<IImageProcessingContext> operation) =>
+        Clone(image, operation, CancellationToken.None);
+
+    /// <summary>
+    /// Creates a deep copy of the image and mutates the copy, checking <paramref name="cancellationToken"/>
+    /// before each operation.
+    /// </summary>
+    public static Image Clone(
+        this Image image,
+        Action<IImageProcessingContext> operation,
+        CancellationToken cancellationToken
+    )
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(operation);
+        cancellationToken.ThrowIfCancellationRequested();
         var copy = image.Clone();
-        return copy.Mutate(operation);
+        return copy.Mutate(operation, cancellationToken);
     }
 }

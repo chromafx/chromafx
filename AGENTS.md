@@ -62,7 +62,8 @@ Tests use **Microsoft Testing Platform** (`global.json` `test.runner` + xunit.v3
 7. **Regenerate goldens carefully** — copy failing output from `TestOutput/` into `ExpectedResults/` only after confirming the code change is correct. CI runs on **Ubuntu**; resampling/affine FP can still differ across OS/CPU. Default `AdaptiveEqualize` uses integer CDF (cross-platform). Do **not** refresh goldens for bit-identical refactors — leave the Ubuntu-proven BMPs. Prefer regenerating intentional visual changes on Linux, or fix from CI `TestOutput` artifacts rather than trusting a macOS-only refresh for floaty filters.
 8. **Quantization / dither** — Core owns the shared octree and Bayer tables. Processing `Quantize` ordered dither uses `OrderedDither.QuantizeBiasScale` (~±32 at strength 1); Retro uses `OrderedDither.RetroBiasScale` with rounding (~±127.5). Do not unify those scales without intentional golden regen. Keep layering: IO and Processing both depend only on Core (no IO↔Processing).
 9. **PNG roundtrips** — compare decoded pixels (`CheckDecodedPngCorrect`), not encoded bytes. Prefer the same for JPEG/GIF if changing those tests.
-10. **Copyright headers (Apache 2.0)** —
+10. **Seeded filters** — every filter using randomness must accept `int? seed = null` and produce deterministic output across runs and threads when `seed` is provided.
+11. **Copyright headers (Apache 2.0)** —
    - **JaCraig / Structure.Sketching originals** (including files that lacked a notice): keep `Copyright 2017–2020 JaCraig` and use `Modifications Copyright 2023–2026 Ho Tzin Mein`. Never strip JaCraig.
    - **New files** authored for ChromaFx: `Copyright YYYY Ho Tzin Mein` only (use a year range if the file spans years).
    - Keep the full Apache license block; do not rewrite years on untouched files.

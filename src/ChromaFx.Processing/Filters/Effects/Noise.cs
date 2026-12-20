@@ -29,13 +29,28 @@ namespace ChromaFx.Processing.Filters.Effects;
 /// Initializes a new instance of the <see cref="Noise"/> class.
 /// </remarks>
 /// <param name="amount">The amount of potential randomization (0 to 1).</param>
-public class Noise(byte amount) : IFilter
+/// <param name="seed">Optional seed; when specified, output is deterministic.</param>
+public class Noise(byte amount, int? seed = null) : IFilter, IFilterInfo
 {
     /// <summary>
     /// Gets or sets the amount.
     /// </summary>
     /// <value>The amount.</value>
     public byte Amount { get; set; } = amount;
+
+    /// <summary>
+    /// Gets the optional seed for deterministic output.
+    /// </summary>
+    public int? Seed { get; } = seed;
+
+    /// <inheritdoc />
+    public bool ChangesSize => false;
+
+    /// <inheritdoc />
+    public bool IsDeterministic => Seed.HasValue;
+
+    /// <inheritdoc />
+    public bool UsesSeed => true;
 
     /// <summary>
     /// Applies the filter to the specified image.
@@ -46,6 +61,7 @@ public class Noise(byte amount) : IFilter
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         targetLocation = targetLocation.Normalize(image);
+        var seed = Seed;
 
         Parallel.For(
             targetLocation.MinY,
@@ -53,12 +69,22 @@ public class Noise(byte amount) : IFilter
             y =>
             {
                 var row = image.GetRowSpan(y);
+                var rng = seed.HasValue ? new System.Random(unchecked(seed.Value * 397 ^ y)) : null;
                 for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                 {
                     ref var pixel = ref row[x];
-                    var r = pixel.R + Random.ThreadSafeNext(-Amount, Amount);
-                    var g = pixel.G + Random.ThreadSafeNext(-Amount, Amount);
-                    var b = pixel.B + Random.ThreadSafeNext(-Amount, Amount);
+                    var dr = rng is not null
+                        ? rng.Next(-Amount, Amount)
+                        : Random.ThreadSafeNext(-Amount, Amount);
+                    var dg = rng is not null
+                        ? rng.Next(-Amount, Amount)
+                        : Random.ThreadSafeNext(-Amount, Amount);
+                    var db = rng is not null
+                        ? rng.Next(-Amount, Amount)
+                        : Random.ThreadSafeNext(-Amount, Amount);
+                    var r = pixel.R + dr;
+                    var g = pixel.G + dg;
+                    var b = pixel.B + db;
 
                     pixel.R = r.ToByte();
                     pixel.G = g.ToByte();

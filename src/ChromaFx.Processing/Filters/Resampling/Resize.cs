@@ -33,8 +33,16 @@ namespace ChromaFx.Processing.Filters.Resampling;
 /// <param name="height">The new height.</param>
 /// <param name="width">The new width.</param>
 /// <param name="filter">The filter.</param>
-public class Resize(int width, int height, ResamplingFilter filter) : IFilter
+public class Resize(int width, int height, ResamplingFilter filter) : IFilter, IFilterInfo
 {
+    /// <inheritdoc />
+    public bool ChangesSize => true;
+
+    /// <inheritdoc />
+    public bool IsDeterministic => true;
+
+    /// <inheritdoc />
+    public bool UsesSeed => false;
     /// <summary>
     /// Gets or sets the resampling kernel (created from the constructor enum).
     /// </summary>

@@ -28,15 +28,20 @@ using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Processing;
 
-internal sealed class ImageProcessingContext(Image image, Rectangle region)
-    : IImageProcessingContext
+internal sealed class ImageProcessingContext(
+    Image image,
+    Rectangle region,
+    CancellationToken cancellationToken = default
+) : IImageProcessingContext
 {
     private readonly Rectangle _region = region;
+    private readonly CancellationToken _cancellationToken = cancellationToken;
 
     public Image Image { get; } = image;
 
     public IImageProcessingContext Apply(IFilter filter, Rectangle targetLocation = default)
     {
+        _cancellationToken.ThrowIfCancellationRequested();
         var loc = targetLocation == default ? _region : targetLocation;
         filter.Apply(Image, loc);
         return this;

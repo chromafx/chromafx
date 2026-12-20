@@ -28,13 +28,28 @@ namespace ChromaFx.Processing.Filters.Effects;
 /// Initializes a new instance of the <see cref="Jitter"/> class.
 /// </remarks>
 /// <param name="amount">The amount of potential randomization.</param>
-public class Jitter(int amount) : IFilter
+/// <param name="seed">Optional seed; when specified, output is deterministic.</param>
+public class Jitter(int amount, int? seed = null) : IFilter, IFilterInfo
 {
     /// <summary>
     /// Gets or sets the amount.
     /// </summary>
     /// <value>The amount.</value>
     public int Amount { get; set; } = amount;
+
+    /// <summary>
+    /// Gets the optional seed for deterministic output.
+    /// </summary>
+    public int? Seed { get; } = seed;
+
+    /// <inheritdoc />
+    public bool ChangesSize => false;
+
+    /// <inheritdoc />
+    public bool IsDeterministic => Seed.HasValue;
+
+    /// <inheritdoc />
+    public bool UsesSeed => true;
 
     /// <summary>
     /// Applies the filter to the specified image.
@@ -49,6 +64,7 @@ public class Jitter(int amount) : IFilter
 
         targetLocation = targetLocation.Normalize(image);
         var source = FilterBufferPool.RentTightCopy(image);
+        var seed = Seed;
         try
         {
             Parallel.For(
@@ -57,10 +73,17 @@ public class Jitter(int amount) : IFilter
                 y =>
                 {
                     var destRow = image.GetRowSpan(y);
+                    var rng = seed.HasValue ? new System.Random(unchecked(seed.Value * 397 ^ y)) : null;
                     for (var x = targetLocation.Left; x < targetLocation.Right; ++x)
                     {
-                        var newX = Numerics.Random.ThreadSafeNext(-Amount, Amount) + x;
-                        var newY = Numerics.Random.ThreadSafeNext(-Amount, Amount) + y;
+                        var dx = rng is not null
+                            ? rng.Next(-Amount, Amount)
+                            : Numerics.Random.ThreadSafeNext(-Amount, Amount);
+                        var dy = rng is not null
+                            ? rng.Next(-Amount, Amount)
+                            : Numerics.Random.ThreadSafeNext(-Amount, Amount);
+                        var newX = dx + x;
+                        var newY = dy + y;
                         newX =
                             newX < targetLocation.Left ? targetLocation.Left
                             : newX >= targetLocation.Right ? targetLocation.Right - 1
