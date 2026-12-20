@@ -677,4 +677,123 @@ public static class ImageProcessingContextExtensions
         Color color2,
         float threshold
     ) => context.Apply(new Threshold(color1, color2, threshold));
+
+    /// <summary>
+    /// Applies <paramref name="filter"/> at <paramref name="amount"/> strength (0–1) by blending
+    /// the filtered result over the input image.
+    /// </summary>
+    public static IImageProcessingContext Apply(
+        this IImageProcessingContext context,
+        IFilter filter,
+        float amount,
+        Rectangle targetLocation = default
+    ) => context.Apply(new Mix(filter, amount), targetLocation);
+
+    /// <summary>
+    /// Scales the image to completely cover <paramref name="width"/>×<paramref name="height"/> while
+    /// preserving aspect ratio, then crops the excess using <paramref name="anchor"/>.
+    /// </summary>
+    public static IImageProcessingContext ResizeCover(
+        this IImageProcessingContext context,
+        int width,
+        int height,
+        ResamplingFilter filter = ResamplingFilter.Bilinear,
+        ResizeAnchor anchor = ResizeAnchor.Center
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+        var img = context.Image;
+        if (img.Width <= 0 || img.Height <= 0)
+            return context;
+
+        var scale = Math.Max((double)width / img.Width, (double)height / img.Height);
+        var scaledW = Math.Max(width, (int)Math.Round(img.Width * scale));
+        var scaledH = Math.Max(height, (int)Math.Round(img.Height * scale));
+        context.Resize(scaledW, scaledH, filter);
+
+        var x = anchor == ResizeAnchor.Center ? (scaledW - width) / 2 : 0;
+        var y = anchor == ResizeAnchor.Center ? (scaledH - height) / 2 : 0;
+        return context.Crop(new Rectangle(x, y, width, height));
+    }
+
+    /// <summary>
+    /// Fits the image inside <paramref name="width"/>×<paramref name="height"/> while preserving
+    /// aspect ratio, then pads onto a <paramref name="width"/>×<paramref name="height"/> canvas
+    /// filled with <paramref name="padColor"/>.
+    /// </summary>
+    public static IImageProcessingContext ResizePad(
+        this IImageProcessingContext context,
+        int width,
+        int height,
+        Color padColor = default,
+        ResamplingFilter filter = ResamplingFilter.Bilinear,
+        ResizeAnchor anchor = ResizeAnchor.Center
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+        var img = context.Image;
+        if (img.Width <= 0 || img.Height <= 0)
+            return context;
+
+        var (fitW, fitH) = Resize.FitWithin(img.Width, img.Height, width, height, allowUpscale: true);
+        if (fitW != img.Width || fitH != img.Height)
+            context.Resize(fitW, fitH, filter);
+
+        if (img.Width == width && img.Height == height)
+            return context;
+
+        var canvas = new Image(width, height);
+        canvas.Fill(padColor);
+        var dx = anchor == ResizeAnchor.Center ? (width - img.Width) / 2 : 0;
+        var dy = anchor == ResizeAnchor.Center ? (height - img.Height) / 2 : 0;
+        for (var y = 0; y < img.Height; y++)
+            img.GetRowSpan(y).CopyTo(canvas.GetRowSpan(dy + y).Slice(dx, img.Width));
+
+        img.ReCreate(width, height, canvas.PixelSpan.Slice(0, width * height));
+        return context;
+    }
+
+    /// <summary>
+    /// Crops the image to the largest rectangle matching <paramref name="aspectWidth"/>:<paramref name="aspectHeight"/>
+    /// using <paramref name="anchor"/>.
+    /// </summary>
+    public static IImageProcessingContext CropAspect(
+        this IImageProcessingContext context,
+        int aspectWidth,
+        int aspectHeight,
+        ResizeAnchor anchor = ResizeAnchor.Center
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspectWidth);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspectHeight);
+
+        var img = context.Image;
+        if (img.Width <= 0 || img.Height <= 0)
+            return context;
+
+        var targetAspect = (double)aspectWidth / aspectHeight;
+        var currentAspect = (double)img.Width / img.Height;
+        int cropW, cropH;
+        if (currentAspect > targetAspect)
+        {
+            cropH = img.Height;
+            cropW = Math.Clamp((int)Math.Round(cropH * targetAspect), 1, img.Width);
+        }
+        else
+        {
+            cropW = img.Width;
+            cropH = Math.Clamp((int)Math.Round(cropW / targetAspect), 1, img.Height);
+        }
+
+        var x = anchor == ResizeAnchor.Center ? (img.Width - cropW) / 2 : 0;
+        var y = anchor == ResizeAnchor.Center ? (img.Height - cropH) / 2 : 0;
+        return context.Crop(new Rectangle(x, y, cropW, cropH));
+    }
 }

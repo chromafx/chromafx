@@ -27,7 +27,12 @@ namespace ChromaFx.Retro.Filters;
 /// </summary>
 /// <param name="width">Target width (≥ 1). Default 320.</param>
 /// <param name="height">Target height (≥ 1). Default 200.</param>
-public sealed class RetroMode(int width = 320, int height = 200) : IFilter
+/// <param name="aspectMode">Aspect-ratio handling mode. Default <see cref="ResizeMode.Stretch"/>.</param>
+public sealed class RetroMode(
+    int width = 320,
+    int height = 200,
+    ResizeMode aspectMode = ResizeMode.Stretch
+) : IFilter, IFilterInfo
 {
     /// <summary>
     /// Gets the target width.
@@ -38,6 +43,20 @@ public sealed class RetroMode(int width = 320, int height = 200) : IFilter
     /// Gets the target height.
     /// </summary>
     public int Height { get; } = height;
+
+    /// <summary>
+    /// Gets the aspect-ratio handling mode.
+    /// </summary>
+    public ResizeMode AspectMode { get; } = aspectMode;
+
+    /// <inheritdoc />
+    public bool ChangesSize => true;
+
+    /// <inheritdoc />
+    public bool IsDeterministic => true;
+
+    /// <inheritdoc />
+    public bool UsesSeed => false;
 
     /// <summary>
     /// Applies nearest-neighbor resize to the whole image (partial <paramref name="targetLocation"/> is ignored).
@@ -52,7 +71,40 @@ public sealed class RetroMode(int width = 320, int height = 200) : IFilter
         if (image.Width == w && image.Height == h)
             return image;
 
-        new Resize(w, h, ResamplingFilter.NearestNeighbor).Apply(image);
+        switch (AspectMode)
+        {
+            case ResizeMode.Fit:
+            {
+                var (fw, fh) = Resize.FitWithin(image.Width, image.Height, w, h, allowUpscale: true);
+                if (fw != image.Width || fh != image.Height)
+                    new Resize(fw, fh, ResamplingFilter.NearestNeighbor).Apply(image);
+                break;
+            }
+            case ResizeMode.Cover:
+            {
+                var scale = Math.Max((double)w / image.Width, (double)h / image.Height);
+                var sw = Math.Max(w, (int)Math.Round(image.Width * scale));
+                var sh = Math.Max(h, (int)Math.Round(image.Height * scale));
+                new Resize(sw, sh, ResamplingFilter.NearestNeighbor).Apply(image);
+                var x = (sw - w) / 2;
+                var y = (sh - h) / 2;
+                new Crop().Apply(image, new Rectangle(x, y, w, h));
+                break;
+            }
+            case ResizeMode.Pad:
+            {
+                var (fw, fh) = Resize.FitWithin(image.Width, image.Height, w, h, allowUpscale: true);
+                if (fw != image.Width || fh != image.Height)
+                    new Resize(fw, fh, ResamplingFilter.NearestNeighbor).Apply(image);
+                if (image.Width != w || image.Height != h)
+                    new ResizeCanvas(w, h, ResizeAnchor.Center).Apply(image);
+                break;
+            }
+            default:
+                new Resize(w, h, ResamplingFilter.NearestNeighbor).Apply(image);
+                break;
+        }
+
         return image;
     }
 }
