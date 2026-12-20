@@ -60,6 +60,45 @@ public static class ImageSimilarity
     }
 
     /// <summary>
+    /// Alias for <see cref="Mae"/>: mean absolute per-channel RGB difference (0–255).
+    /// </summary>
+    public static double MeanAbsDiff(Image a, Image b) => Mae(a, b);
+
+    /// <summary>
+    /// Throws <see cref="InvalidOperationException"/> if <paramref name="expected"/> and
+    /// <paramref name="actual"/> differ in dimensions or exceed the specified tolerances.
+    /// </summary>
+    public static void AssertSimilar(
+        Image expected,
+        Image actual,
+        double maxMeanAbsDiff = 0.0,
+        double? maxMeanCie76 = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(actual);
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            throw new InvalidOperationException(
+                $"Image dimensions differ: expected {expected.Width}×{expected.Height}, actual {actual.Width}×{actual.Height}."
+            );
+
+        var mae = Mae(expected, actual);
+        if (mae > maxMeanAbsDiff)
+            throw new InvalidOperationException(
+                $"Images differ: MeanAbsDiff {mae:F4} exceeds tolerance {maxMeanAbsDiff:F4}."
+            );
+
+        if (maxMeanCie76.HasValue)
+        {
+            var de = ColorDifference.MeanCie76(expected, actual);
+            if (de > maxMeanCie76.Value)
+                throw new InvalidOperationException(
+                    $"Images differ: MeanCie76 {de:F4} exceeds tolerance {maxMeanCie76.Value:F4}."
+                );
+        }
+    }
+
+    /// <summary>
     /// Peak signal-to-noise ratio for peak 255. Returns <see cref="double.PositiveInfinity"/> when MSE is 0.
     /// </summary>
     public static double Psnr(Image a, Image b)

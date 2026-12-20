@@ -22,6 +22,7 @@ namespace ChromaFx.Core;
 /// Bounds applied while decoding untrusted image bytes. Use <see cref="Push"/> (or
 /// <see cref="Image.Load(string, DecodeLimits)"/> overloads) for a per-call override;
 /// otherwise codecs use <see cref="Default"/>.
+/// <para><c>new DecodeLimits()</c> starts from <see cref="SafeDefault"/>; use <see cref="With"/> to derive modified copies.</para>
 /// </summary>
 public sealed class DecodeLimits
 {
@@ -91,6 +92,31 @@ public sealed class DecodeLimits
 
     /// <summary>Maximum JPEG SOS (scan) segments per image.</summary>
     public int MaxJpegScans { get; init; } = DefaultMaxJpegScans;
+
+    /// <summary>
+    /// Returns a copy of these limits with any non-null arguments overridden.
+    /// </summary>
+    public DecodeLimits With(
+        long? maxPixels = null,
+        long? maxTotalPixels = null,
+        int? maxWidth = null,
+        int? maxHeight = null,
+        long? maxInputBytes = null,
+        int? maxChunkBytes = null,
+        int? maxFrames = null,
+        int? maxJpegScans = null
+    ) =>
+        new()
+        {
+            MaxPixels = maxPixels ?? MaxPixels,
+            MaxTotalPixels = maxTotalPixels ?? MaxTotalPixels,
+            MaxWidth = maxWidth ?? MaxWidth,
+            MaxHeight = maxHeight ?? MaxHeight,
+            MaxInputBytes = maxInputBytes ?? MaxInputBytes,
+            MaxChunkBytes = maxChunkBytes ?? MaxChunkBytes,
+            MaxFrames = maxFrames ?? MaxFrames,
+            MaxJpegScans = maxJpegScans ?? MaxJpegScans,
+        };
 
     /// <summary>
     /// Sets ambient limits for the duration of the returned scope (async-flow aware).
