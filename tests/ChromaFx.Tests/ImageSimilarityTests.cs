@@ -93,6 +93,17 @@ public class ImageSimilarityTests
         Assert.Equal(1.0, ImageSimilarity.Ssim(a, a), 9);
     }
 
+    [Fact]
+    public void AssertSimilar_PassesWithinToleranceAndThrowsWhenExceeded()
+    {
+        var a = Solid(16, 16, new Color(10, 20, 30, 255));
+        var b = Solid(16, 16, new Color(245, 235, 225, 255));
+        ImageSimilarity.AssertSimilar(a, a, maxMeanAbsDiff: 0.0);
+        Assert.Throws<InvalidOperationException>(() =>
+            ImageSimilarity.AssertSimilar(a, b, maxMeanAbsDiff: 1.0)
+        );
+    }
+
     private static Image Gradient(int w, int h, int offset = 0)
     {
         var data = new Color[w * h];

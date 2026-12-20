@@ -64,6 +64,27 @@ public class NoiseJitterFilters
         }
     }
 
+    [Fact]
+    public void Jitter_WithSeed_IsDeterministic()
+    {
+        var a = Solid(120, 80, 40, 32, 24);
+        a.GetRowSpan(12)[16] = new Color(255, 0, 0);
+        var b = a.Clone();
+        new Jitter(4, seed: 42).Apply(a);
+        new Jitter(4, seed: 42).Apply(b);
+        ImageSimilarity.AssertSimilar(a, b, maxMeanAbsDiff: 0.0);
+    }
+
+    [Fact]
+    public void Noise_WithSeed_IsDeterministic()
+    {
+        var a = Solid(120, 80, 40, 32, 24);
+        var b = a.Clone();
+        new Noise(25, seed: 99).Apply(a);
+        new Noise(25, seed: 99).Apply(b);
+        ImageSimilarity.AssertSimilar(a, b, maxMeanAbsDiff: 0.0);
+    }
+
     private static Image Solid(byte r, byte g, byte b, int w, int h)
     {
         var pixels = new Color[w * h];

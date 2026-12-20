@@ -31,4 +31,11 @@ public class QuantizeFilters : FilterTestBaseClass
     {
         CheckCorrect(name, filter, target);
     }
+
+    [Fact]
+    public void Quantizers_ExposeDitherStrength()
+    {
+        Assert.Equal(0.75f, new Quantize(16, DitherMethod.Bayer4x4, 0.75f).DitherStrength);
+        Assert.Equal(0.4f, new ChromaFx.Retro.Filters.WebSafeQuantize(strength: 0.4f).DitherStrength);
+    }
 }

@@ -181,4 +181,14 @@ public class ColorMatrixFilters : FilterTestBaseClass
     {
         CheckCorrect(name, filter, target);
     }
+
+    [Fact]
+    public void Kodachrome_StrengthZero_IsIdentity()
+    {
+        var src = new Image(16, 16);
+        src.Fill(new Color(120, 160, 200, 255));
+        var dst = src.Clone();
+        new Kodachrome(0f).Apply(dst);
+        ImageSimilarity.AssertSimilar(src, dst, maxMeanAbsDiff: 0.0);
+    }
 }

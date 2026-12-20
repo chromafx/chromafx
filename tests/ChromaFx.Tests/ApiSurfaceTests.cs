@@ -17,6 +17,7 @@
 using System.Text;
 using ChromaFx.Core.Exceptions;
 using ChromaFx.Native;
+using ChromaFx.Processing.Filters.Effects;
 using ChromaFx.Processing.Filters.Resampling;
 using Xunit;
 
@@ -409,5 +410,61 @@ public class ApiSurfaceTests
             EncodeCalls++;
             writer.Write(Encoding.ASCII.GetBytes("WEBPSTUB"));
         }
+    }
+
+    [Fact]
+    public void DecodeLimits_With_OverridesSelectedFields()
+    {
+        var limits = DecodeLimits.SafeDefault.With(maxPixels: 128_000_000);
+        Assert.Equal(128_000_000, limits.MaxPixels);
+        Assert.Equal(DecodeLimits.SafeDefault.MaxInputBytes, limits.MaxInputBytes);
+    }
+
+    [Fact]
+    public void ResizeHelpers_CoverPadCropAspect()
+    {
+        var src = new Image(80, 40);
+        src.Fill(new Color(100, 150, 200, 255));
+
+        var covered = src.Clone(ctx => ctx.ResizeCover(40, 40), TestContext.Current.CancellationToken);
+        Assert.Equal(40, covered.Width);
+        Assert.Equal(40, covered.Height);
+
+        var padded = src.Clone(ctx => ctx.ResizePad(40, 40, Color.Black), TestContext.Current.CancellationToken);
+        Assert.Equal(40, padded.Width);
+        Assert.Equal(40, padded.Height);
+        Assert.Equal(Color.Black, padded.GetRowSpan(0)[0]);
+
+        var cropped = src.Clone(ctx => ctx.CropAspect(1, 1), TestContext.Current.CancellationToken);
+        Assert.Equal(40, cropped.Width);
+        Assert.Equal(40, cropped.Height);
+    }
+
+    [Fact]
+    public void FilterInfo_ReportsMetadata()
+    {
+        IFilterInfo jitterUnseeded = new Jitter(2);
+        Assert.False(jitterUnseeded.ChangesSize);
+        Assert.False(jitterUnseeded.IsDeterministic);
+        Assert.True(jitterUnseeded.UsesSeed);
+
+        IFilterInfo jitterSeeded = new Jitter(2, seed: 1);
+        Assert.True(jitterSeeded.IsDeterministic);
+
+        IFilterInfo resize = new Resize(10, 10, ResamplingFilter.Bilinear);
+        Assert.True(resize.ChangesSize);
+        Assert.True(resize.IsDeterministic);
+        Assert.False(resize.UsesSeed);
+    }
+
+    [Fact]
+    public void Clone_WithCanceledToken_Throws()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var src = new Image(16, 16);
+        Assert.Throws<OperationCanceledException>(() =>
+            src.Clone(ctx => ctx.Invert(), cts.Token)
+        );
     }
 }

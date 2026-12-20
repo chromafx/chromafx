@@ -1,4 +1,5 @@
 using ChromaFx.Core.Quantization;
+using ChromaFx.Processing.Filters.Resampling;
 using ChromaFx.Retro;
 using ChromaFx.Retro.Filters;
 using ChromaFx.Tests.BaseClasses;
@@ -1059,5 +1060,37 @@ public class PlasmaFireSyntheticTests
         for (var x = 0; x < 48; x++)
             max = Math.Max(max, image.GetRowSpan(y)[x].B);
         Assert.True(max > 10);
+    }
+
+    [Fact]
+    public void CcdBloom_SoftKneeAndRelativeRadius_RunsCleanly()
+    {
+        var image = new Image(32, 32);
+        image.Fill(new Color(240, 240, 240, 255));
+        new CcdBloom(threshold: 0.85f, radius: 4, strength: 0.5f, knee: 0.1f, relativeRadius: 0.1f).Apply(image);
+        Assert.Equal(32, image.Width);
+        Assert.Equal(32, image.Height);
+    }
+
+    [Fact]
+    public void RetroMode_AspectModes_ProduceExpectedDimensions()
+    {
+        var src = new Image(80, 40); // 2:1
+        src.Fill(new Color(100, 150, 200, 255));
+
+        var fit = src.Clone();
+        new RetroMode(40, 40, ResizeMode.Fit).Apply(fit);
+        Assert.Equal(40, fit.Width);
+        Assert.Equal(20, fit.Height);
+
+        var cover = src.Clone();
+        new RetroMode(40, 40, ResizeMode.Cover).Apply(cover);
+        Assert.Equal(40, cover.Width);
+        Assert.Equal(40, cover.Height);
+
+        var pad = src.Clone();
+        new RetroMode(40, 40, ResizeMode.Pad).Apply(pad);
+        Assert.Equal(40, pad.Width);
+        Assert.Equal(40, pad.Height);
     }
 }
