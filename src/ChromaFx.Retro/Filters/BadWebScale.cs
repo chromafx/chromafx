@@ -59,7 +59,13 @@ public sealed class BadWebScale(
     /// <summary>
     /// Gets the dither strength for the optional web-safe pass.
     /// </summary>
-    public float Strength { get; } = strength;
+    public float DitherStrength { get; } = strength;
+
+    /// <summary>
+    /// Gets the dither strength for the optional web-safe pass.
+    /// </summary>
+    [Obsolete("Use DitherStrength instead.")]
+    public float Strength => DitherStrength;
 
     /// <summary>
     /// Applies bad-web scaling to the whole image (partial <paramref name="targetLocation"/> is ignored).

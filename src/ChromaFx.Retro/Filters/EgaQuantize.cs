@@ -50,13 +50,17 @@ public sealed class EgaQuantize(
     public OrderedDitherMethod Dither { get; } = dither;
 
     /// <summary>Gets the dither strength.</summary>
-    public float Strength { get; } = strength;
+    public float DitherStrength { get; } = strength;
+
+    /// <summary>Gets the dither strength.</summary>
+    [Obsolete("Use DitherStrength instead.")]
+    public float Strength => DitherStrength;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
         if (Mode == EgaPaletteMode.Full64)
-            return ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, Strength);
+            return ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, DitherStrength);
 
         return ApplyAdaptive16(image, targetLocation);
     }

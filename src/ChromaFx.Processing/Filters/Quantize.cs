@@ -42,7 +42,11 @@ public sealed class Quantize(
     public DitherMethod Dither { get; } = dither;
 
     /// <summary>Gets ordered-dither strength.</summary>
-    public float Strength { get; } = strength;
+    public float DitherStrength { get; } = strength;
+
+    /// <summary>Gets ordered-dither strength.</summary>
+    [Obsolete("Use DitherStrength instead.")]
+    public float Strength => DitherStrength;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
@@ -120,7 +124,7 @@ public sealed class Quantize(
         List<Color> palette
     )
     {
-        var amount = Math.Clamp(Strength, 0f, 1f);
+        var amount = Math.Clamp(DitherStrength, 0f, 1f);
         var ordered =
             Dither == DitherMethod.Bayer8x8
                 ? OrderedDitherMethod.Bayer8x8

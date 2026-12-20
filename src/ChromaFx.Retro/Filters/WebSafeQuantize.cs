@@ -40,11 +40,15 @@ public sealed class WebSafeQuantize(
     public OrderedDitherMethod Dither { get; } = dither;
 
     /// <summary>Gets the dither strength.</summary>
-    public float Strength { get; } = strength;
+    public float DitherStrength { get; } = strength;
+
+    /// <summary>Gets the dither strength.</summary>
+    [Obsolete("Use DitherStrength instead.")]
+    public float Strength => DitherStrength;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default) =>
-        ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, Strength);
+        ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, DitherStrength);
 
     /// <summary>Maps a single channel to the nearest web-safe level.</summary>
     internal static byte SnapChannel(byte value) => Lut[value];

@@ -96,7 +96,11 @@ public sealed class CgaQuantize(
     public OrderedDitherMethod Dither { get; } = dither;
 
     /// <summary>Gets the dither strength.</summary>
-    public float Strength { get; } = strength;
+    public float DitherStrength { get; } = strength;
+
+    /// <summary>Gets the dither strength.</summary>
+    [Obsolete("Use DitherStrength instead.")]
+    public float Strength => DitherStrength;
 
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
@@ -104,7 +108,7 @@ public sealed class CgaQuantize(
         targetLocation = targetLocation.Normalize(image);
         var palette = _palette;
         var method = Dither;
-        var amount = Strength;
+        var amount = DitherStrength;
         var useDither = method != OrderedDitherMethod.None && amount != 0f;
         var biases = useDither
             ? OrderedDither.BuildBiasTable(method, amount, OrderedDither.RetroBiasScale, round: true)
