@@ -640,14 +640,21 @@ internal class StartOfScan : SegmentBase
                         * myy
                         * startOfFrameSegment.Components[compIndex].HorizontalSamplingFactor
                         * startOfFrameSegment.Components[compIndex].VerticalSamplingFactor;
-                    // Cap total progressive blocks across components (not per-component).
-                    var maxBlocks = DecodeLimits.Current.MaxPixels / 64;
+                    // Cap total progressive blocks across components: allow up to MaxPixels / 64 per component.
+                    var componentCount = Math.Max(1, startOfFrameSegment.Components.Length);
+                    var maxBlocksPerComponent = DecodeLimits.Current.MaxPixels / 64;
+                    var maxBlocks =
+                        maxBlocksPerComponent > long.MaxValue / componentCount
+                            ? long.MaxValue
+                            : maxBlocksPerComponent * componentCount;
                     if (
                         blockCount < 0
                         || blockCount > maxBlocks
                         || _progressiveBlockTotal > maxBlocks - blockCount
                     )
-                        throw new ImageException("JPEG progressive coefficient storage is too large.");
+                        throw new ImageException(
+                            $"JPEG progressive coefficient storage exceeds DecodeLimits.MaxPixels ({DecodeLimits.Current.MaxPixels})."
+                        );
                     _progressiveBlockTotal += blockCount;
                     var count = (int)blockCount;
                     var slab = new int[checked(count * Block.BlockSize)];
