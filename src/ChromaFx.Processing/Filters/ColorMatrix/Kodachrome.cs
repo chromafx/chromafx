@@ -23,40 +23,58 @@ namespace ChromaFx.Processing.Filters.ColorMatrix;
 /// Kodachrome color matrix
 /// </summary>
 /// <seealso cref="MatrixFilterBase" />
-public class Kodachrome : MatrixFilterBase
+/// <param name="strength">Effect strength (0–1). Default 1 reproduces the full matrix.</param>
+public class Kodachrome(float strength = 1f) : MatrixFilterBase
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Kodachrome"/> class at full strength.
+    /// </summary>
+    public Kodachrome() : this(1f) { }
+
+    /// <summary>
+    /// Gets the effect strength (0–1).
+    /// </summary>
+    public float Strength { get; } = Math.Clamp(strength, 0f, 1f);
+
     /// <summary>
     /// Gets the matrix.
     /// </summary>
     /// <value>
     /// The matrix.
     /// </value>
-    public override Matrix5x5 Matrix =>
-        new(
-            0.6997023f,
-            0f,
-            0f,
-            0f,
-            0f,
-            0f,
-            0.4609577f,
-            0f,
-            0f,
-            0f,
-            0f,
-            0f,
-            0.397218f,
-            0f,
-            0f,
-            0f,
-            0f,
-            0f,
-            1f,
-            0f,
-            0.005f,
-            -0.005f,
-            0.005f,
-            0f,
-            1f
-        );
+    public override Matrix5x5 Matrix
+    {
+        get
+        {
+            var s = Strength;
+            var inv = 1f - s;
+            return new(
+                inv + s * 0.6997023f,
+                0f,
+                0f,
+                0f,
+                0f,
+                0f,
+                inv + s * 0.4609577f,
+                0f,
+                0f,
+                0f,
+                0f,
+                0f,
+                inv + s * 0.397218f,
+                0f,
+                0f,
+                0f,
+                0f,
+                0f,
+                1f,
+                0f,
+                s * 0.005f,
+                s * -0.005f,
+                s * 0.005f,
+                0f,
+                1f
+            );
+        }
+    }
 }

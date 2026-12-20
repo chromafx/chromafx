@@ -35,8 +35,19 @@ namespace ChromaFx.Retro.Filters;
 /// <param name="strength">
 /// Bloom / clip intensity (0–1). Default 0.65.
 /// </param>
-public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float strength = 0.65f)
-    : IFilter
+/// <param name="knee">
+/// Optional soft-knee width (0–1). When 0 (default), uses the original hard threshold.
+/// </param>
+/// <param name="relativeRadius">
+/// Optional bloom radius as a fraction of the image's longer edge (0–1). When 0 (default), uses <paramref name="radius"/>.
+/// </param>
+public sealed class CcdBloom(
+    float threshold = 0.85f,
+    int radius = 12,
+    float strength = 0.65f,
+    float knee = 0f,
+    float relativeRadius = 0f
+) : IFilter
 {
     /// <summary>
     /// Gets the luma threshold for bloom sources.
@@ -53,6 +64,16 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
     /// </summary>
     public float Strength { get; } = strength;
 
+    /// <summary>
+    /// Gets the optional soft-knee width (0–1).
+    /// </summary>
+    public float Knee { get; } = knee;
+
+    /// <summary>
+    /// Gets the optional relative radius as a fraction of the longer image edge (0–1).
+    /// </summary>
+    public float RelativeRadius { get; } = relativeRadius;
+
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
@@ -63,12 +84,17 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
         if (amount <= 0f)
             return image;
 
-        var rad = Math.Clamp(Radius, 1, 64);
-        var thresh = Math.Clamp(Threshold, 0f, 1f);
-        targetLocation = targetLocation.Normalize(image);
-
         var w = image.Width;
         var h = image.Height;
+        var relRad = Math.Clamp(RelativeRadius, 0f, 1f);
+        var rad =
+            relRad > 0f
+                ? Math.Clamp((int)MathF.Round(Math.Max(w, h) * relRad), 1, 256)
+                : Math.Clamp(Radius, 1, 64);
+        var thresh = Math.Clamp(Threshold, 0f, 1f);
+        var softKnee = Math.Clamp(Knee, 0f, 1f);
+        targetLocation = targetLocation.Normalize(image);
+
         var pixelCount = w * h;
         var bloom = ArrayPool<float>.Shared.Rent(pixelCount);
         Array.Clear(bloom, 0, pixelCount);
@@ -83,16 +109,15 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
                 {
                     var p = row[x];
                     var luma = (0.299f * p.R + 0.587f * p.G + 0.114f * p.B) / 255f;
-                    var excess = luma - thresh;
-                    if (excess <= 0f)
+                    var energy = ComputeEnergy(luma, thresh, softKnee);
+                    if (energy <= 0f)
                         continue;
 
-                    var energy = excess / Math.Max(1e-6f, 1f - thresh);
                     SpreadCross(bloom, w, h, x, y, rad, energy);
                 }
             }
 
-            // Pass 2: harsh clip on bright pixels + add streak (partial target supported).
+            // Pass 2: clip on bright pixels + add streak (partial target supported).
             Parallel.For(
                 targetLocation.MinY,
                 targetLocation.MaxY,
@@ -107,10 +132,11 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
                         var g = (float)p.G;
                         var b = (float)p.B;
 
-                        // Push near-whites toward hard clip.
-                        if (luma > thresh)
+                        // Push near-whites toward clip (soft knee rolls off gently when enabled).
+                        var energy = ComputeEnergy(luma, thresh, softKnee);
+                        if (energy > 0f)
                         {
-                            var clipT = amount * ((luma - thresh) / Math.Max(1e-6f, 1f - thresh));
+                            var clipT = amount * energy;
                             r = r + (255f - r) * clipT;
                             g = g + (255f - g) * clipT;
                             b = b + (255f - b) * clipT;
@@ -135,6 +161,28 @@ public sealed class CcdBloom(float threshold = 0.85f, int radius = 12, float str
         }
 
         return image;
+    }
+
+    private static float ComputeEnergy(float luma, float thresh, float softKnee)
+    {
+        if (softKnee <= 0f)
+        {
+            var excess = luma - thresh;
+            return excess <= 0f ? 0f : excess / Math.Max(1e-6f, 1f - thresh);
+        }
+
+        var lo = Math.Max(0f, thresh - softKnee);
+        if (luma <= lo)
+            return 0f;
+        var hi = Math.Min(1f, thresh + softKnee);
+        if (luma < hi)
+        {
+            var t = (luma - lo) / Math.Max(1e-6f, hi - lo);
+            // Smooth quadratic ramp inside the knee, scaled to avoid flooding highlights.
+            return 0.5f * t * t * ((hi - thresh) / Math.Max(1e-6f, 1f - thresh));
+        }
+
+        return (luma - thresh) / Math.Max(1e-6f, 1f - thresh);
     }
 
     private static void SpreadCross(

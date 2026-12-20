@@ -32,7 +32,20 @@ namespace ChromaFx.Processing.Filters.Overlays;
 /// <param name="color">The vignette color.</param>
 /// <param name="xRadius">The x radius (between 0 and 1).</param>
 /// <param name="yRadius">The y radius (between 0 and 1).</param>
-public class Vignette(Color color, float xRadius, float yRadius) : IFilter
+/// <param name="innerRadius">
+/// Optional inner radius (0–1 fraction of outer radius) inside which pixels are untouched.
+/// Default 0 reproduces the original curve.
+/// </param>
+/// <param name="centerX">Normalized horizontal center (0–1). Default 0.5.</param>
+/// <param name="centerY">Normalized vertical center (0–1). Default 0.5.</param>
+public class Vignette(
+    Color color,
+    float xRadius,
+    float yRadius,
+    float innerRadius = 0f,
+    float centerX = 0.5f,
+    float centerY = 0.5f
+) : IFilter
 {
     /// <summary>
     /// Gets or sets the color.
@@ -53,6 +66,21 @@ public class Vignette(Color color, float xRadius, float yRadius) : IFilter
     public float YRadius { get; } = yRadius > 0 ? yRadius : 0.5f;
 
     /// <summary>
+    /// Gets the inner radius (0–1 fraction of outer radius) inside which pixels are untouched.
+    /// </summary>
+    public float InnerRadius { get; } = Math.Clamp(innerRadius, 0f, 1f);
+
+    /// <summary>
+    /// Gets the normalized horizontal center (0–1).
+    /// </summary>
+    public float CenterX { get; } = centerX;
+
+    /// <summary>
+    /// Gets the normalized vertical center (0–1).
+    /// </summary>
+    public float CenterY { get; } = centerY;
+
+    /// <summary>
     /// Applies the specified image.
     /// </summary>
     /// <param name="image">The image.</param>
@@ -64,9 +92,10 @@ public class Vignette(Color color, float xRadius, float yRadius) : IFilter
         var tempX = XRadius * image.Width;
         var tempY = YRadius * image.Height;
         var maxDistance = MathF.Sqrt(tempX * tempX + tempY * tempY);
-        var center = image.Center;
-        var cx = center.X;
-        var cy = center.Y;
+        var useDefaultCenter = CenterX == 0.5f && CenterY == 0.5f;
+        var cx = useDefaultCenter ? (float)image.Center.X : CenterX * image.Width;
+        var cy = useDefaultCenter ? (float)image.Center.Y : CenterY * image.Height;
+        var innerDist = InnerRadius * maxDistance;
         var vignette = (Vector4)Color;
         var left = targetLocation.Left;
         var right = targetLocation.Right;
@@ -83,12 +112,15 @@ public class Vignette(Color color, float xRadius, float yRadius) : IFilter
                 {
                     var dx = x - cx;
                     var distance = MathF.Sqrt(dx * dx + dySq);
+                    if (InnerRadius > 0f && distance <= innerDist)
+                        continue;
+
                     var sourceColor = (Vector4)row[x];
-                    var result = Vector4.Lerp(
-                        vignette,
-                        sourceColor,
-                        1 - 0.9f * (distance / maxDistance)
-                    );
+                    var t =
+                        InnerRadius > 0f
+                            ? 1f - 0.9f * Math.Clamp((distance - innerDist) / Math.Max(1e-6f, maxDistance - innerDist), 0f, 1f)
+                            : 1 - 0.9f * (distance / maxDistance);
+                    var result = Vector4.Lerp(vignette, sourceColor, t);
                     var tempAlpha = result.W;
                     result = sourceColor * (1 - tempAlpha) + result * sourceColor * tempAlpha;
                     row[x] = result;
