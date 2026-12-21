@@ -187,8 +187,10 @@ public static class ImageProcessingContextExtensions
     /// <summary>
     /// Kodachrome color matrix.
     /// </summary>
-    public static IImageProcessingContext Kodachrome(this IImageProcessingContext context) =>
-        context.Apply(new Kodachrome());
+    public static IImageProcessingContext Kodachrome(
+        this IImageProcessingContext context,
+        float strength = 1f
+    ) => context.Apply(new Kodachrome(strength));
 
     /// <summary>
     /// Polaroid processing pipeline.
@@ -276,8 +278,11 @@ public static class ImageProcessingContextExtensions
         this IImageProcessingContext context,
         Color color,
         float xRadius = 0.5f,
-        float yRadius = 0.5f
-    ) => context.Apply(new Vignette(color, xRadius, yRadius));
+        float yRadius = 0.5f,
+        float innerRadius = 0f,
+        float centerX = 0.5f,
+        float centerY = 0.5f
+    ) => context.Apply(new Vignette(color, xRadius, yRadius, innerRadius, centerX, centerY));
 
     /// <summary>
     /// Blend another image (normal alpha composite by default).
@@ -862,4 +867,140 @@ public static class ImageProcessingContextExtensions
         var y = anchor == ResizeAnchor.Center ? (img.Height - cropH) / 2 : 0;
         return context.Crop(new Rectangle(x, y, cropW, cropH));
     }
+
+    /// <summary>
+    /// Composites a linear gradient (endpoints relative to the image, 0–1).
+    /// </summary>
+    public static IImageProcessingContext LinearGradient(
+        this IImageProcessingContext context,
+        ColorGradient gradient,
+        float x0 = 0f,
+        float y0 = 0f,
+        float x1 = 1f,
+        float y1 = 0f,
+        float opacity = 1f
+    ) => context.Apply(new LinearGradient(gradient, x0, y0, x1, y1, opacity));
+
+    /// <summary>
+    /// Composites a radial gradient (centre relative to the image; radius 1 = centre to corner).
+    /// </summary>
+    public static IImageProcessingContext RadialGradient(
+        this IImageProcessingContext context,
+        ColorGradient gradient,
+        float centerX = 0.5f,
+        float centerY = 0.5f,
+        float radius = 1f,
+        float opacity = 1f
+    ) => context.Apply(new RadialGradient(gradient, centerX, centerY, radius, opacity));
+
+    /// <summary>
+    /// Maps luma through a gradient (shadows → 0, highlights → 1).
+    /// </summary>
+    public static IImageProcessingContext GradientMap(
+        this IImageProcessingContext context,
+        ColorGradient gradient,
+        float amount = 1f
+    ) => context.Apply(new GradientMap(gradient, amount));
+
+    /// <summary>
+    /// Applies per-channel tone curves (master first, then R / G / B).
+    /// </summary>
+    public static IImageProcessingContext ChannelCurves(
+        this IImageProcessingContext context,
+        IReadOnlyList<(float X, float Y)> master = null,
+        IReadOnlyList<(float X, float Y)> red = null,
+        IReadOnlyList<(float X, float Y)> green = null,
+        IReadOnlyList<(float X, float Y)> blue = null
+    ) => context.Apply(new ChannelCurves(master, red, green, blue));
+
+    /// <summary>
+    /// Applies a 3D LUT; <paramref name="amount"/> below 1 blends toward the original.
+    /// </summary>
+    public static IImageProcessingContext Lut3D(
+        this IImageProcessingContext context,
+        Lut3D lut,
+        float amount = 1f
+    ) => amount >= 1f ? context.Apply(lut) : context.Apply(new Mix(lut, amount));
+
+    /// <summary>
+    /// Adjusts exposure in stops (optional linear-light highlight roll-off).
+    /// </summary>
+    public static IImageProcessingContext Exposure(
+        this IImageProcessingContext context,
+        float stops,
+        float? softClipKnee = null
+    ) => context.Apply(new Exposure(stops, softClipKnee));
+
+    /// <summary>
+    /// Rolls off highlights above <paramref name="knee"/>.
+    /// </summary>
+    public static IImageProcessingContext SoftClip(
+        this IImageProcessingContext context,
+        float knee = 0.75f
+    ) => context.Apply(new SoftClip(knee));
+
+    /// <summary>
+    /// Radial lens distortion: positive = barrel, negative = pincushion.
+    /// </summary>
+    public static IImageProcessingContext LensDistortion(
+        this IImageProcessingContext context,
+        float amount = 0.1f,
+        Color? border = null
+    ) => context.Apply(new LensDistortion(amount, border));
+
+    /// <summary>
+    /// Shifts rows horizontally (sine wobble plus optional seeded jitter).
+    /// </summary>
+    public static IImageProcessingContext RowShift(
+        this IImageProcessingContext context,
+        float amplitude = 4f,
+        float period = 32f,
+        float phase = 0f,
+        float jitter = 0f,
+        int? seed = null,
+        bool wrap = false
+    ) => context.Apply(new RowShift(amplitude, period, phase, jitter, seed, wrap));
+
+    /// <summary>
+    /// Displaces pixels by a map (R = X offset, G = Y offset; 128 = none).
+    /// </summary>
+    public static IImageProcessingContext DisplacementMap(
+        this IImageProcessingContext context,
+        Image map,
+        float amountX = 8f,
+        float amountY = 8f
+    ) => context.Apply(new DisplacementMap(map, amountX, amountY));
+
+    /// <summary>
+    /// Edge-preserving bilateral smoothing.
+    /// </summary>
+    public static IImageProcessingContext Bilateral(
+        this IImageProcessingContext context,
+        int radius = 3,
+        float sigmaSpatial = 2f,
+        float sigmaRange = 0.1f
+    ) => context.Apply(new Bilateral(radius, sigmaSpatial, sigmaRange));
+
+    /// <summary>
+    /// Replaces a random fraction of pixels with salt (white) or pepper (black).
+    /// </summary>
+    public static IImageProcessingContext SaltAndPepper(
+        this IImageProcessingContext context,
+        float amount = 0.02f,
+        int? seed = null,
+        Color? salt = null,
+        Color? pepper = null
+    ) => context.Apply(new SaltAndPepper(amount, seed, salt, pepper));
+
+    /// <summary>
+    /// Luma-weighted Gaussian noise (stronger in shadows by default).
+    /// </summary>
+    public static IImageProcessingContext LumaNoise(
+        this IImageProcessingContext context,
+        float amount = 0.06f,
+        float shadows = 1f,
+        float highlights = 0.3f,
+        bool monochrome = true,
+        int? seed = null
+    ) => context.Apply(new LumaNoise(amount, shadows, highlights, monochrome, seed));
 }

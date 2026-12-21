@@ -18,6 +18,7 @@ using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Processing;
 using ChromaFx.Processing.Filters;
+using ChromaFx.Processing.Filters.Resampling;
 using ChromaFx.Processing.Numerics;
 
 namespace ChromaFx.Retro.Filters;
@@ -131,40 +132,7 @@ public sealed class Crt(
         if (curvature <= 1e-4f)
             return;
 
-        using var source = new PixelSnapshot(image);
-        var w = image.Width;
-        var h = image.Height;
-        var cx = (w - 1) * 0.5f;
-        var cy = (h - 1) * 0.5f;
-        var halfW = Math.Max(1f, cx);
-        var halfH = Math.Max(1f, cy);
-        var maxX = w - 1;
-        var maxY = h - 1;
-
-        Parallel.For(
-            target.MinY,
-            target.MaxY,
-            y =>
-            {
-                var row = image.GetRowSpan(y);
-                var ny = (y - cy) / halfH;
-                for (var x = target.Left; x < target.Right; x++)
-                {
-                    var nx = (x - cx) / halfW;
-                    var r2 = nx * nx + ny * ny;
-                    // Zero-mean barrel: mid-edges stay framed (scale≈1). Center
-                    // magnifies slightly; corners ease out. Avoids a global zoom-crop.
-                    var scale = 1f + curvature * (r2 - 1f);
-                    scale = Math.Clamp(scale, 0.55f, 1.75f);
-                    var sx = cx + (x - cx) * scale;
-                    var sy = cy + (y - cy) * scale;
-                    row[x] =
-                        sx < 0f || sy < 0f || sx > maxX || sy > maxY
-                            ? border
-                            : source.SampleBilinear(sx, sy);
-                }
-            }
-        );
+        LensDistortion.ApplyWarp(image, target, curvature, border);
     }
 
     private static void ApplyBloom(Image image, Rectangle target)

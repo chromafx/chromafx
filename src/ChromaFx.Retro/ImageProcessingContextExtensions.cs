@@ -17,6 +17,7 @@
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Quantization;
 using ChromaFx.Processing;
+using ChromaFx.Processing.Filters.Resampling;
 using ChromaFx.Retro.Filters;
 
 namespace ChromaFx.Retro;
@@ -95,8 +96,9 @@ public static class ImageProcessingContextExtensions
     public static IImageProcessingContext RetroMode(
         this IImageProcessingContext context,
         int width = 320,
-        int height = 200
-    ) => context.Apply(new RetroMode(width, height));
+        int height = 200,
+        ResizeMode aspectMode = ResizeMode.Stretch
+    ) => context.Apply(new RetroMode(width, height, aspectMode));
 
     /// <summary>
     /// Rotated circular-dot halftone screen (black ink on white paper look-alike).
@@ -151,8 +153,10 @@ public static class ImageProcessingContextExtensions
         this IImageProcessingContext context,
         float threshold = 0.85f,
         int radius = 12,
-        float strength = 0.65f
-    ) => context.Apply(new CcdBloom(threshold, radius, strength));
+        float strength = 0.65f,
+        float knee = 0f,
+        float relativeRadius = 0f
+    ) => context.Apply(new CcdBloom(threshold, radius, strength, knee, relativeRadius));
 
     /// <summary>
     /// Dramatic lens flare (hot spot, anamorphic streak, colored ghosts).

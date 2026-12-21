@@ -86,7 +86,7 @@ public sealed class Curves : IFilter
         return image;
     }
 
-    private static List<(float X, float Y)> NormalizePoints(IReadOnlyList<(float X, float Y)> points)
+    internal static List<(float X, float Y)> NormalizePoints(IReadOnlyList<(float X, float Y)> points)
     {
         var list = new List<(float X, float Y)>(points.Count + 2);
         foreach (var (x, y) in points)
@@ -109,7 +109,7 @@ public sealed class Curves : IFilter
         return list;
     }
 
-    private static float Eval(IReadOnlyList<(float X, float Y)> pts, float x)
+    internal static float Eval(IReadOnlyList<(float X, float Y)> pts, float x)
     {
         if (x <= pts[0].X)
             return pts[0].Y;
