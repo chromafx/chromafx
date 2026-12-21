@@ -17,6 +17,6 @@
 
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://chromafx.net</PackageProjectUrl>
-    <PackageReleaseNotes>0.8.1: Late break batch — JPEG encode defaults to 4:2:0 (JpegEncoder.Subsample); GaussianBlur takes sigma (real separable Gaussian); Flip/Resize output fixes. Fixes: RotateSprite centering drift, Sixel stale-buffer output. See CHANGELOG.md / migration.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.8.2: Additive release — resize fit/cover/pad helpers, Mix/amount blending, cancellable Mutate, seeded filters, fixed-palette Quantize (CIELAB, new dithers), BitmapFont/DrawText, 9 new blend modes, YCbCr, gradient, ChannelCurves/Lut3D (.cube)/Exposure, LensDistortion/RowShift/DisplacementMap, Bilateral and noise filters; Retro Palettes. Quantizer Strength is obsolete (use DitherStrength). Fix: large progressive JPEG decode. See CHANGELOG.md.</PackageReleaseNotes>
   </PropertyGroup>
 </Project>

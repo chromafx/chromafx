@@ -73,7 +73,7 @@ Full layout (modular Core/IO/Processing, SemVer): [packages guide](https://chrom
 
 ## Status
 
-* **NuGet:** `0.8.1` (1.0 API candidate)
+* **NuGet:** `0.8.2` (1.0 API candidate)
 * **`master`:** next release (0.8.x, then 0.9 / 1.0-rc freeze)
 * **ChromaLab:** `v0.6.1`
 

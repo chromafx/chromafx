@@ -8,15 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] — 2026-12-21
+
+Additive release: API ergonomics plus dithering, text, blend, YCbCr, gradient, tone, distortion, and noise filters. Defaults reproduce 0.8.1 output; the only source-visible change is the `Strength` → `DitherStrength` obsoletion. **0.9.0** (or `1.0.0-rc`) remains the API freeze.
+
 ### Added
-- **Core:** `DecodeLimits.With(...)` copy helper; `ImageSimilarity.MeanAbsDiff` and `AssertSimilar`.
+- **Core:** `DecodeLimits.With(...)` copy helper; `ImageSimilarity.MeanAbsDiff` and `AssertSimilar`; `OrderedDitherMethod.Bayer2x2` and `BlueNoise` (16×16 threshold table).
 - **IO:** `ImageFormats.Registered` / `RegisteredAnimation`, `TryGetByExtension`, `SupportsAnimationExtension`, and public `CreateEncoder` / `CreateAnimationEncoder`. `IImageFormat.Extensions` for catalog consumers.
 - **Native:** `NativeFormats.EnsureRegistered`, `TryProbe` / `IsAvailable` / `Detail` (cached WebP smoke probe).
-- **Processing:** `Resize.FitWithin` / `FitWithinMaxEdge`; fluent `ResizeFit` / `ResizeFitMaxEdge`, `ResizeCover`, `ResizePad`, and `CropToAspect`; fluent `DrawImage` (destination blend placement); `Mix(filter, amount)` / `Apply(filter, amount)` blending; `IFilterInfo` (`ChangesSize`, `IsDeterministic`, `UsesSeed`) on built-in filters; cancellable `Mutate` / `Clone` overloads (`CancellationToken`); seeded `Noise` / `Jitter` (`int? seed = null`); `Kodachrome` `strength` parameter; `Vignette` `center` and `innerRadius` parameters; fixed-palette `Quantize(IReadOnlyList<Color>, …)` with optional CIELAB matching (`useLab`) and `serpentine` error diffusion; new `DitherMethod` / `OrderedDitherMethod` values (`Bayer2x2`, `BlueNoise`, `Atkinson`, `JarvisJudiceNinke`, `Stucki`, `Sierra`, `SierraLite`); `BitmapFont` (BDF + grid atlas loaders) and `DrawText`; `BlendMode` additions (`Lighten`, `Darken`, `Add`, `ColorDodge`, `ColorBurn`, `HardLight`, `Difference`, `Color`, `Luminosity`) + `BlendOverlaySizing` (`Stretch`, `Fit`, `Cover`); YCbCr filters (`ChromaBleed`, `ChromaNoise`, `LumaSharpen`, `ChromaSubsample`).
-- **Retro:** `CcdBloom` soft `knee` and relative radius; `RetroMode` aspect mode (default `Stretch`); `Palettes` static catalog (`Ansi16`, `Win16`, `Mac16`, `Cga16`, `Green4`, `Mono2`, `WebSafe216`).
+- **Processing — API ergonomics:** `Resize.FitWithin` / `FitWithinMaxEdge`; fluent `ResizeFit` / `ResizeFitMaxEdge`, `ResizeCover`, `ResizePad`, and `CropToAspect`; fluent `DrawImage` (destination blend placement); `Mix(filter, amount)` / `Apply(filter, amount)` blending; `IFilterInfo` (`ChangesSize`, `IsDeterministic`, `UsesSeed`) on built-in filters; cancellable `Mutate` / `Clone` overloads (`CancellationToken`); seeded `Noise` / `Jitter` (`int? seed = null`); `Kodachrome` `strength`; `Vignette` `innerRadius` and `centerX` / `centerY` (also on the fluent helpers).
+- **Processing — quantize & text:** fixed-palette `Quantize(IReadOnlyList<Color>, …)` with optional CIELAB matching (`useLab`) and `serpentine` error diffusion; `DitherMethod` additions (`Atkinson`, `JarvisJudiceNinke`, `Stucki`, `Sierra`, `SierraLite`); `BitmapFont` (BDF + grid atlas loaders) and `DrawText`.
+- **Processing — blend & YCbCr:** `BlendMode` additions (`Lighten`, `Darken`, `Add`, `ColorDodge`, `ColorBurn`, `HardLight`, `Difference`, `Color`, `Luminosity`) and `BlendOverlaySizing` (`Stretch`, `Fit`, `Cover`); `ChromaBleed`, `ChromaNoise`, `LumaSharpen`, `ChromaSubsample`.
+- **Processing — gradients:** `ColorGradient` / `GradientStop`, `LinearGradient`, `RadialGradient`, `GradientMap`.
+- **Processing — tone:** `ChannelCurves` (master + per-channel), `Lut3D` (`.cube` loader via `Lut3D.FromCube`, tetrahedral interpolation, sizes 2–65; fluent `Lut3D(lut, amount)`), `Exposure` (stops in linear light, optional `softClipKnee`), `SoftClip`.
+- **Processing — geometry:** `LensDistortion` (barrel / pincushion), `RowShift` (sine + seeded jitter scanline shift), `DisplacementMap` (R/G-driven offsets).
+- **Processing — smoothing & noise:** `Bilateral` (edge-preserving), seeded `SaltAndPepper`, seeded luma-weighted `LumaNoise`.
+- **Retro:** `CcdBloom` soft `knee` and `relativeRadius`; `RetroMode` `aspectMode` (default `Stretch`); both exposed on the fluent helpers. `Palettes` static catalog (`Ansi16`, `Win16`, `Mac16`, `Cga16`, `Green4`, `Mono2`, `WebSafe216`).
 
 ### Changed
-- **Quantizers (Processing & Retro):** added `DitherStrength` property; `Strength` is now `[Obsolete]` (ctor parameter name kept for named-argument callers).
+- **Quantizers (Processing `Quantize`; Retro `WebSafeQuantize`, `CgaQuantize`, `EgaQuantize`, `VgaQuantize`, `BadWebScale`):** added `DitherStrength` property; `Strength` is now `[Obsolete]` (ctor parameter name kept for named-argument callers).
+- **Retro `Crt`:** barrel warp now shares the Processing `LensDistortion` implementation (output unchanged).
 
 ### Fixed
 - **JPEG:** progressive decode caps coefficient blocks per component rather than across the whole image, fixing >~10.7 MP progressive JPEGs.
