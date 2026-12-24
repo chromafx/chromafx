@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ChromaFx.SmokeAot</RootNamespace>
+    <AssemblyName>ChromaFx.SmokeAot</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!--
+      Trim/AOT smoke gate (see .github/workflows/dotnet.yml `aot-smoke` job).
+      Published with -p:PublishTrimmed=true in CI (and PublishAot on tags/manual runs);
+      deliberately loads via Image.Load BEFORE touching any IO encoder type so the
+      reflection-free module bootstrap path (Core -> ChromaFx.IO) is exercised.
+    -->
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChromaFx\ChromaFx.csproj" />
+    <ProjectReference Include="..\..\src\ChromaFx.TextArt\ChromaFx.TextArt.csproj" />
+  </ItemGroup>
+</Project>

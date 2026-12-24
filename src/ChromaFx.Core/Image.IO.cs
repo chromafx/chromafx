@@ -15,6 +15,7 @@
  */
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -291,6 +292,19 @@ public partial class Image
         throw CreateLoaderNotRegisteredException();
     }
 
+    // The ChromaFx.IO bootstrap type is rooted for the trimmer via DynamicDependency
+    // (by assembly-qualified name, since Core must not reference IO) so the reflection
+    // lookup below survives trimming/NativeAOT when the IO package is referenced.
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        "ChromaFx.IO.ImageFormatsBootstrap",
+        "ChromaFx.IO"
+    )]
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2026",
+        Justification = "Bootstrap type is rooted via DynamicDependency above; absent assembly degrades to the not-registered error."
+    )]
     private static void TryInitializeIo()
     {
         if (_loadFromPath != null)

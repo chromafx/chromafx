@@ -48,7 +48,7 @@ internal static class NativeLibraryLoader
         if (fileName is null)
             return IntPtr.Zero;
 
-        foreach (var path in Candidates(assembly, fileName))
+        foreach (var path in Candidates(fileName))
         {
             if (File.Exists(path) && NativeLibrary.TryLoad(path, out var handle))
                 return handle;
@@ -57,10 +57,10 @@ internal static class NativeLibraryLoader
         return IntPtr.Zero;
     }
 
-    private static IEnumerable<string> Candidates(Assembly assembly, string fileName)
+    private static IEnumerable<string> Candidates(string fileName)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in ProbeDirectories(assembly))
+        foreach (var dir in ProbeDirectories())
         {
             var flat = Path.Combine(dir, fileName);
             if (seen.Add(flat))
@@ -75,16 +75,10 @@ internal static class NativeLibraryLoader
         }
     }
 
-    private static IEnumerable<string> ProbeDirectories(Assembly assembly)
+    private static IEnumerable<string> ProbeDirectories()
     {
+        // AppContext.BaseDirectory (not Assembly.Location — empty for single-file/AOT apps).
         yield return AppContext.BaseDirectory;
-        var location = assembly.Location;
-        if (!string.IsNullOrEmpty(location))
-        {
-            var dir = Path.GetDirectoryName(location);
-            if (!string.IsNullOrEmpty(dir))
-                yield return dir;
-        }
     }
 
     private static IEnumerable<string> RuntimeIds()
