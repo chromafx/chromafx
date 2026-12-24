@@ -34,7 +34,7 @@ public class ApiSurfaceTests
         var image = new Image(2, 1, [new Color(10, 20, 30, 255), new Color(40, 50, 60, 255)]);
         var before = image[0, 0];
 
-        var copy = image.Clone(ctx => ctx.Invert());
+        var copy = image.Clone(ctx => ctx.Invert(), TestContext.Current.CancellationToken);
         Assert.Equal(before, image[0, 0]);
         Assert.NotEqual(before, copy[0, 0]);
 
@@ -334,13 +334,13 @@ public class ApiSurfaceTests
         var source = new Image(100, 50);
         source.Fill(Color.Red);
         var fitted = source.Clone(ctx =>
-            ctx.ResizeFit(40, 40, ResamplingFilter.NearestNeighbor)
+            ctx.ResizeFit(40, 40, ResamplingFilter.NearestNeighbor), TestContext.Current.CancellationToken
         );
         Assert.Equal(40, fitted.Width);
         Assert.Equal(20, fitted.Height);
 
         var maxEdge = source.Clone(ctx =>
-            ctx.ResizeFitMaxEdge(25, ResamplingFilter.NearestNeighbor)
+            ctx.ResizeFitMaxEdge(25, ResamplingFilter.NearestNeighbor), TestContext.Current.CancellationToken
         );
         Assert.Equal(25, maxEdge.Width);
         Assert.Equal(12, maxEdge.Height); // 50×0.25 = 12.5 → MidpointRounding.ToEven

@@ -59,7 +59,7 @@ public class ToneTests
     public void ChannelCurves_NullCurvesAreIdentity()
     {
         var src = MakeRamp();
-        var dst = src.Clone(ctx => ctx.ChannelCurves());
+        var dst = src.Clone(ctx => ctx.ChannelCurves(), TestContext.Current.CancellationToken);
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(src, dst));
     }
 
@@ -76,7 +76,7 @@ public class ToneTests
     public void Lut3D_IdentityRoundTrips()
     {
         var src = MakeRamp();
-        var dst = src.Clone(ctx => ctx.Lut3D(Lut3D.Identity(17)));
+        var dst = src.Clone(ctx => ctx.Lut3D(Lut3D.Identity(17)), TestContext.Current.CancellationToken);
         Assert.True(MaxChannelDiff(src, dst) <= 1);
     }
 
@@ -132,7 +132,7 @@ public class ToneTests
     public void Exposure_OneStopBrightensAndZeroIsIdentity()
     {
         var src = MakeRamp();
-        var same = src.Clone(ctx => ctx.Exposure(0f));
+        var same = src.Clone(ctx => ctx.Exposure(0f), TestContext.Current.CancellationToken);
         Assert.True(MaxChannelDiff(src, same) <= 1);
 
         var img = new Image(1, 1);

@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Core:** `Oklab` / `Oklch` color spaces in `ChromaFx.Core.Colors` (implicit conversions to/from sRGB `Color`, following the `CieLab`/`Cielch` pattern); `ImageMetadata.IccProfile` (opaque ICC profile bytes, cloned like `Exif`). Pixels are now documented as sRGB-encoded (IEC 61966-2-1, D65) by contract — the assumption `Xyz`/`ColorDifference`/`Srgb` already made.
+- **IO:** ICC profiles that survive decode (LUT-based, CMYK) are preserved and re-embedded on still-image round-trips — PNG `iCCP`, JPEG APP2 `ICC_PROFILE` (chunk-sequenced above 64 KB), TIFF tag 34675, WebP `ICCP` (Native mux extended).
+- **Processing — lighting and masks:** `Spotlight` (soft pool of light with falloff and hot-zone desaturation; `autoCenter`); `Mask` (`Radial` / `Linear` / `Luma` / `FromImage`, `Invert()`) with `MaskedFilter` and fluent `Apply(filter, mask, amount)`; `ImageAnalysis.EstimateSubject` (saliency-weighted subject center + `Confidence`, optional `skinBoost`) in `ChromaFx.Processing.Analysis`. Positions are normalized and radii use short-side units.
+- **Processing — print textures:** seeded, size-independent `DustAndScratches`, `PaperTexture`, and `Toner` (photocopy look), with fluent helpers.
+- **Processing — drawing:** `DrawSevenSegment` (LCD readout with skew and glow; `Measure`) and `BitmapFonts` — bundled public-domain `Classic8x8` ASCII font and `SevenSegment(height)` for `DrawText` (attribution in `NOTICE`).
+- **Samples:** `AnalogFinish` (flash, focus, print, and photocopy finishes with a seven-segment date stamp) and `FormatInspector` (format sniffing, EXIF/XMP/ICC report, and round-trip through every registered codec).
+- **All packages:** `IsTrimmable` / `IsAotCompatible` set; the Core→IO loader bootstrap roots the IO module initializer for the trimmer via `DynamicDependency` (no more unannotated reflection), and the Native loader probes `AppContext.BaseDirectory` instead of `Assembly.Location` (IL3000). Verified by the `tests/ChromaFx.SmokeAot` trimmed/NativeAOT publish gate in CI.
+
+### Changed
+- **Decode color semantics:** a matrix/TRC RGB ICC profile (e.g. Adobe RGB, Display P3) is now converted to sRGB on decode — Bradford D50→D65 adaptation, per-channel TRC decode, gamut-clamped sRGB encode — and the profile is cleared afterwards so encodes are not double-tagged. sRGB/no-profile images are byte-identical to before. LUT-based, CMYK, and malformed profiles pass through untouched (pixels + profile) pending full color management.
+- **Breaking — new `ChromaFx.TextArt` package:** terminal and HTML text-art rendering moved out of `ChromaFx.Processing` into the opt-in `ChromaFx.TextArt` package (not in the `ChromaFx` meta-package). Namespaces changed: `ChromaFx.Processing.Terminal` → `ChromaFx.TextArt.Terminal`, `ChromaFx.Processing.HtmlArt` → `ChromaFx.TextArt.Html`. Add a `ChromaFx.TextArt` package reference to restore `ToAsciiArt` / `ToAnsiArt` / `ToHtmlArt` / Sixel / Kitty / iTerm2 APIs. No behavior change.
+
+### Removed
+- **Breaking:** the obsolete quantizer `Strength` property (Processing `Quantize`; Retro `WebSafeQuantize`, `CgaQuantize`, `EgaQuantize`, `VgaQuantize`, `BadWebScale`). Use `DitherStrength`.
+- **Breaking:** fluent `CropAspect` is renamed `CropToAspect`, the name the 0.8.2 notes and docs already used.
+
+
 ## [0.8.2] — 2026-12-21
 
 Additive release: API ergonomics plus dithering, text, blend, YCbCr, gradient, tone, distortion, and noise filters. Defaults reproduce 0.8.1 output; the only source-visible change is the `Strength` → `DitherStrength` obsoletion. **0.9.0** (or `1.0.0-rc`) remains the API freeze.

@@ -1,7 +1,4 @@
 <Solution>
-  <Configurations>
-    <Platform Name="Any CPU" />
-  </Configurations>
   <Folder Name="/Solution Items/">
     <File Path=".github/workflows/dotnet.yml" />
     <File Path=".gitignore" />
@@ -12,11 +9,15 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/FormatInspector/FormatInspector.csproj" />
     <Project Path="samples/NativeCodecs/NativeCodecs.csproj" />
     <Project Path="samples/PixelArt/PixelArt.csproj" />
     <Project Path="samples/RetroPipeline/RetroPipeline.csproj" />
     <Project Path="samples/SpriteAnimator/SpriteAnimator.csproj" />
     <Project Path="samples/TextArt/TextArt.csproj" />
+    <Project Path="samples/AnalogFinish/AnalogFinish.csproj" />
+    <Project Path="samples/BatchThumbnailer/BatchThumbnailer.csproj" />
+    <Project Path="samples/VisualDiff/VisualDiff.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/ChromaFx/ChromaFx.csproj" />

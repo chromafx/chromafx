@@ -51,8 +51,8 @@ public class DistortionNoiseTests
     public void LensDistortion_BarrelFillsCornersWithBorderAndPincushionDoesNot()
     {
         var red = new Color(255, 0, 0, 255);
-        var barrel = Checker().Clone(ctx => ctx.LensDistortion(0.3f, red));
-        var pincushion = Checker().Clone(ctx => ctx.LensDistortion(-0.3f, red));
+        var barrel = Checker().Clone(ctx => ctx.LensDistortion(0.3f, red), TestContext.Current.CancellationToken);
+        var pincushion = Checker().Clone(ctx => ctx.LensDistortion(-0.3f, red), TestContext.Current.CancellationToken);
 
         Assert.Equal(red, barrel.GetRowSpan(0)[0]);
         Assert.NotEqual(red, pincushion.GetRowSpan(0)[0]);
@@ -62,7 +62,7 @@ public class DistortionNoiseTests
     public void LensDistortion_ZeroIsIdentity()
     {
         var src = Checker();
-        var dst = src.Clone(ctx => ctx.LensDistortion(0f));
+        var dst = src.Clone(ctx => ctx.LensDistortion(0f), TestContext.Current.CancellationToken);
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(src, dst));
     }
 
@@ -74,11 +74,11 @@ public class DistortionNoiseTests
             img.GetRowSpan(0)[x] = new Color((byte)(x * 10), 0, 0, 255);
 
         // phase π/2 → sin = 1 on row 0 → shift right by amplitude.
-        var wrapped = img.Clone(ctx => ctx.RowShift(amplitude: 2f, phase: MathF.PI / 2f, wrap: true));
+        var wrapped = img.Clone(ctx => ctx.RowShift(amplitude: 2f, phase: MathF.PI / 2f, wrap: true), TestContext.Current.CancellationToken);
         Assert.Equal(60, wrapped.GetRowSpan(0)[0].R);
         Assert.Equal(0, wrapped.GetRowSpan(0)[2].R);
 
-        var clamped = img.Clone(ctx => ctx.RowShift(amplitude: 2f, phase: MathF.PI / 2f));
+        var clamped = img.Clone(ctx => ctx.RowShift(amplitude: 2f, phase: MathF.PI / 2f), TestContext.Current.CancellationToken);
         Assert.Equal(0, clamped.GetRowSpan(0)[0].R);
         Assert.Equal(0, clamped.GetRowSpan(0)[1].R);
     }
@@ -86,8 +86,8 @@ public class DistortionNoiseTests
     [Fact]
     public void RowShift_SeededJitterIsDeterministic()
     {
-        var a = Checker().Clone(ctx => ctx.RowShift(amplitude: 0f, jitter: 5f, seed: 7));
-        var b = Checker().Clone(ctx => ctx.RowShift(amplitude: 0f, jitter: 5f, seed: 7));
+        var a = Checker().Clone(ctx => ctx.RowShift(amplitude: 0f, jitter: 5f, seed: 7), TestContext.Current.CancellationToken);
+        var b = Checker().Clone(ctx => ctx.RowShift(amplitude: 0f, jitter: 5f, seed: 7), TestContext.Current.CancellationToken);
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(a, b));
 
         IFilterInfo info = new RowShift(jitter: 5f);
@@ -99,12 +99,12 @@ public class DistortionNoiseTests
     public void DisplacementMap_NeutralMapIsIdentityAndOffsetShifts()
     {
         var src = Checker();
-        var neutral = src.Clone(ctx => ctx.DisplacementMap(Gray(4, 4, 128), 8f, 8f));
+        var neutral = src.Clone(ctx => ctx.DisplacementMap(Gray(4, 4, 128), 8f, 8f), TestContext.Current.CancellationToken);
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(src, neutral));
 
         var right = new Image(4, 4);
         right.Fill(new Color(255, 128, 128, 255));
-        var shifted = src.Clone(ctx => ctx.DisplacementMap(right, 4f, 0f));
+        var shifted = src.Clone(ctx => ctx.DisplacementMap(right, 4f, 0f), TestContext.Current.CancellationToken);
         // Each pixel samples 4 px to its right: checker cell flips.
         Assert.Equal(src.GetRowSpan(0)[4], shifted.GetRowSpan(0)[0]);
     }
@@ -124,7 +124,7 @@ public class DistortionNoiseTests
             }
         }
 
-        var smooth = img.Clone(ctx => ctx.Bilateral(radius: 3, sigmaSpatial: 2f, sigmaRange: 0.1f));
+        var smooth = img.Clone(ctx => ctx.Bilateral(radius: 3, sigmaSpatial: 2f, sigmaRange: 0.1f), TestContext.Current.CancellationToken);
 
         // Edge survives.
         Assert.True(smooth.GetRowSpan(8)[15].R < 60);
@@ -139,8 +139,8 @@ public class DistortionNoiseTests
     public void SaltAndPepper_AffectsRoughlyTheRequestedFractionAndIsSeeded()
     {
         var src = Gray(100, 100, 128);
-        var a = src.Clone(ctx => ctx.SaltAndPepper(0.1f, seed: 3));
-        var b = src.Clone(ctx => ctx.SaltAndPepper(0.1f, seed: 3));
+        var a = src.Clone(ctx => ctx.SaltAndPepper(0.1f, seed: 3), TestContext.Current.CancellationToken);
+        var b = src.Clone(ctx => ctx.SaltAndPepper(0.1f, seed: 3), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(a, b));
         var changed = ImageSimilarity.CountDifferingPixels(src, a);
@@ -152,9 +152,9 @@ public class DistortionNoiseTests
     {
         var dark = Gray(64, 64, 30);
         var bright = Gray(64, 64, 225);
-        var darkNoisy = dark.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5));
-        var brightNoisy = bright.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5));
-        var again = dark.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5));
+        var darkNoisy = dark.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5), TestContext.Current.CancellationToken);
+        var brightNoisy = bright.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5), TestContext.Current.CancellationToken);
+        var again = dark.Clone(ctx => ctx.LumaNoise(0.08f, shadows: 1f, highlights: 0.1f, seed: 5), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(darkNoisy, again));
         Assert.True(ImageSimilarity.Mse(dark, darkNoisy) > ImageSimilarity.Mse(bright, brightNoisy) * 4);

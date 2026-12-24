@@ -72,15 +72,15 @@ public class QuantizeExtendedTests
     [InlineData(DitherMethod.SierraLite)]
     public void FixedPalette_AllDitherMethods_SnapToPalette(DitherMethod method)
     {
-        var img = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Green4, method, 0.75f));
+        var img = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Green4, method, 0.75f), TestContext.Current.CancellationToken);
         AssertAllPixelsInPalette(img, Palettes.Green4);
     }
 
     [Fact]
     public void FixedPalette_UseLab_SnapsToPaletteAndDiffersFromRgbOnHardCases()
     {
-        var imgRgb = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Ansi16, DitherMethod.None, useLab: false));
-        var imgLab = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Ansi16, DitherMethod.None, useLab: true));
+        var imgRgb = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Ansi16, DitherMethod.None, useLab: false), TestContext.Current.CancellationToken);
+        var imgLab = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Ansi16, DitherMethod.None, useLab: true), TestContext.Current.CancellationToken);
 
         AssertAllPixelsInPalette(imgRgb, Palettes.Ansi16);
         AssertAllPixelsInPalette(imgLab, Palettes.Ansi16);
@@ -90,9 +90,9 @@ public class QuantizeExtendedTests
     [Fact]
     public void ErrorDiffusion_Serpentine_IsDeterministicAndDiffersFromRaster()
     {
-        var a = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: true));
-        var b = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: true));
-        var raster = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: false));
+        var a = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: true), TestContext.Current.CancellationToken);
+        var b = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: true), TestContext.Current.CancellationToken);
+        var raster = MakeGradient().Clone(ctx => ctx.Quantize(Palettes.Mono2, DitherMethod.Atkinson, serpentine: false), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(a, b));
         Assert.True(ImageSimilarity.CountDifferingPixels(a, raster) > 0);
@@ -121,7 +121,7 @@ public class QuantizeExtendedTests
     [InlineData(OrderedDitherMethod.BlueNoise)]
     public void RetroQuantizers_SupportNewOrderedDitherMethods(OrderedDitherMethod method)
     {
-        var img = MakeGradient().Clone(ctx => ctx.Apply(new CgaQuantize(dither: method, strength: 0.5f)));
+        var img = MakeGradient().Clone(ctx => ctx.Apply(new CgaQuantize(dither: method, strength: 0.5f)), TestContext.Current.CancellationToken);
         Assert.Equal(32, img.Width);
         Assert.Equal(32, img.Height);
     }

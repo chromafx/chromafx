@@ -56,7 +56,7 @@ public class GradientTests
     public void LinearGradient_HorizontalRunsBlackToWhite()
     {
         var img = Solid(64, 8, Color.Red).Clone(ctx =>
-            ctx.LinearGradient(new ColorGradient(Color.Black, Color.White))
+            ctx.LinearGradient(new ColorGradient(Color.Black, Color.White)), TestContext.Current.CancellationToken
         );
 
         Assert.Equal(Color.Black, img.GetRowSpan(4)[0]);
@@ -68,8 +68,8 @@ public class GradientTests
     public void LinearGradient_IsSizeIndependent()
     {
         var gradient = new ColorGradient(Color.Black, Color.White);
-        var small = Solid(32, 32, Color.Red).Clone(ctx => ctx.LinearGradient(gradient, 0f, 0f, 1f, 1f));
-        var large = Solid(128, 128, Color.Red).Clone(ctx => ctx.LinearGradient(gradient, 0f, 0f, 1f, 1f));
+        var small = Solid(32, 32, Color.Red).Clone(ctx => ctx.LinearGradient(gradient, 0f, 0f, 1f, 1f), TestContext.Current.CancellationToken);
+        var large = Solid(128, 128, Color.Red).Clone(ctx => ctx.LinearGradient(gradient, 0f, 0f, 1f, 1f), TestContext.Current.CancellationToken);
 
         var a = small.GetRowSpan(16)[16];
         var b = large.GetRowSpan(64)[64];
@@ -80,7 +80,7 @@ public class GradientTests
     public void RadialGradient_CentreAndCornerMatchStops()
     {
         var img = Solid(33, 33, Color.Red).Clone(ctx =>
-            ctx.RadialGradient(new ColorGradient(Color.White, Color.Black))
+            ctx.RadialGradient(new ColorGradient(Color.White, Color.Black)), TestContext.Current.CancellationToken
         );
 
         Assert.Equal(Color.White, img.GetRowSpan(16)[16]);
@@ -92,7 +92,7 @@ public class GradientTests
     {
         var clear = new Color(0, 0, 0, 0);
         var src = Solid(16, 16, Color.Red);
-        var img = src.Clone(ctx => ctx.LinearGradient(new ColorGradient(clear, clear)));
+        var img = src.Clone(ctx => ctx.LinearGradient(new ColorGradient(clear, clear)), TestContext.Current.CancellationToken);
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(src, img));
     }
 

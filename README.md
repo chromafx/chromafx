@@ -27,9 +27,9 @@ Load, transform, and encode images without platform-specific native binaries or 
 - **Zero native interop by default.** Pure managed C# targeting .NET 10. Avoids P/Invoke packaging and native runtime mismatches in slim containers and multi-arch builds.
 - **Configurable decode guardrails.** Built-in limits on pixel count, dimensions, input size, and frame count reject oversized or malformed untrusted input, with per-call overrides.
 - **Explicit mutation semantics.** `Mutate` modifies in place; `Clone` returns a new image. Operations compose fluently before encoding with explicit format and quality options.
-- **Built-in codecs and operations.** 60+ operations covering resize, crop, color adjustments, convolution/blur/sharpen, edge detection, and drawing. Reads and writes BMP, PNG, JPEG, GIF (including animated), TGA, TIFF, and ICO, and preserves EXIF and XMP metadata in JPEG, PNG, and TIFF.
+- **Built-in codecs and operations.** 90+ operations covering resize, crop, color and tone adjustments, 3D LUTs, convolution/blur/sharpen, edge detection, gradients, and drawing. Reads and writes BMP, PNG, JPEG, GIF (including animated), TGA, TIFF, and ICO, and preserves EXIF, XMP, and ICC profile metadata in JPEG, PNG, TIFF, and WebP (non-sRGB matrix profiles are converted to the sRGB working space on decode).
 - **Optional native codecs.** WebP, AVIF, and JPEG XL (still and animated) are isolated in `ChromaFx.Native` rather than bundled into the base package.
-- **Terminal and specialty output.** ASCII, ANSI, and HTML rendering and inline terminal images (Kitty, iTerm2, Sixel) are built in. Pixel-art scaling and retro palettes with dithering ship as separate packages.
+- **Terminal and specialty output.** ASCII, ANSI, and HTML rendering and inline terminal images (Kitty, iTerm2, Sixel) ship in the opt-in `ChromaFx.TextArt` package. Pixel-art scaling and retro palettes with dithering ship as separate packages.
 - **Apache 2.0.** Licensed for commercial and open-source use.
 
 ## Quick start
@@ -38,6 +38,7 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). See [Status](
 
 ```bash
 dotnet add package ChromaFx
+dotnet add package ChromaFx.TextArt # optional: terminal/HTML text art (ToAsciiArt below)
 ```
 
 ```csharp
@@ -58,24 +59,25 @@ The package adds common `using` directives to your project automatically, so the
 | --- | --- |
 | [`ChromaFx`](https://www.nuget.org/packages/ChromaFx/) | Meta-package (`Core` + `IO` + `Processing`). |
 | [`ChromaFx.PixelArt`](https://www.nuget.org/packages/ChromaFx.PixelArt/) | Opt-in pixel-art scaling and sprite rotation. |
-| [`ChromaFx.Retro`](https://www.nuget.org/packages/ChromaFx.Retro/) | Opt-in palettes, dithering, and retro FX (incl. Scanlines / Crt). |
+| [`ChromaFx.Retro`](https://www.nuget.org/packages/ChromaFx.Retro/) | Opt-in palettes, dithering, and retro FX (Scanlines, Crt, and more). |
 | [`ChromaFx.Native`](https://www.nuget.org/packages/ChromaFx.Native/) | Opt-in still + animated WebP, AVIF, and JPEG XL. |
+| [`ChromaFx.TextArt`](https://www.nuget.org/packages/ChromaFx.TextArt/) | Opt-in ASCII/ANSI/HTML art and Sixel/Kitty/iTerm2 terminal output. |
 
 Full layout (modular Core/IO/Processing, SemVer): [packages guide](https://chromafx.net/guide/packages).
 
 ## Documentation & resources
 
-* **Guides:** [processing](https://chromafx.net/guide/processing), [filters](https://chromafx.net/guide/filters), [formats & encoders](https://chromafx.net/guide/formats), [packages](https://chromafx.net/guide/packages)
-* **Migrations & changes:** [migration guide](https://chromafx.net/guide/migration) and [changelog](https://github.com/chromafx/chromafx/blob/master/CHANGELOG.md)
-* **Samples:** [samples](https://github.com/chromafx/chromafx/tree/master/samples) (terminal rendering, pixel-art scaling, retro EGA pipeline, sprite animation, WebP / AVIF / JPEG XL)
-* **Desktop app:** [ChromaLab](https://github.com/chromafx/chromalab) ([releases](https://github.com/chromafx/chromalab/releases))
-* **Benchmarks:** [ChromaFx.Benchmarks](https://github.com/chromafx/chromafx/tree/master/tests/ChromaFx.Benchmarks)
+- **Guides:** [processing](https://chromafx.net/guide/processing), [filters](https://chromafx.net/guide/filters), [formats & encoders](https://chromafx.net/guide/formats), [packages](https://chromafx.net/guide/packages)
+- **Migrations & changes:** [migration guide](https://chromafx.net/guide/migration) and [changelog](https://github.com/chromafx/chromafx/blob/master/CHANGELOG.md)
+- **Samples:** [samples](https://github.com/chromafx/chromafx/tree/master/samples) (terminal rendering, pixel-art scaling, retro EGA pipeline, sprite animation, WebP / AVIF / JPEG XL)
+- **Desktop app:** [ChromaLab](https://github.com/chromafx/chromalab) ([releases](https://github.com/chromafx/chromalab/releases))
+- **Benchmarks:** [ChromaFx.Benchmarks](https://github.com/chromafx/chromafx/tree/master/tests/ChromaFx.Benchmarks)
 
 ## Status
 
-* **NuGet:** `0.8.2` (1.0 API candidate)
-* **`master`:** next release (0.8.x, then 0.9 / 1.0-rc freeze)
-* **ChromaLab:** `v0.6.1`
+- **NuGet:** `0.8.2` (1.0 API candidate)
+- **`master`:** next release (0.8.x, then 0.9 / 1.0-rc freeze)
+- **ChromaLab:** `v0.6.1`
 
 ## Contributing
 

@@ -17,7 +17,7 @@ public class DrawingFilters : FilterTestBaseClass
         {
             { "DrawingLine", new Line(Color.Fuchsia, 0, 0, 500, 1000), default },
             {
-                "DrawingRectangle",
+                "DrawRectangle",
                 new Processing.Filters.Drawing.DrawRectangle(
                     Color.Fuchsia,
                     false,

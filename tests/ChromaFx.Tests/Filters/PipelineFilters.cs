@@ -22,7 +22,7 @@ public class PipelineFilters : FilterTestBaseClass
             default
         },
         {
-            "Pipeline-RC-Greyscale",
+            "Pipeline-RC-Grayscale",
             new ProcessingPipeline(true)
                 .AddFilter(new RobertsCross())
                 .AddFilter(new Grayscale601()),
@@ -36,7 +36,7 @@ public class PipelineFilters : FilterTestBaseClass
             new Rectangle(100, 100, 500, 500)
         },
         {
-            "Pipeline-RC-Greyscale-Partial",
+            "Pipeline-RC-Grayscale-Partial",
             new ProcessingPipeline(true)
                 .AddFilter(new RobertsCross())
                 .AddFilter(new Grayscale601()),
@@ -51,7 +51,7 @@ public class PipelineFilters : FilterTestBaseClass
         { "BumpMap", new BumpMap(Direction.LeftToRight), default },
         { "GaussianBlur-7", new GaussianBlur(7), default },
         { "EdgeDetect", new EdgeDetect(), default },
-        { "Poloroid", new Polaroid(), default },
+        { "Polaroid", new Polaroid(), default },
         { "Lomograph", new Lomograph(), default },
         {
             "CannyEdgeDetection-Partial",
@@ -69,7 +69,7 @@ public class PipelineFilters : FilterTestBaseClass
             new Rectangle(100, 100, 500, 500)
         },
         { "GaussianBlur-7-Partial", new GaussianBlur(7), new Rectangle(100, 100, 500, 500) },
-        { "Poloroid-Partial", new Polaroid(), new Rectangle(100, 100, 500, 500) },
+        { "Polaroid-Partial", new Polaroid(), new Rectangle(100, 100, 500, 500) },
         { "Lomograph-Partial", new Lomograph(), new Rectangle(100, 100, 500, 500) },
     };
 

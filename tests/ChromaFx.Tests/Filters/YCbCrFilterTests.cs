@@ -41,7 +41,7 @@ public class YCbCrFilterTests
     public void ChromaBleed_SmearsColorAcrossBoundary()
     {
         var src = MakeColorBars();
-        var dst = src.Clone(ctx => ctx.ChromaBleed(radius: 3, amount: 1f));
+        var dst = src.Clone(ctx => ctx.ChromaBleed(radius: 3, amount: 1f), TestContext.Current.CancellationToken);
         Assert.True(ImageSimilarity.CountDifferingPixels(src, dst) > 0);
     }
 
@@ -49,9 +49,9 @@ public class YCbCrFilterTests
     public void ChromaNoise_SeededIsDeterministic()
     {
         var src = MakeColorBars();
-        var a = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 42));
-        var b = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 42));
-        var c = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 99));
+        var a = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 42), TestContext.Current.CancellationToken);
+        var b = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 42), TestContext.Current.CancellationToken);
+        var c = src.Clone(ctx => ctx.ChromaNoise(amount: 0.25f, seed: 99), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, ImageSimilarity.CountDifferingPixels(a, b));
         Assert.True(ImageSimilarity.CountDifferingPixels(a, c) > 0);
@@ -68,7 +68,7 @@ public class YCbCrFilterTests
                 row[x] = x < 8 ? new Color(80, 80, 80, 255) : new Color(180, 180, 180, 255);
         }
 
-        var sharp = img.Clone(ctx => ctx.LumaSharpen(amount: 1f, radius: 1));
+        var sharp = img.Clone(ctx => ctx.LumaSharpen(amount: 1f, radius: 1), TestContext.Current.CancellationToken);
         Assert.True(sharp.GetRowSpan(8)[8].R > img.GetRowSpan(8)[8].R);
         Assert.True(sharp.GetRowSpan(8)[7].R < img.GetRowSpan(8)[7].R);
     }
@@ -87,7 +87,7 @@ public class YCbCrFilterTests
                 row[x] = (x & 1) == 0 ? new Color(220, 40, 40, 255) : new Color(40, 40, 220, 255);
         }
 
-        var dst = src.Clone(ctx => ctx.ChromaSubsample(mode));
+        var dst = src.Clone(ctx => ctx.ChromaSubsample(mode), TestContext.Current.CancellationToken);
         Assert.Equal(17, dst.Width);
         Assert.Equal(15, dst.Height);
         Assert.True(ImageSimilarity.CountDifferingPixels(src, dst) > 0);

@@ -37,22 +37,22 @@ public class BlendExtendedTests
         var baseColor = new Color(100, 150, 200, 255);
         var overlayColor = new Color(180, 100, 50, 255);
 
-        var lighten = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Lighten)));
+        var lighten = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Lighten)), TestContext.Current.CancellationToken);
         Assert.Equal(new Color(180, 150, 200, 255), lighten.GetRowSpan(0)[0]);
 
-        var darken = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Darken)));
+        var darken = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Darken)), TestContext.Current.CancellationToken);
         Assert.Equal(new Color(100, 100, 50, 255), darken.GetRowSpan(0)[0]);
 
-        var add = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Add)));
+        var add = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Add)), TestContext.Current.CancellationToken);
         Assert.Equal(new Color(255, 250, 250, 255), add.GetRowSpan(0)[0]);
 
-        var diff = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Difference)));
+        var diff = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, BlendMode.Difference)), TestContext.Current.CancellationToken);
         Assert.Equal(new Color(80, 50, 150, 255), diff.GetRowSpan(0)[0]);
 
         // ColorDodge / ColorBurn / HardLight / Color / Luminosity smoke + bounds
         foreach (var mode in new[] { BlendMode.ColorDodge, BlendMode.ColorBurn, BlendMode.HardLight, BlendMode.Color, BlendMode.Luminosity })
         {
-            var res = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, mode)));
+            var res = Solid(4, 4, baseColor).Clone(ctx => ctx.Apply(new Blend(Solid(4, 4, overlayColor), 1f, mode)), TestContext.Current.CancellationToken);
             Assert.Equal(255, res.GetRowSpan(0)[0].A);
         }
     }
