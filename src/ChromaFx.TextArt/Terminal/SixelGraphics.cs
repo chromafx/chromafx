@@ -19,8 +19,9 @@ using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.Core.Quantization;
+using ChromaFx.Processing;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// DEC Sixel graphics protocol (DCS). Pure managed; octree-quantized RGB palette.

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Title>ChromaFx.TextArt</Title>
+    <Authors>Ho Tzin Mein</Authors>
+    <Description>Terminal and HTML text-art rendering for ChromaFx. ASCII/ANSI art, Sixel/Kitty/iTerm2 inline images, terminal capability detection, and fixed-width HTML art. Opt-in pack (not in the meta-package).</Description>
+    <Copyright>Copyright $([System.DateTime]::Now.Year) Ho Tzin Mein</Copyright>
+    <RepositoryUrl>https://github.com/chromafx/chromafx</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>image graphics bitmap textart ascii ansi terminal sixel kitty iterm2 html chromafx imageprocessing dotnet csharp</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\assets\icon.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ChromaFx.Core\ChromaFx.Core.csproj" />
+    <ProjectReference Include="..\ChromaFx.Processing\ChromaFx.Processing.csproj" />
+  </ItemGroup>
+</Project>

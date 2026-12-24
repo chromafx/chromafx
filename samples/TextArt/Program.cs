@@ -19,8 +19,8 @@ using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 using ChromaFx.IO;
 using ChromaFx.IO.Formats;
-using ChromaFx.Processing.HtmlArt;
-using ChromaFx.Processing.Terminal;
+using ChromaFx.TextArt.Html;
+using ChromaFx.TextArt.Terminal;
 
 if (!TryParseArgs(args, out var options, out var error))
 {

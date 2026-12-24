@@ -14,17 +14,24 @@
  * limitations under the License.
  */
 
-using ChromaFx.Processing.Terminal;
-
-namespace ChromaFx.Processing.HtmlArt;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
-/// Options for rendering an image as fixed-width colored HTML art.
+/// How terminal art output dimensions are derived from
+/// <c>MaxWidth</c> / <c>MaxHeight</c>.
 /// </summary>
-public sealed class HtmlArtOptions : BlockArtOptions
+public enum TerminalArtSizeMode
 {
     /// <summary>
-    /// When true (default), wrap the grid in a monospace <c>&lt;pre&gt;</c>.
+    /// Fit inside the max box while preserving aspect ratio. Output may be
+    /// smaller than <c>MaxWidth</c>×<c>MaxHeight</c>.
     /// </summary>
-    public bool WrapInPre { get; set; } = true;
+    Fit = 0,
+
+    /// <summary>
+    /// Emit exactly <c>MaxWidth</c>×<c>MaxHeight</c> characters, letterboxing
+    /// with the background when the image is smaller than the box. Both maxima
+    /// must be greater than zero.
+    /// </summary>
+    Exact = 1,
 }

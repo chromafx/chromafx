@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\ChromaFx\ChromaFx.csproj" />
     <ProjectReference Include="..\..\src\ChromaFx.Retro\ChromaFx.Retro.csproj" />
     <ProjectReference Include="..\..\src\ChromaFx.PixelArt\ChromaFx.PixelArt.csproj" />
+    <ProjectReference Include="..\..\src\ChromaFx.TextArt\ChromaFx.TextArt.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\**" CopyToOutputDirectory="PreserveNewest" />

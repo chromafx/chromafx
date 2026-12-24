@@ -11,7 +11,5 @@
     <Using Include="ChromaFx.Processing.Filters" />
     <Using Include="ChromaFx.Processing.Filters.Resampling" />
     <Using Include="ChromaFx.Processing.Numerics" />
-    <Using Include="ChromaFx.Processing.Terminal" />
-    <Using Include="ChromaFx.Processing.HtmlArt" />
   </ItemGroup>
 </Project>

@@ -17,7 +17,7 @@
 using System.Text;
 using ChromaFx.Core.Colors;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>ANSI SGR truecolor / 256-color helpers.</summary>
 internal static class AnsiSgr

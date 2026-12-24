@@ -16,7 +16,7 @@
 
 using System.Collections;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Heuristic terminal image capabilities from environment variables.

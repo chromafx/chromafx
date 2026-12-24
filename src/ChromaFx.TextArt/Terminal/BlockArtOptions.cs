@@ -16,7 +16,7 @@
 
 using ChromaFx.Core.Colors;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Shared options for half-block / full-block character art (ANSI terminal and HTML).

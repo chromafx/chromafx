@@ -16,7 +16,7 @@
 
 using System.Text;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// iTerm2 inline image protocol (OSC 1337). Also used by WezTerm.

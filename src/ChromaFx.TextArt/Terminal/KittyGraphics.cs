@@ -16,7 +16,7 @@
 
 using System.Text;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Kitty graphics protocol (PNG over APC). Pure managed; no shared memory.

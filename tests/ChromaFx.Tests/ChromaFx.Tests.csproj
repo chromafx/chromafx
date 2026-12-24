@@ -32,5 +32,6 @@
     <ProjectReference Include="..\..\src\ChromaFx.Native\ChromaFx.Native.csproj" />
     <ProjectReference Include="..\..\src\ChromaFx.PixelArt\ChromaFx.PixelArt.csproj" />
     <ProjectReference Include="..\..\src\ChromaFx.Retro\ChromaFx.Retro.csproj" />
+    <ProjectReference Include="..\..\src\ChromaFx.TextArt\ChromaFx.TextArt.csproj" />
   </ItemGroup>
 </Project>

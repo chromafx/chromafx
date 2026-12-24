@@ -11,6 +11,7 @@ Pure C# image processing library (PNG, JPEG, GIF, BMP, TGA, TIFF, ICO). Targets 
 | `src/ChromaFx.Processing` | Filters, Mutate/Clone, numerics; `IFilter` / `Quantize` / `DitherMethod` in `ChromaFx.Processing.Filters`; resampling via public `ResamplingFilter` enum in `…Filters.Resampling` (kernel types internal) |
 | `src/ChromaFx.PixelArt` | Opt-in Scale2x / Scale3x / Hq2x–4x / CleanEdge / Eagle / SaI and RotateSprite / CleanEdgeRotate (not in meta-package) |
 | `src/ChromaFx.Retro` | Opt-in retro palettes + Bayer, UI/mode helpers, Millennium + classic FX + plasma/fire / Scanlines / Crt (not in meta-package) |
+| `src/ChromaFx.TextArt` | Opt-in terminal/HTML text art: ASCII/ANSI, Sixel/Kitty/iTerm2 inline images, capability detection (`ChromaFx.TextArt.Terminal` / `.Html`; not in meta-package) |
 | `src/ChromaFx.Native` | Opt-in WebP/AVIF/JPEG XL still + animated (not in meta-package; `native/build.sh`) |
 | `src/ChromaFx` | Meta-package only (refs + `buildTransitive` usings) |
 | `tests/ChromaFx.Tests` | Unit + golden-file regression |

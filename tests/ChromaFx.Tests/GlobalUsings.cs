@@ -6,5 +6,5 @@ global using ChromaFx.IO.Formats;
 global using ChromaFx.Processing;
 global using ChromaFx.Processing.Filters;
 global using ChromaFx.Processing.Numerics;
-global using ChromaFx.Processing.HtmlArt;
-global using ChromaFx.Processing.Terminal;
+global using ChromaFx.TextArt.Html;
+global using ChromaFx.TextArt.Terminal;

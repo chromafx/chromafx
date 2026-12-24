@@ -19,7 +19,7 @@ using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// ASCII and ANSI truecolor/256-color art rendering for terminal UIs.

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Shared sizing options for fixed-width character art (terminal ASCII/ANSI and HTML).

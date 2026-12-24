@@ -26,6 +26,7 @@
     <Project Path="src/ChromaFx.PixelArt/ChromaFx.PixelArt.csproj" />
     <Project Path="src/ChromaFx.Processing/ChromaFx.Processing.csproj" />
     <Project Path="src/ChromaFx.Retro/ChromaFx.Retro.csproj" />
+    <Project Path="src/ChromaFx.TextArt/ChromaFx.TextArt.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChromaFx.Benchmarks/ChromaFx.Benchmarks.csproj" />

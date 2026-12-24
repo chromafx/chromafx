@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 internal readonly struct TerminalArtLayout
 {

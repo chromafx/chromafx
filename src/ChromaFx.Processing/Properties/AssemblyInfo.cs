@@ -20,3 +20,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("ChromaFx.Benchmarks")]
 [assembly: InternalsVisibleTo("ChromaFx.Retro")]
 [assembly: InternalsVisibleTo("ChromaFx.PixelArt")]
+[assembly: InternalsVisibleTo("ChromaFx.TextArt")]

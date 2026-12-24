@@ -16,7 +16,7 @@
 
 using ChromaFx.Core.Colors;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Options for rendering an image as ASCII art.

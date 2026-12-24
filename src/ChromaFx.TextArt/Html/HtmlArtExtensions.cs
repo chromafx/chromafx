@@ -18,9 +18,9 @@ using System.Buffers;
 using System.Text;
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
-using ChromaFx.Processing.Terminal;
+using ChromaFx.TextArt.Terminal;
 
-namespace ChromaFx.Processing.HtmlArt;
+namespace ChromaFx.TextArt.Html;
 
 /// <summary>
 /// Fixed-width colored HTML art rendering (monospace <c>&lt;pre&gt;</c> / <c>&lt;span&gt;</c>).

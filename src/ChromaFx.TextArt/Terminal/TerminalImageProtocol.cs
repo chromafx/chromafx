@@ -14,15 +14,25 @@
  * limitations under the License.
  */
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
-/// Options for rendering an image as ANSI terminal art.
+/// Terminal image output style suggested by <see cref="TerminalImageCapabilities"/>.
 /// </summary>
-public sealed class AnsiArtOptions : BlockArtOptions
+public enum TerminalImageProtocol
 {
-    /// <summary>
-    /// Truecolor (default) or xterm 256-color palette.
-    /// </summary>
-    public AnsiColorMode ColorMode { get; set; } = AnsiColorMode.TrueColor;
+    /// <summary>Kitty graphics protocol (PNG over APC).</summary>
+    Kitty = 0,
+
+    /// <summary>iTerm2 inline image protocol (OSC 1337).</summary>
+    ITerm2 = 1,
+
+    /// <summary>ANSI truecolor / 256-color half-block art.</summary>
+    AnsiArt = 2,
+
+    /// <summary>Grayscale character-ramp art.</summary>
+    AsciiArt = 3,
+
+    /// <summary>DEC Sixel graphics protocol (DCS).</summary>
+    Sixel = 4,
 }

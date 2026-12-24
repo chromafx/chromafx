@@ -21,7 +21,7 @@ using ChromaFx.IO.Formats;
 using ChromaFx.PixelArt;
 using ChromaFx.Processing;
 using ChromaFx.Processing.Filters.Resampling;
-using ChromaFx.Processing.Terminal;
+using ChromaFx.TextArt.Terminal;
 using ChromaFx.Retro;
 using ChromaFx.Retro.Filters;
 

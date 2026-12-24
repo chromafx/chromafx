@@ -14,24 +14,15 @@
  * limitations under the License.
  */
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
-/// How terminal art output dimensions are derived from
-/// <c>MaxWidth</c> / <c>MaxHeight</c>.
+/// Options for rendering an image as ANSI terminal art.
 /// </summary>
-public enum TerminalArtSizeMode
+public sealed class AnsiArtOptions : BlockArtOptions
 {
     /// <summary>
-    /// Fit inside the max box while preserving aspect ratio. Output may be
-    /// smaller than <c>MaxWidth</c>×<c>MaxHeight</c>.
+    /// Truecolor (default) or xterm 256-color palette.
     /// </summary>
-    Fit = 0,
-
-    /// <summary>
-    /// Emit exactly <c>MaxWidth</c>×<c>MaxHeight</c> characters, letterboxing
-    /// with the background when the image is smaller than the box. Both maxima
-    /// must be greater than zero.
-    /// </summary>
-    Exact = 1,
+    public AnsiColorMode ColorMode { get; set; } = AnsiColorMode.TrueColor;
 }

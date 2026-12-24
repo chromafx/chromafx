@@ -17,7 +17,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 /// <summary>
 /// Terminal glyph cell pixel size and height/width aspect for ASCII/ANSI art.

@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-namespace ChromaFx.Processing.Terminal;
+using ChromaFx.TextArt.Terminal;
+
+namespace ChromaFx.TextArt.Html;
 
 /// <summary>
-/// ANSI color encoding for <see cref="TerminalArtExtensions.ToAnsiArt"/>.
+/// Options for rendering an image as fixed-width colored HTML art.
 /// </summary>
-public enum AnsiColorMode
+public sealed class HtmlArtOptions : BlockArtOptions
 {
-    /// <summary>24-bit RGB (<c>ESC[38;2;r;g;bm</c>). Default.</summary>
-    TrueColor = 0,
-
-    /// <summary>xterm 256-color palette (<c>ESC[38;5;nm</c>).</summary>
-    Ansi256 = 1,
+    /// <summary>
+    /// When true (default), wrap the grid in a monospace <c>&lt;pre&gt;</c>.
+    /// </summary>
+    public bool WrapInPre { get; set; } = true;
 }

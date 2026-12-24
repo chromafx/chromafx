@@ -17,7 +17,7 @@
 using ChromaFx.Core;
 using ChromaFx.Core.Colors;
 
-namespace ChromaFx.Processing.Terminal;
+namespace ChromaFx.TextArt.Terminal;
 
 internal static class TerminalArtSampling
 {
