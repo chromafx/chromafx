@@ -95,10 +95,6 @@ public sealed class Quantize : IFilter, IFilterInfo
     /// <summary>Gets ordered-dither strength.</summary>
     public float DitherStrength { get; }
 
-    /// <summary>Gets ordered-dither strength.</summary>
-    [Obsolete("Use DitherStrength instead.")]
-    public float Strength => DitherStrength;
-
     /// <summary>Gets whether CIELAB distance is used for nearest-color matching.</summary>
     public bool UseLab { get; }
 

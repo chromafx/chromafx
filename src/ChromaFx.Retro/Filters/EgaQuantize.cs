@@ -52,10 +52,6 @@ public sealed class EgaQuantize(
     /// <summary>Gets the dither strength.</summary>
     public float DitherStrength { get; } = strength;
 
-    /// <summary>Gets the dither strength.</summary>
-    [Obsolete("Use DitherStrength instead.")]
-    public float Strength => DitherStrength;
-
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
@@ -109,7 +105,7 @@ public sealed class EgaQuantize(
 
         // Already within 16 unique cube colors: Full64 snap is enough.
         if (usedCount <= AdaptiveColors)
-            return ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, Strength);
+            return ChannelLutFilter.Apply(image, targetLocation, Lut, Dither, DitherStrength);
 
         // Sort used indices by count desc, then index asc (deterministic ties).
         for (var i = 1; i < usedCount; ++i)
@@ -139,7 +135,7 @@ public sealed class EgaQuantize(
         BuildRemap(palette, remapR, remapG, remapB);
 
         var method = Dither;
-        var amount = Strength;
+        var amount = DitherStrength;
         var useDither = method != OrderedDitherMethod.None && amount != 0f;
         var biases = useDither
             ? OrderedDither.BuildBiasTable(method, amount, OrderedDither.RetroBiasScale, round: true)

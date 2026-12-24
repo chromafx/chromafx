@@ -834,7 +834,7 @@ public static class ImageProcessingContextExtensions
     /// Crops the image to the largest rectangle matching <paramref name="aspectWidth"/>:<paramref name="aspectHeight"/>
     /// using <paramref name="anchor"/>.
     /// </summary>
-    public static IImageProcessingContext CropAspect(
+    public static IImageProcessingContext CropToAspect(
         this IImageProcessingContext context,
         int aspectWidth,
         int aspectHeight,
@@ -1003,4 +1003,85 @@ public static class ImageProcessingContextExtensions
         bool monochrome = true,
         int? seed = null
     ) => context.Apply(new LumaNoise(amount, shadows, highlights, monochrome, seed));
+
+    /// <summary>
+    /// Radial lighting (on-camera flash / stage spot): hot center falling off into darkness.
+    /// Set <paramref name="autoCenter"/> to aim at the estimated subject.
+    /// </summary>
+    public static IImageProcessingContext Spotlight(
+        this IImageProcessingContext context,
+        float strength = 0.6f,
+        float centerX = 0.5f,
+        float centerY = 0.5f,
+        float radius = 0.32f,
+        float brightness = 0.5f,
+        float falloff = 0.7f,
+        float desaturation = 0.35f,
+        bool autoCenter = false
+    ) =>
+        context.Apply(
+            new Spotlight(strength, centerX, centerY, radius, brightness, falloff, desaturation, autoCenter)
+        );
+
+    /// <summary>
+    /// Applies <paramref name="filter"/> through <paramref name="mask"/> (per-pixel weight × <paramref name="amount"/>).
+    /// The filter sees the whole unmasked image, so blurs blend without seams.
+    /// </summary>
+    public static IImageProcessingContext Apply(
+        this IImageProcessingContext context,
+        IFilter filter,
+        Mask mask,
+        float amount = 1f,
+        Rectangle targetLocation = default
+    ) => context.Apply(new MaskedFilter(filter, mask, amount), targetLocation);
+
+    /// <summary>
+    /// Film dust, hairs, and vertical scratches (resolution-independent layout per seed).
+    /// </summary>
+    public static IImageProcessingContext DustAndScratches(
+        this IImageProcessingContext context,
+        float dust = 0.5f,
+        float scratches = 0.3f,
+        int? seed = null,
+        Color? dustColor = null,
+        Color? scratchColor = null
+    ) => context.Apply(new DustAndScratches(dust, scratches, seed, dustColor, scratchColor));
+
+    /// <summary>
+    /// Multiplies by a procedural paper stock (mottle + tooth, tinted off-white).
+    /// </summary>
+    public static IImageProcessingContext PaperTexture(
+        this IImageProcessingContext context,
+        float amount = 0.35f,
+        float scale = 1f,
+        Color? tint = null,
+        int? seed = null
+    ) => context.Apply(new PaperTexture(amount, scale, tint, seed));
+
+    /// <summary>
+    /// Photocopy / laser-toner look: soft threshold to ink and paper with specks and dropouts.
+    /// </summary>
+    public static IImageProcessingContext Toner(
+        this IImageProcessingContext context,
+        float threshold = 0.5f,
+        float softness = 0.08f,
+        float speckle = 0.3f,
+        Color? ink = null,
+        Color? paper = null,
+        int? seed = null
+    ) => context.Apply(new Toner(threshold, softness, speckle, ink, paper, seed));
+
+    /// <summary>
+    /// Draws anti-aliased seven-segment text (LCD / date-stamp style) with optional skew and glow.
+    /// </summary>
+    public static IImageProcessingContext DrawSevenSegment(
+        this IImageProcessingContext context,
+        string text,
+        int x,
+        int y,
+        int digitHeight,
+        Color color,
+        float skew = 0.12f,
+        float glow = 0f
+    ) => context.Apply(new Filters.Drawing.DrawSevenSegment(text, x, y, digitHeight, color, skew, glow));
 }

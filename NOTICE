@@ -46,3 +46,10 @@ cleanEdge in ChromaFx.PixelArt is adapted from torcado's cleanEdge shader
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
+
+------------------------------------------------------------------------
+
+BitmapFonts.Classic8x8 in ChromaFx.Processing embeds glyph data from font8x8
+by Daniel Hepper (https://github.com/dhepper/font8x8), based on Marcel
+Sondaar's and IBM's VGA fonts. The font data is released into the public
+domain; no license terms apply. Attribution is given as a courtesy.

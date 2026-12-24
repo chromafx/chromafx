@@ -421,7 +421,7 @@ public class ApiSurfaceTests
     }
 
     [Fact]
-    public void ResizeHelpers_CoverPadCropAspect()
+    public void ResizeHelpers_CoverPadCropToAspect()
     {
         var src = new Image(80, 40);
         src.Fill(new Color(100, 150, 200, 255));
@@ -435,7 +435,7 @@ public class ApiSurfaceTests
         Assert.Equal(40, padded.Height);
         Assert.Equal(Color.Black, padded.GetRowSpan(0)[0]);
 
-        var cropped = src.Clone(ctx => ctx.CropAspect(1, 1), TestContext.Current.CancellationToken);
+        var cropped = src.Clone(ctx => ctx.CropToAspect(1, 1), TestContext.Current.CancellationToken);
         Assert.Equal(40, cropped.Width);
         Assert.Equal(40, cropped.Height);
     }

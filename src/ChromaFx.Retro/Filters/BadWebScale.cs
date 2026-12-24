@@ -62,12 +62,6 @@ public sealed class BadWebScale(
     public float DitherStrength { get; } = strength;
 
     /// <summary>
-    /// Gets the dither strength for the optional web-safe pass.
-    /// </summary>
-    [Obsolete("Use DitherStrength instead.")]
-    public float Strength => DitherStrength;
-
-    /// <summary>
     /// Applies bad-web scaling to the whole image (partial <paramref name="targetLocation"/> is ignored).
     /// </summary>
     public Image Apply(Image image, Rectangle targetLocation = default)
@@ -86,13 +80,13 @@ public sealed class BadWebScale(
         if (smallW == origW && smallH == origH)
         {
             if (WebSafe)
-                new WebSafeQuantize(Dither, Strength).Apply(image);
+                new WebSafeQuantize(Dither, DitherStrength).Apply(image);
             return image;
         }
 
         new Resize(smallW, smallH, ResamplingFilter.NearestNeighbor).Apply(image);
         if (WebSafe)
-            new WebSafeQuantize(Dither, Strength).Apply(image);
+            new WebSafeQuantize(Dither, DitherStrength).Apply(image);
         new Resize(origW, origH, ResamplingFilter.NearestNeighbor).Apply(image);
         return image;
     }

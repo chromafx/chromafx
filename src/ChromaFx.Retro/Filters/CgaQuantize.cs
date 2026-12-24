@@ -98,10 +98,6 @@ public sealed class CgaQuantize(
     /// <summary>Gets the dither strength.</summary>
     public float DitherStrength { get; } = strength;
 
-    /// <summary>Gets the dither strength.</summary>
-    [Obsolete("Use DitherStrength instead.")]
-    public float Strength => DitherStrength;
-
     /// <inheritdoc />
     public Image Apply(Image image, Rectangle targetLocation = default)
     {
