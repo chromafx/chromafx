@@ -23,6 +23,11 @@ namespace ChromaFx.Core.Colors;
 /// <summary>
 /// Packed RGBA8 color (mutable for in-place span writes).
 /// </summary>
+/// <remarks>
+/// Channel values are sRGB-encoded (IEC 61966-2-1, D65 reference white): this is the
+/// canonical working space for the whole library. Non-sRGB ICC profiles are converted
+/// to sRGB on decode; see <see cref="ImageMetadata.IccProfile"/>.
+/// </remarks>
 /// <seealso cref="IEquatable{Color}"/>
 [StructLayout(LayoutKind.Explicit)]
 public partial struct Color : IEquatable<Color>

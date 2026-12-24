@@ -93,19 +93,28 @@ internal static class TiffCodec
             var hasMeta = meta is { IsEmpty: false };
             byte[] exifBag = null;
             byte[] xmpBytes = null;
+            byte[] iccBytes = null;
             if (hasMeta)
             {
                 if (meta.Exif is { Length: > 0 })
                     exifBag = ImageMetadataIO.ExifWithOrientationOne(meta.Exif);
                 if (!string.IsNullOrEmpty(meta.Xmp))
                     xmpBytes = Encoding.UTF8.GetBytes(meta.Xmp);
+                if (meta.IccProfile is { Length: > 0 } icc)
+                    iccBytes = icc;
             }
 
-            var tagCount = 11 + (hasMeta ? 1 : 0) + (xmpBytes is null ? 0 : 1) + (exifBag is null ? 0 : 1);
+            var tagCount =
+                11
+                + (hasMeta ? 1 : 0)
+                + (xmpBytes is null ? 0 : 1)
+                + (iccBytes is null ? 0 : 1)
+                + (exifBag is null ? 0 : 1);
             var bitsAt = 8 + 2 + tagCount * 12 + 4;
             var dataAt = bitsAt + 8;
             var xmpAt = dataAt + strip.Length;
-            var exifAt = xmpAt + (xmpBytes?.Length ?? 0);
+            var iccAt = xmpAt + (xmpBytes?.Length ?? 0);
+            var exifAt = iccAt + (iccBytes?.Length ?? 0);
 
             Span<byte> header = stackalloc byte[8];
             header[0] = (byte)'I';
@@ -129,6 +138,8 @@ internal static class TiffCodec
             WriteShort(writer, 338, 2);
             if (xmpBytes is not null)
                 WriteBlob(writer, ImageMetadataIO.TiffXmpTag, 1, xmpBytes.Length, xmpAt);
+            if (iccBytes is not null)
+                WriteBlob(writer, ImageMetadataIO.TiffIccTag, 1, iccBytes.Length, iccAt);
             if (exifBag is not null)
                 WriteBlob(writer, ImageMetadataIO.TiffExifBagTag, 7, exifBag.Length, exifAt);
             writer.Write(0);
@@ -139,6 +150,8 @@ internal static class TiffCodec
             writer.Write(strip);
             if (xmpBytes is not null)
                 writer.Write(xmpBytes);
+            if (iccBytes is not null)
+                writer.Write(iccBytes);
             if (exifBag is not null)
                 writer.Write(exifBag);
         }
@@ -296,6 +309,17 @@ internal static class TiffCodec
                 var blob = data.AsSpan(start, length);
                 if (ImageMetadataIO.LooksLikeExifBag(blob))
                     meta.Exif = blob.ToArray();
+            }
+
+            if (
+                _fields.TryGetValue(ImageMetadataIO.TiffIccTag, out var iccField)
+                && iccField.Count > 0
+            )
+            {
+                var start = ValueStart(iccField);
+                var length = checked(iccField.Count * TypeSize(iccField.Type));
+                Need(start, length);
+                meta.IccProfile = data.AsSpan(start, length).ToArray();
             }
 
             return meta;

@@ -418,7 +418,7 @@ CHROMA_API int chroma_webp_encode(
     return CHROMA_OK;
 }
 
-/* Attach EXIF and/or XMP chunks to a still WebP bitstream (WebPMux sets VP8X flags). */
+/* Attach EXIF, XMP, and/or ICCP chunks to a still WebP bitstream (WebPMux sets VP8X flags). */
 CHROMA_API int chroma_webp_mux_metadata(
     const uint8_t* webp,
     size_t webp_size,
@@ -426,6 +426,8 @@ CHROMA_API int chroma_webp_mux_metadata(
     size_t exif_size,
     const uint8_t* xmp,
     size_t xmp_size,
+    const uint8_t* icc,
+    size_t icc_size,
     uint8_t** out_data,
     size_t* out_size
 )
@@ -436,6 +438,7 @@ CHROMA_API int chroma_webp_mux_metadata(
     uint8_t* copy;
     int have_exif;
     int have_xmp;
+    int have_icc;
 
     if (out_data == NULL || out_size == NULL)
         return CHROMA_ERR;
@@ -446,7 +449,8 @@ CHROMA_API int chroma_webp_mux_metadata(
 
     have_exif = exif != NULL && exif_size > 0;
     have_xmp = xmp != NULL && xmp_size > 0;
-    if (!have_exif && !have_xmp)
+    have_icc = icc != NULL && icc_size > 0;
+    if (!have_exif && !have_xmp && !have_icc)
         return CHROMA_ERR;
 
     bitstream.bytes = webp;
@@ -473,6 +477,18 @@ CHROMA_API int chroma_webp_mux_metadata(
         chunk.bytes = xmp;
         chunk.size = xmp_size;
         if (WebPMuxSetChunk(mux, "XMP ", &chunk, 1) != WEBP_MUX_OK)
+        {
+            WebPMuxDelete(mux);
+            return CHROMA_ERR;
+        }
+    }
+
+    if (have_icc)
+    {
+        WebPData chunk;
+        chunk.bytes = icc;
+        chunk.size = icc_size;
+        if (WebPMuxSetChunk(mux, "ICCP", &chunk, 1) != WEBP_MUX_OK)
         {
             WebPMuxDelete(mux);
             return CHROMA_ERR;

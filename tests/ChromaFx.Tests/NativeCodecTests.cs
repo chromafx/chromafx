@@ -83,6 +83,25 @@ public class NativeCodecTests
     }
 
     [Fact]
+    public void WebP_RoundTripsIccProfile()
+    {
+        var src = Sample(8, 8, alpha: false);
+        var profile = new byte[512];
+        var state = 0x12345678u;
+        for (var i = 0; i < profile.Length; i++)
+        {
+            state = state * 1664525u + 1013904223u;
+            profile[i] = (byte)(state >> 24);
+        }
+
+        "xxxx"u8.CopyTo(profile.AsSpan(12)); // opaque: converter must pass it through
+        src.Metadata.IccProfile = profile;
+
+        var decoded = RoundTrip(src, new WebPEncoder { Lossless = true }, new WebPFormat());
+        Assert.Equal(profile, decoded.Metadata.IccProfile);
+    }
+
+    [Fact]
     public void WebPLossyRoundTrip_StaysWithinTolerance()
     {
         var src = Sample(16, 8, alpha: false);

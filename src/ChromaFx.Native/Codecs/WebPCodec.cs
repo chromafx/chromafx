@@ -247,7 +247,8 @@ internal static class WebPCodec
             ? ImageMetadataIO.ExifWithOrientationOne(meta.Exif)
             : null;
         byte[]? xmp = !string.IsNullOrEmpty(meta.Xmp) ? Encoding.UTF8.GetBytes(meta.Xmp) : null;
-        if (exif is null && xmp is null)
+        byte[]? icc = meta.IccProfile is { Length: > 0 } ? meta.IccProfile : null;
+        if (exif is null && xmp is null && icc is null)
         {
             writer.Write(new ReadOnlySpan<byte>(encoded, checked((int)encodedSize)));
             return;
@@ -257,6 +258,7 @@ internal static class WebPCodec
         nuint muxedSize = 0;
         fixed (byte* exifPtr = exif)
         fixed (byte* xmpPtr = xmp)
+        fixed (byte* iccPtr = icc)
         {
             var status = WebPLib.MuxMetadata(
                 encoded,
@@ -265,6 +267,8 @@ internal static class WebPCodec
                 exif is null ? 0u : (nuint)exif.Length,
                 xmpPtr,
                 xmp is null ? 0u : (nuint)xmp.Length,
+                iccPtr,
+                icc is null ? 0u : (nuint)icc.Length,
                 &muxed,
                 &muxedSize
             );

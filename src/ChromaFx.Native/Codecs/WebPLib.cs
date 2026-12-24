@@ -100,6 +100,8 @@ internal static unsafe partial class WebPLib
         nuint exifSize,
         byte* xmp,
         nuint xmpSize,
+        byte* icc,
+        nuint iccSize,
         byte** output,
         nuint* outputSize
     );

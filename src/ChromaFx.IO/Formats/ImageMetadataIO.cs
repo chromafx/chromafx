@@ -15,13 +15,14 @@
  */
 
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Text;
 using ChromaFx.Core;
 
 namespace ChromaFx.IO.Formats;
 
 /// <summary>
-/// Extracts and writes EXIF / XMP blobs for JPEG, PNG, TIFF, and WebP.
+/// Extracts and writes EXIF / XMP / ICC blobs for JPEG, PNG, TIFF, and WebP.
 /// AVIF/JPEG XL still bags go through native codecs (same Image.Metadata model).
 /// </summary>
 internal static class ImageMetadataIO
@@ -29,7 +30,9 @@ internal static class ImageMetadataIO
     private static readonly byte[] ExifHeader = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
     private static readonly byte[] XmpJpegHeader =
         "http://ns.adobe.com/xap/1.0/\0"u8.ToArray();
+    private static readonly byte[] IccJpegHeader = "ICC_PROFILE\0"u8.ToArray();
     private const string XmpKeyword = "XML:com.adobe.xmp";
+    private const string IccPngName = "ICC profile";
 
     /// <summary>
     /// Private TIFF IFD tag holding an opaque EXIF mini-TIFF (same <c>II</c>/<c>MM</c> bag as PNG <c>eXIf</c>).
@@ -39,6 +42,9 @@ internal static class ImageMetadataIO
     /// <summary>TIFF XMP packet (Adobe tag 700).</summary>
     internal const ushort TiffXmpTag = 700;
 
+    /// <summary>TIFF InterColorProfile tag 34675 (raw ICC profile bytes).</summary>
+    internal const ushort TiffIccTag = 34675;
+
     /// <summary>
     /// One header walk: capture EXIF/XMP and orientation (tag 274). Restores stream position.
     /// </summary>
@@ -46,6 +52,8 @@ internal static class ImageMetadataIO
     {
         var meta = new ImageMetadata();
         orientation = 1;
+        List<(byte Seq, byte[] Data)> iccParts = null;
+        var iccTotal = 0;
         if (stream is not { CanSeek: true })
             return meta;
 
@@ -69,7 +77,13 @@ internal static class ImageMetadataIO
                 if (length < 2)
                     break;
                 var payload = length - 2;
-                if (kind != 0xE1 || payload < 6 || payload > DecodeLimits.Current.MaxChunkBytes)
+                var isApp1 = kind == 0xE1;
+                var isApp2 = kind == 0xE2;
+                if (
+                    (!isApp1 && !isApp2)
+                    || payload < 6
+                    || payload > DecodeLimits.Current.MaxChunkBytes
+                )
                 {
                     stream.Seek(payload, SeekOrigin.Current);
                     continue;
@@ -77,7 +91,27 @@ internal static class ImageMetadataIO
 
                 var data = new byte[payload];
                 stream.ReadExactly(data);
-                if (StartsWith(data, ExifHeader))
+                if (isApp2 && StartsWith(data, IccJpegHeader) && data.Length >= IccJpegHeader.Length + 2)
+                {
+                    var seq = data[IccJpegHeader.Length];
+                    var total = data[IccJpegHeader.Length + 1];
+                    if (seq >= 1 && total >= seq && total <= 255)
+                    {
+                        if (iccParts is null)
+                        {
+                            iccParts = [];
+                            iccTotal = total;
+                        }
+
+                        if (total == iccTotal)
+                        {
+                            iccParts.Add(
+                                (seq, data.AsSpan(IccJpegHeader.Length + 2).ToArray())
+                            );
+                        }
+                    }
+                }
+                else if (StartsWith(data, ExifHeader))
                 {
                     if (meta.Exif is null)
                         meta.Exif = data.AsSpan(6).ToArray();
@@ -95,6 +129,36 @@ internal static class ImageMetadataIO
                         XmpJpegHeader.Length,
                         data.Length - XmpJpegHeader.Length
                     );
+                }
+            }
+
+            if (iccParts is { Count: > 0 } && iccParts.Count == iccTotal)
+            {
+                iccParts.Sort((a, b) => a.Seq.CompareTo(b.Seq));
+                var complete = true;
+                for (var i = 0; i < iccParts.Count; i++)
+                {
+                    if (iccParts[i].Seq != i + 1)
+                    {
+                        complete = false;
+                        break;
+                    }
+                }
+
+                if (complete)
+                {
+                    var totalBytes = 0;
+                    foreach (var part in iccParts)
+                        totalBytes += part.Data.Length;
+                    var profile = new byte[totalBytes];
+                    var at = 0;
+                    foreach (var part in iccParts)
+                    {
+                        part.Data.CopyTo(profile.AsSpan(at));
+                        at += part.Data.Length;
+                    }
+
+                    meta.IccProfile = profile;
                 }
             }
 
@@ -157,13 +221,19 @@ internal static class ImageMetadataIO
                     && type1 == (byte)'T'
                     && type2 == (byte)'X'
                     && type3 == (byte)'t';
+                var isIcc =
+                    type0 == (byte)'i'
+                    && type1 == (byte)'C'
+                    && type2 == (byte)'C'
+                    && type3 == (byte)'P';
 
                 // Skip IDAT and other payload chunks without allocating (CRC is 4 bytes after data).
-                // Also skip duplicate eXIf/iTXt once we already captured metadata.
+                // Also skip duplicate eXIf/iTXt/iCCP once we already captured metadata.
                 if (
-                    (!isExif && !isItxt)
+                    (!isExif && !isItxt && !isIcc)
                     || (isExif && meta.Exif is not null)
                     || (isItxt && !string.IsNullOrEmpty(meta.Xmp))
+                    || (isIcc && meta.IccProfile is not null)
                 )
                 {
                     stream.Seek((long)length + 4, SeekOrigin.Current);
@@ -200,6 +270,10 @@ internal static class ImageMetadataIO
                 {
                     meta.Xmp = xmp;
                 }
+                else if (isIcc && TryParseIccPng(data, out var profile))
+                {
+                    meta.IccProfile = profile;
+                }
             }
 
             return meta;
@@ -214,11 +288,17 @@ internal static class ImageMetadataIO
         }
     }
 
+    /// <summary>
+    /// Attaches decoded metadata and normalizes pixels to the sRGB working space
+    /// (matrix/TRC ICC profiles are converted and then cleared; all other profiles are
+    /// preserved untouched). Called by every still-image decode path that carries metadata.
+    /// </summary>
     internal static void Attach(Image image, ImageMetadata meta)
     {
         if (image is null || meta is null || meta.IsEmpty)
             return;
         image.SetMetadata(meta);
+        IccSrgbConversion.ConvertToSrgb(image);
     }
 
     /// <summary>
@@ -279,6 +359,17 @@ internal static class ImageMetadataIO
                     if (o != 0)
                         orientation = o;
                 }
+            }
+            else if (
+                type0 == (byte)'I'
+                && type1 == (byte)'C'
+                && type2 == (byte)'C'
+                && type3 == (byte)'P'
+                && meta.IccProfile is null
+                && size > 0
+            )
+            {
+                meta.IccProfile = payload.ToArray();
             }
             else if (
                 type0 == (byte)'X'
@@ -348,12 +439,49 @@ internal static class ImageMetadataIO
                 writer.Write(xmpBytes);
             }
         }
+
+        if (meta.IccProfile is { Length: > 0 } icc)
+        {
+            // APP2 segments are uint16-length-prefixed; sequence numbers cap the profile
+            // at 255 chunks. Header per chunk: "ICC_PROFILE\0" + seq + total.
+            const int chunkData = 0xFFFF - 2 - 14;
+            var total = (icc.Length + chunkData - 1) / chunkData;
+            if (total <= 255)
+            {
+                for (var i = 0; i < total; i++)
+                {
+                    var offset = i * chunkData;
+                    var count = Math.Min(chunkData, icc.Length - offset);
+                    var payloadLen = 14 + count;
+                    writer.Write((byte)0xFF);
+                    writer.Write((byte)0xE2);
+                    writer.Write((byte)((payloadLen + 2) >> 8));
+                    writer.Write((byte)((payloadLen + 2) & 0xFF));
+                    writer.Write(IccJpegHeader);
+                    writer.Write((byte)(i + 1));
+                    writer.Write((byte)total);
+                    writer.Write(icc.AsSpan(offset, count));
+                }
+            }
+        }
     }
 
     internal static void WritePngAncillary(BinaryWriter writer, ImageMetadata meta)
     {
         if (meta is null || meta.IsEmpty)
             return;
+
+        if (meta.IccProfile is { Length: > 0 } icc)
+        {
+            var name = Encoding.ASCII.GetBytes(IccPngName);
+            var compressed = CompressIcc(icc);
+            var data = new byte[name.Length + 2 + compressed.Length];
+            name.CopyTo(data, 0);
+            data[name.Length] = 0; // null terminator
+            data[name.Length + 1] = 0; // compression method: deflate/zlib
+            compressed.CopyTo(data.AsSpan(name.Length + 2));
+            WritePngChunk(writer, "iCCP", data);
+        }
 
         if (meta.Exif is { Length: > 0 })
         {
@@ -425,6 +553,51 @@ internal static class ImageMetadataIO
         }
 
         return tiff;
+    }
+
+    private static bool TryParseIccPng(ReadOnlySpan<byte> data, out byte[] profile)
+    {
+        profile = null;
+        // Layout: profile name (null-terminated), compression method byte (0 = zlib), stream.
+        var nameEnd = data.IndexOf((byte)0);
+        if (nameEnd < 0 || nameEnd + 1 >= data.Length || data[nameEnd + 1] != 0)
+            return false;
+        profile = TryInflate(data[(nameEnd + 2)..]);
+        return profile is { Length: > 0 };
+    }
+
+    private static byte[] TryInflate(ReadOnlySpan<byte> data)
+    {
+        try
+        {
+            using var input = new MemoryStream(data.ToArray());
+            using var zlib = new ZLibStream(input, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            var buffer = new byte[8192];
+            int read;
+            long total = 0;
+            while ((read = zlib.Read(buffer)) > 0)
+            {
+                total += read;
+                if (total > DecodeLimits.Current.MaxChunkBytes)
+                    return null;
+                output.Write(buffer, 0, read);
+            }
+
+            return output.ToArray();
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private static byte[] CompressIcc(byte[] profile)
+    {
+        using var output = new MemoryStream();
+        using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
+            zlib.Write(profile);
+        return output.ToArray();
     }
 
     private static bool TryParseItxtXmp(ReadOnlySpan<byte> data, out string xmp)
